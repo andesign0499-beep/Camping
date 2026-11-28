@@ -221,7 +221,7 @@ var I18N_DATA = {
         generator_cooler: { vi: 'Xe Kéo Dã Ngoại', en: 'Camping Wagon' },
         generator_backpack: { vi: 'Giỏ Picnic Dã Ngoại', en: 'Picnic Basket' },
         generator_crate: { vi: 'Ba Lô Sinh Tồn', en: 'Survival Pack' },
-        generator_wood: { vi: 'Gốc Cây Thảo Mộc', en: 'Forest Stump' },
+        generator_wood: { vi: 'Gốc Cây Thảo Mộc (Tự Sinh)', en: 'Forest Stump (Auto-Gen)' },
         generator_animal: { vi: 'Giỏ Đồ Chơi Thú Cưng', en: 'Pet Toy Basket' }
     },
 

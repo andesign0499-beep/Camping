@@ -156,6 +156,78 @@ function createModal(innerHtml, extraClass, titleText) {
     return overlay;
 }
 
+// ---------- HÀNG ĐỢI POPUP (mỗi lần chỉ hiện 1 cửa sổ, có khoảng trễ giữa 2 popup liền nhau) ----------
+// Ưu tiên: số nhỏ hiện trước. Cùng key sẽ không bị xếp trùng. Popup chỉ mở khi không còn modal / overlay nào đang hiển thị.
+var PopupQueue = (function () {
+    var queue = [];
+    var timer = null;
+    var GAP_MS = 350;
+    var observer = null;
+
+    function isBusy() {
+        return !!document.querySelector('#modal-overlay, #star-chest-opening-overlay, .win-modal-overlay, .honey-mg-overlay');
+    }
+    function schedule(delay) {
+        if (timer || queue.length === 0) return;
+        timer = setTimeout(function () {
+            timer = null;
+            drain();
+        }, typeof delay === 'number' ? delay : GAP_MS);
+    }
+    function drain() {
+        if (queue.length === 0) return;
+        if (isBusy()) { schedule(GAP_MS * 2); return; }
+        var item = queue.shift();
+        try { item.fn(); } catch (e) { if (typeof console !== 'undefined') console.warn('PopupQueue error', e); }
+        // Nếu popup vừa mở thì chờ nó đóng; nếu không mở được gì thì xử lý tiếp món kế
+        schedule(GAP_MS * 2);
+    }
+    function ensureObserver() {
+        if (observer || typeof MutationObserver === 'undefined' || !document.body) return;
+        observer = new MutationObserver(function (muts) {
+            if (queue.length === 0) return;
+            for (var i = 0; i < muts.length; i++) {
+                if (muts[i].removedNodes && muts[i].removedNodes.length) { schedule(GAP_MS); return; }
+            }
+        });
+        observer.observe(document.body, { childList: true });
+    }
+    function enqueue(fn, opts) {
+        opts = opts || {};
+        if (opts.key) {
+            for (var i = 0; i < queue.length; i++) if (queue[i].key === opts.key) return false;
+        }
+        var item = { fn: fn, key: opts.key || null, priority: typeof opts.priority === 'number' ? opts.priority : 5, seq: Date.now() + Math.random() };
+        queue.push(item);
+        queue.sort(function (a, b) { return a.priority - b.priority || a.seq - b.seq; });
+        ensureObserver();
+        schedule(isBusy() ? GAP_MS : 0);
+        return true;
+    }
+    // Bọc 1 hàm mở popup: nếu đang có popup khác hoặc hàng đợi chưa trống -> xếp hàng thay vì đè lên popup cũ
+    function wrap(name, priority) {
+        var orig = window[name];
+        if (typeof orig !== 'function' || orig.__queued) return;
+        var wrapped = function () {
+            var self = this, args = arguments;
+            if (!isBusy() && queue.length === 0) return orig.apply(self, args);
+            enqueue(function () { orig.apply(self, args); }, { key: name, priority: priority });
+        };
+        wrapped.__queued = true;
+        window[name] = wrapped;
+    }
+    return { enqueue: enqueue, wrap: wrap, isBusy: isBusy, pending: function () { return queue.length; } };
+})();
+window.PopupQueue = PopupQueue;
+
+window.addEventListener('load', function () {
+    // Thứ tự ưu tiên: Nhận thưởng ngày (1) → Lên cấp / Hành trình (2) → May mắn (3) → Mini-game (4)
+    PopupQueue.wrap('openDailyPassModal', 1);
+    PopupQueue.wrap('openCampJourneyModal', 2);
+    PopupQueue.wrap('showLuckyDropModal', 3);
+    PopupQueue.wrap('openHoneyIntroModal', 4);
+});
+
 // ---------- 1. TOAST THÔNG BÁO (THAY THẾ ALERT) ----------
 // Màu nền duy nhất chuẩn 3d221b trong suốt 86% (rgba(61, 34, 27, 0.86)), độ dài tối đa <= 48 ký tự
 var toastTimer = null;
@@ -1820,12 +1892,20 @@ function grantBookChainReward(line, sourceEl) {
     return rw;
 }
 
-function openDiscoveryBook(focusItemId) {
+function openDiscoveryBook(focusItemId, opts) {
     if (!SAVE.discovered) SAVE.discovered = {};
     if (!SAVE.claimedBook) SAVE.claimedBook = {};
     if (!SAVE.claimedBookChains) SAVE.claimedBookChains = {};
 
     var targetFocusId = (typeof focusItemId === 'string' && focusItemId.indexOf('_lv') !== -1) ? focusItemId : null;
+    var focusGenLines = [];
+    if (!targetFocusId && typeof focusItemId === 'string' && typeof GENERATORS !== 'undefined' && GENERATORS[focusItemId]) {
+        (GENERATORS[focusItemId] || []).forEach(function (dropId) {
+            var ln = String(dropId).split('_lv')[0];
+            if (ln && focusGenLines.indexOf(ln) === -1) focusGenLines.push(ln);
+        });
+    }
+    var focusBadgeText = (opts && opts.fromBoardInfo) ? 'Đang chọn' : 'Đang tìm';
 
     var totalItems = ITEM_CHAINS.reduce(function (sum, ch) { return sum + (ch.names ? ch.names.length : 12); }, 0);
     var discCount = countDiscoveredItems();
@@ -1839,7 +1919,7 @@ function openDiscoveryBook(focusItemId) {
         var bgClass = typeof getCellBgClass === 'function' ? getCellBgClass(ch.line) : 'cell-bg-01';
         for (var lv = 1; lv <= maxChainLv; lv++) {
             var id = ch.line + '_lv' + lv;
-            var imgPath = 'assets/images_webp/items/' + id + '.webp';
+            var imgPath = (typeof getItemImagePath === 'function') ? getItemImagePath(id) : ('assets/images_webp/items/' + id + '.webp');
             var isDisc = !!SAVE.discovered[id];
             var isClaimable = isDisc && !SAVE.claimedBook[id];
             if (isDisc) chainDisc++;
@@ -1858,7 +1938,7 @@ function openDiscoveryBook(focusItemId) {
             var cls = 'book-slot ' + bgClass + (isDisc ? ' discovered' : ' locked') + (isClaimable ? ' claimable' : '') + (isFocusSlot ? ' is-focused-target' : '');
             slotsHtml += '<div class="' + cls + '" data-id="' + id + '" data-name="' + (ch.names[lv - 1] || id) + '" data-lv="' + lv + '">' +
                 rwTagHtml +
-                (isFocusSlot ? '<span class="book-focus-badge">Đang tìm</span>' : '') +
+                (isFocusSlot ? '<span class="book-focus-badge">' + focusBadgeText + '</span>' : '') +
                 '<img src="' + imgPath + '" alt="' + id + '">' +
                 '<span class="book-lv">Lv.' + lv + '</span>' +
             '</div>';
@@ -1875,7 +1955,7 @@ function openDiscoveryBook(focusItemId) {
             chainBonusHtml = '<span class="book-chain-claimed-tag">✓ Đủ bộ</span>';
         }
 
-        var isFocusChain = !!(targetFocusId && targetFocusId.indexOf(ch.line + '_lv') === 0);
+        var isFocusChain = !!((targetFocusId && targetFocusId.indexOf(ch.line + '_lv') === 0) || focusGenLines.indexOf(ch.line) !== -1);
         chainsHtml += '<div class="book-chain' + (isFocusChain ? ' is-focused-chain' : '') + '" data-chain-line="' + ch.line + '">' +
             '<div class="book-chain-header">' +
                 '<div class="book-chain-title-wrap">' +
@@ -2063,15 +2143,23 @@ function openDiscoveryBook(focusItemId) {
 
     overlay.querySelector('#mb-close').onclick = closeModal;
 
-    // Nếu mở Cẩm Nang từ thao tác click đúp vào item nhiệm vụ: tự động cuộn mượt đến đúng vị trí item đó
-    if (targetFocusId) {
+    // Tự động cuộn mượt dẫn tới đúng vị trí item / nhánh trong Cẩm Nang Cắm Trại (bấm chữ "i" hoặc click đúp nhiệm vụ)
+    if (targetFocusId || focusGenLines.length > 0) {
         requestAnimationFrame(function () {
             var scrollEl = overlay.querySelector('.book-scroll');
-            var focusSlotEl = overlay.querySelector('.book-slot[data-id="' + targetFocusId + '"]');
-            if (scrollEl && focusSlotEl) {
-                var scrollRect = scrollEl.getBoundingClientRect();
-                var slotRect = focusSlotEl.getBoundingClientRect();
-                var targetScrollTop = scrollEl.scrollTop + (slotRect.top - scrollRect.top) - (scrollRect.height * 0.5) + (slotRect.height * 0.5);
+            var focusEl = targetFocusId
+                ? overlay.querySelector('.book-slot[data-id="' + targetFocusId + '"]')
+                : overlay.querySelector('.book-chain[data-chain-line="' + focusGenLines[0] + '"]');
+            if (scrollEl && focusEl) {
+                var offsetTopInScroll = 0;
+                var cur = focusEl;
+                while (cur && cur !== scrollEl) {
+                    offsetTopInScroll += cur.offsetTop || 0;
+                    cur = cur.offsetParent;
+                }
+                var targetScrollTop = targetFocusId
+                    ? (offsetTopInScroll - (scrollEl.clientHeight * 0.5) + (focusEl.offsetHeight * 0.5))
+                    : (offsetTopInScroll - 12);
                 scrollEl.scrollTo({
                     top: Math.max(0, Math.round(targetScrollTop)),
                     behavior: 'smooth'
@@ -2256,11 +2344,15 @@ function openDailyPassModal() {
                     '<div class="dp-tile-label-stack">' +
                         '<span class="dp-tile-word">' + dayWord + '</span>' +
                         '<span class="dp-tile-num">' + d + '</span>' +
-                    '</div>';
+                    '</div>' +
+                    (isClaimable
+                        ? '<img src="assets/images_webp/ui/icon_star.webp" class="dp-tile-state-icon is-claimable" alt="Có thể nhận">'
+                        : '');
             }
 
+            var stateLabel = isClaimed ? 'đã nhận' : (isClaimable ? 'có thể nhận' : 'chưa mở');
             daysHtml +=
-                '<button type="button" class="' + tileCls + '" data-day-tile="' + d + '">' +
+                '<button type="button" class="' + tileCls + '" data-day-tile="' + d + '" aria-label="' + dayWord + ' ' + d + ': ' + stateLabel + '">' +
                     innerHtml +
                 '</button>';
         });
@@ -2423,13 +2515,23 @@ function openItemChainInfoModal(itemId) {
             var ch = (typeof ITEM_CHAINS !== 'undefined') ? ITEM_CHAINS.find(function (c) { return c.line === ln; }) : null;
             if (!ch) return;
             var bgCls = (typeof getCellBgClass === 'function') ? getCellBgClass(ln) : 'cell-bg-01';
+            var lv1Icon = (typeof getItemImagePath === 'function') ? getItemImagePath(ln + '_lv1') : ('assets/images_webp/items/' + ln + '_lv1.webp');
+            var isAutoBr = (typeof isAutoGenerator === 'function' && isAutoGenerator(itemId));
+            var isRareBr = (typeof isRareSecondaryLine === 'function' && isRareSecondaryLine(ln));
+            var brSub = isAutoBr
+                ? (isRareBr
+                    ? '★ Nhánh phụ hiếm (+40% thưởng đơn hàng) — Tự nhả miễn phí (0⚡) vào 8 ô xung quanh mỗi 16s'
+                    : 'Tự nhả miễn phí (0⚡) vào 8 ô trống xung quanh mỗi 16 giây (hoặc bấm 1⚡)')
+                : (isRareBr
+                    ? '★ Nhánh phụ hiếm (+40% thưởng đơn hàng) — Ưu tiên giữ lại!'
+                    : 'Bấm vào máy phát tốn 1⚡ để sinh vật phẩm thuộc nhánh này');
             branchesHtml += '<div class="ici-source-banner" style="margin-bottom:8px;">' +
                 '<div class="ici-chain-slot ' + bgCls + '" style="width:46px;height:46px;flex-shrink:0;">' +
-                    '<img src="assets/images_webp/items/' + ln + '_lv1.webp" alt="">' +
+                    '<img src="' + lv1Icon + '" alt="">' +
                 '</div>' +
                 '<div>' +
                     '<div style="font-weight:800;font-size:13px;color:#3e2723;">' + ch.title + ' (Lv.1 – Lv.' + ch.names.length + ')</div>' +
-                    '<div style="font-size:11px;color:#6d4c41;">Bấm vào máy phát tốn 1⚡ để sinh vật phẩm thuộc nhánh này</div>' +
+                    '<div style="font-size:11px;color:#6d4c41;">' + brSub + '</div>' +
                 '</div>' +
             '</div>';
         });
@@ -2477,8 +2579,9 @@ function openItemChainInfoModal(itemId) {
             (lv === curLv ? ' is-current' : '') +
             (!isDisc ? ' is-locked' : '');
         var cName = chain.names[lv - 1] || cid;
+        var cImg = (typeof getItemImagePath === 'function') ? getItemImagePath(cid) : ('assets/images_webp/items/' + cid + '.webp');
         gridHtml += '<div class="' + slotCls + '" data-lv="' + lv + '" data-name="' + cName + '" data-disc="' + (isDisc ? '1' : '0') + '">' +
-            '<img src="assets/images_webp/items/' + cid + '.webp" alt="">' +
+            '<img src="' + cImg + '" alt="">' +
             '<span class="ici-slot-lv">Lv.' + lv + '</span>' +
         '</div>';
     }

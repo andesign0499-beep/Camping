@@ -1304,6 +1304,12 @@ function tickEnergyRegen() {
     if (typeof tickBoardBubbles === 'function') {
         tickBoardBubbles();
     }
+    if (typeof tickBoardAutoGenerators === 'function') {
+        tickBoardAutoGenerators();
+    }
+    if (typeof tickUndoSellCountdown === 'function') {
+        tickUndoSellCountdown();
+    }
 
     if (energyTimerUI) {
         energyTimerUI.style.display = 'none';
@@ -2548,7 +2554,9 @@ function persistCurrentBoardState() {
                     bubbleExpiresAt: c.bubbleExpiresAt || null,
                     isSurprise: !!c.isSurprise,
                     rockLayer: c.rockLayer,
-                    isGeneratorRock: !!c.isGeneratorRock
+                    isGeneratorRock: !!c.isGeneratorRock,
+                    autoCharges: (typeof c.autoCharges === 'number') ? c.autoCharges : undefined,
+                    autoLastTickAt: c.autoLastTickAt || undefined
                 } : makeEmptyCell();
             }),
             activeOrders: (currentOrders || []).map(function (o) {
@@ -2578,6 +2586,7 @@ function sanitizeBoardAndSaveItems(board) {
 
     function repairId(rawId) {
         if (!rawId || typeof rawId !== 'string') return null;
+        if (rawId === 'generator_firefly') return 'generator_wood';
         if (GENERATORS[rawId]) return rawId;
         if (typeof isBoardCurrencyItem === 'function' && isBoardCurrencyItem(rawId)) return rawId;
         if (rawId.indexOf('board_coin_lv') === 0 || rawId.indexOf('board_energy_lv') === 0) return rawId;
@@ -2585,6 +2594,8 @@ function sanitizeBoardAndSaveItems(board) {
         var parts = rawId.split('_lv');
         var ln = parts[0] || '';
         var lv = parseInt(parts[1], 10) || 1;
+        if (ln === 'domdom') ln = 'hoa';
+        else if (ln === 'nam') ln = 'qua';
         if (validLines.indexOf(ln) === -1) {
             ln = fallbackPool[repairSeq % fallbackPool.length];
             repairSeq++;
@@ -2606,6 +2617,61 @@ function sanitizeBoardAndSaveItems(board) {
     if (typeof SAVE !== 'undefined' && SAVE) {
         if (Array.isArray(SAVE.campStorage)) {
             SAVE.campStorage = SAVE.campStorage.map(repairId).filter(Boolean);
+        }
+        if (Array.isArray(SAVE.rewardQueue)) {
+            SAVE.rewardQueue = SAVE.rewardQueue.map(repairId).filter(Boolean);
+        }
+        if (Array.isArray(SAVE.orders)) {
+            SAVE.orders.forEach(function (o) {
+                if (o && o.id) o.id = repairId(o.id);
+            });
+        }
+        ['persistentBoard', 'currentBoardState'].forEach(function (bKey) {
+            var bState = SAVE[bKey];
+            if (bState && typeof bState === 'object') {
+                if (Array.isArray(bState.cells)) {
+                    bState.cells.forEach(function (c) {
+                        if (c && c.id) c.id = repairId(c.id);
+                    });
+                }
+                if (Array.isArray(bState.orders)) {
+                    bState.orders.forEach(function (o) {
+                        if (o && o.id) o.id = repairId(o.id);
+                    });
+                }
+            }
+        });
+        if (Array.isArray(SAVE.petOrderGroups)) {
+            SAVE.petOrderGroups = SAVE.petOrderGroups.filter(function (g) {
+                if (!g) return false;
+                if (g.isAutoOrder) {
+                    var autoSlot = (Array.isArray(g.orders) && g.orders[0]) || (Array.isArray(g.slots) && g.slots[0]);
+                    var autoLn = autoSlot ? (String(autoSlot.id || '').split('_lv')[0]) : '';
+                    return validLines.indexOf(autoLn) !== -1;
+                }
+                return true;
+            });
+            SAVE.petOrderGroups.forEach(function (g) {
+                if (!g) return;
+                if (Array.isArray(g.orders)) {
+                    g.orders.forEach(function (o) {
+                        if (o && o.id) o.id = repairId(o.id);
+                    });
+                }
+                if (Array.isArray(g.slots)) {
+                    g.slots.forEach(function (s) {
+                        if (s && s.id) s.id = repairId(s.id);
+                    });
+                }
+            });
+        }
+        if (Array.isArray(SAVE.campItems)) {
+            SAVE.campItems.forEach(function (it) {
+                if (it && it.id) it.id = repairId(it.id);
+            });
+        }
+        if (Array.isArray(SAVE.recentOrdersHistory)) {
+            SAVE.recentOrdersHistory = SAVE.recentOrdersHistory.map(repairId).filter(Boolean);
         }
         ['discovered', 'claimedBook'].forEach(function (mapKey) {
             var mapObj = SAVE[mapKey];
@@ -2661,7 +2727,9 @@ function loadLevel(lvNum, options) {
         boardData = SAVE.persistentBoard.boardData.map(function (c) {
             if (!c) return makeEmptyCell();
             if (c.isBubble && c.bubbleExpiresAt && nowLoadTs >= c.bubbleExpiresAt) {
-                return makeEmptyCell();
+                var expLv = (typeof itemLv === 'function') ? itemLv(c.id) : 4;
+                var farmCoinId = (expLv >= 8) ? 'board_coin_lv3' : ((expLv >= 6) ? 'board_coin_lv2' : 'board_coin_lv1');
+                return { id: farmCoinId, isRock: false, isLocked: false };
             }
             return {
                 id: c.id,
@@ -2671,7 +2739,9 @@ function loadLevel(lvNum, options) {
                 bubbleExpiresAt: c.bubbleExpiresAt || null,
                 isSurprise: !!c.isSurprise,
                 rockLayer: c.rockLayer,
-                isGeneratorRock: !!c.isGeneratorRock
+                isGeneratorRock: !!c.isGeneratorRock,
+                autoCharges: (typeof c.autoCharges === 'number') ? c.autoCharges : undefined,
+                autoLastTickAt: c.autoLastTickAt || undefined
             };
         });
 
@@ -2871,6 +2941,85 @@ function updateDailyPassUI() {
 }
 window.updateDailyPassUI = updateDailyPassUI;
 
+// ---------------------------------------------------------------------------
+// ĐÁNH DẤU TRÊN Ô: vương miện (đạt cấp tối đa), ghim cam (món nhiệm vụ đang cần) & cảnh báo bàn đầy
+// ---------------------------------------------------------------------------
+var boardNeedTargetIds = [];
+var lastBoardFreeCount = null;
+var lastBoardSpaceToastAt = 0;
+
+function parseItemLineLevel(id) {
+    var parts = String(id || '').split('_lv');
+    return { line: parts[0] || '', level: parseInt(parts[1], 10) || 0 };
+}
+
+// Item đã đạt cấp tối đa của chuỗi (kể cả Xu / Năng lượng Lv.5) -> hiện vương miện nhỏ ở góc
+function isItemAtMaxLevel(id) {
+    if (!id || GENERATORS[id]) return false;
+    if (typeof isBoardCurrencyItem === 'function' && isBoardCurrencyItem(id)) {
+        var cInfo = (typeof getBoardCurrencyInfo === 'function') ? getBoardCurrencyInfo(id) : null;
+        return !!(cInfo && cInfo.level >= 5);
+    }
+    var p = parseItemLineLevel(id);
+    if (!p.line || p.level < 1) return false;
+    var maxLv = (typeof getItemMaxLevel === 'function') ? getItemMaxLevel(p.line) : 0;
+    return maxLv > 1 && p.level >= maxLv;
+}
+
+// Item thuộc chuỗi của 1 nhiệm vụ đang mở và còn thấp hơn món cần tối đa 2 cấp -> nên giữ lại để ghép
+function isItemNeededForOrders(id, targetIds) {
+    if (!id || !Array.isArray(targetIds) || targetIds.length === 0) return false;
+    if (GENERATORS[id] || (typeof isBoardCurrencyItem === 'function' && isBoardCurrencyItem(id))) return false;
+    var p = parseItemLineLevel(id);
+    for (var i = 0; i < targetIds.length; i++) {
+        var t = parseItemLineLevel(targetIds[i]);
+        if (t.line === p.line && p.level < t.level && p.level >= t.level - 2) return true;
+    }
+    return false;
+}
+
+function getBoardFreeCellCount() {
+    var free = 0;
+    for (var i = 0; i < boardData.length; i++) {
+        var c = boardData[i];
+        if (!c || (!c.id && !c.isRock)) free++;
+    }
+    return free;
+}
+
+// Trả về { free, level: 'low' | 'full' } khi bàn sắp / đã đầy, ngược lại null
+function getBoardSpaceWarning() {
+    var free = getBoardFreeCellCount();
+    if (free <= 0) {
+        return { free: free, level: 'full', title: 'Bàn đã đầy!', desc: 'Hãy ghép, bán hoặc cất đồ vào Kho để có chỗ trống' };
+    }
+    if (free <= 3) {
+        return { free: free, level: 'low', title: 'Bàn sắp đầy! (còn ' + free + ' ô)', desc: 'Ghép đồ cùng loại, bán đồ thừa hoặc cất vào Kho' };
+    }
+    return null;
+}
+
+function applyBoardSpaceWarningState() {
+    var warn = getBoardSpaceWarning();
+    var free = getBoardFreeCellCount();
+    var bar = document.getElementById('board-item-info-bar');
+    var storageBtn = document.getElementById('btn-storage');
+    if (bar) {
+        bar.classList.toggle('is-low-space', !!(warn && warn.level === 'low'));
+        bar.classList.toggle('is-full-board', !!(warn && warn.level === 'full'));
+    }
+    if (storageBtn) storageBtn.classList.toggle('is-low-space-pulse', !!warn);
+
+    // Chỉ báo Toast 1 lần khi vừa tụt xuống ngưỡng mới (không báo lúc tải game, có thời gian chờ 25s)
+    if (lastBoardFreeCount !== null && warn && free < lastBoardFreeCount && (Date.now() - lastBoardSpaceToastAt) > 25000) {
+        if (typeof showToast === 'function' && !document.getElementById('modal-overlay')) {
+            showToast(warn.level === 'full' ? 'Bàn đã đầy! Ghép, bán hoặc cất vào Kho' : 'Bàn sắp đầy: còn ' + free + ' ô trống');
+            lastBoardSpaceToastAt = Date.now();
+        }
+    }
+    lastBoardFreeCount = free;
+}
+
 function renderBoard() {
     if (!boardElement) return;
     // 1. Nếu boardElement chưa có đủ 63 ô (lần đầu tải), khởi tạo khung 63 ô cố định một lần duy nhất
@@ -2887,14 +3036,19 @@ function renderBoard() {
 
     // 2. Tìm các ô trên bàn cờ đáp ứng tối đa 4 đơn hàng đang hiển thị (chưa hoàn thành)
     var activeOrderMap = {};
+    var needTargetIds = [];
     if (currentOrders) {
         var visibleOrders = (typeof getVisibleOrders === 'function')
             ? getVisibleOrders(currentOrders)
             : currentOrders.filter(o => !o.done).slice(0, 4);
         visibleOrders.forEach(o => {
-            if (!o.done && !o.stashed) activeOrderMap[o.id] = (activeOrderMap[o.id] || 0) + 1;
+            if (!o.done && !o.stashed) {
+                activeOrderMap[o.id] = (activeOrderMap[o.id] || 0) + 1;
+                needTargetIds.push(o.id);
+            }
         });
     }
+    boardNeedTargetIds = needTargetIds;
     var readyCellIndexes = new Set();
     boardData.forEach((c, idx) => {
         if (c && c.id && !c.isLocked && !c.isRock && !c.isBubble && !GENERATORS[c.id] && activeOrderMap[c.id] > 0) {
@@ -3028,9 +3182,32 @@ function renderBoard() {
                 chk.remove();
             }
 
-            // Máy sinh đồ (ngôi sao lấp lánh & huy hiệu năng lượng)
+            // Vương miện nhỏ ở góc trên phải cho item đã đạt cấp tối đa
+            var crownEl = cell.querySelector('.board-item-max-crown');
+            var showCrown = !isLocked && !isBubble && !isGen && isItemAtMaxLevel(itemData.id);
+            if (showCrown) {
+                if (!crownEl) {
+                    crownEl = document.createElement('img');
+                    crownEl.className = 'board-item-max-crown';
+                    crownEl.src = 'assets/images_webp/ui/icon_crown.svg';
+                    crownEl.alt = 'Cấp tối đa';
+                    crownEl.draggable = false;
+                    cell.appendChild(crownEl);
+                }
+            } else if (crownEl) {
+                crownEl.remove();
+            }
+
+            // Dọn ghim cam cũ (đã bỏ theo yêu cầu) nếu còn sót trong DOM
+            var oldNeedPin = cell.querySelector('.board-item-need-pin');
+            if (oldNeedPin) oldNeedPin.remove();
+
+            // Máy sinh đồ (ngôi sao lấp lánh & huy hiệu năng lượng / thanh sạc Nguồn Tự Sinh 0⚡)
             var star1 = cell.querySelector('.sparkle-star');
             var energyBadge = cell.querySelector('.generator-energy-badge');
+            var autoWrap = cell.querySelector('.auto-gen-status-wrap');
+            var isPassiveAuto = isGen && typeof isAutoGenerator === 'function' && isAutoGenerator(itemData.id);
+
             if (isGen && !isLocked) {
                 if (!star1) {
                     for (var s = 0; s < 3; s++) {
@@ -3039,22 +3216,34 @@ function renderBoard() {
                         cell.appendChild(star);
                     }
                 }
-                if (!energyBadge) {
-                    energyBadge = document.createElement('img');
-                    energyBadge.src = 'assets/images_webp/board/icon_nangluong_tao.webp';
-                    energyBadge.className = 'generator-energy-badge';
-                    energyBadge.alt = 'Năng lượng';
-                    cell.appendChild(energyBadge);
-                }
-                if (isDoneLevel) {
-                    if (energyBadge.style.opacity !== '0.25') {
-                        energyBadge.style.opacity = '0.25';
-                        energyBadge.style.animation = 'none';
+                if (isPassiveAuto) {
+                    if (energyBadge) energyBadge.remove();
+                    if (!autoWrap) {
+                        autoWrap = document.createElement('div');
+                        autoWrap.className = 'auto-gen-status-wrap';
+                        autoWrap.innerHTML = '<div class="auto-gen-bar"><div class="auto-gen-bar-fill"></div></div><span class="auto-gen-tag">0⚡</span>';
+                        cell.appendChild(autoWrap);
                     }
+                    updateSingleAutoGenCellUI(cell, itemData, i);
                 } else {
-                    if (energyBadge.style.opacity === '0.25') {
-                        energyBadge.style.opacity = '';
-                        energyBadge.style.animation = '';
+                    if (autoWrap) autoWrap.remove();
+                    if (!energyBadge) {
+                        energyBadge = document.createElement('img');
+                        energyBadge.src = 'assets/images_webp/board/icon_nangluong_tao.webp';
+                        energyBadge.className = 'generator-energy-badge';
+                        energyBadge.alt = 'Năng lượng';
+                        cell.appendChild(energyBadge);
+                    }
+                    if (isDoneLevel) {
+                        if (energyBadge.style.opacity !== '0.25') {
+                            energyBadge.style.opacity = '0.25';
+                            energyBadge.style.animation = 'none';
+                        }
+                    } else {
+                        if (energyBadge.style.opacity === '0.25') {
+                            energyBadge.style.opacity = '';
+                            energyBadge.style.animation = '';
+                        }
                     }
                 }
             } else {
@@ -3063,6 +3252,9 @@ function renderBoard() {
                 }
                 if (energyBadge) {
                     energyBadge.remove();
+                }
+                if (autoWrap) {
+                    autoWrap.remove();
                 }
             }
         }
@@ -3073,6 +3265,8 @@ function renderBoard() {
             oldFloatingSellBtn.remove();
         }
     }
+
+    applyBoardSpaceWarningState();
 
     // Đồng bộ khung thông tin vật phẩm đang chọn & nút Bán dưới footer (bg_item_home.webp)
     if (selectedIndex !== null && boardData[selectedIndex]) {
@@ -3673,20 +3867,33 @@ function deliverPetOrderGroup(groupIdx) {
             recordDailyTaskProgress('order', 1);
         }
 
-        // Nếu là Đơn Hào Phóng (Happy Order / Mèo Anh), thưởng thêm 1 viên Năng lượng hoặc Xu lên ô trống trên bàn chơi
-        var happyBonusLabel = '';
-        if (isHappyGroup && typeof getEmptyIndexes === 'function' && boardData) {
+        // Nếu là Đơn Tự Động (Auto-Order), cộng thẳng Năng lượng thưởng nóng!
+        var autoBonusEnergy = (group.isAutoOrder && typeof group.bonusEnergy === 'number') ? group.bonusEnergy : 0;
+        if (autoBonusEnergy > 0) {
+            playerEnergy = Math.min(getEnergyOverflowCap(), playerEnergy + autoBonusEnergy);
+            if (typeof SAVE !== 'undefined' && SAVE) SAVE.energy = playerEnergy;
+        }
+
+        // Nếu là Đơn Hào Phóng (Happy Order / Mèo Anh), thưởng thêm 1 viên Năng lượng hoặc Xu lên ô trống (nếu bàn đầy thì đẩy vào Khay Thưởng Tạm!)
+        var happyBonusLabel = autoBonusEnergy > 0 ? (' | +' + autoBonusEnergy + ' ⚡') : '';
+        if (!group.isAutoOrder && isHappyGroup && typeof getEmptyIndexes === 'function' && boardData) {
             var freeCells = getEmptyIndexes(boardData);
+            var rewardDropId = (Math.random() < 0.6) ? 'board_energy_lv2' : 'board_coin_lv2';
             if (freeCells.length > 0) {
                 var dropCellIdx = freeCells[Math.floor(Math.random() * freeCells.length)];
-                var rewardDropId = (Math.random() < 0.6) ? 'board_energy_lv2' : 'board_coin_lv2';
                 boardData[dropCellIdx] = { id: rewardDropId, isRock: false, isLocked: false };
-                happyBonusLabel = (rewardDropId.indexOf('energy') !== -1) ? ' | +⚡ Quà!' : ' | +🪙 Quà!';
+                happyBonusLabel += (rewardDropId.indexOf('energy') !== -1) ? ' | +⚡ Quà!' : ' | +🪙 Quà!';
+            } else if (typeof enqueueRewardItemToPouch === 'function') {
+                enqueueRewardItemToPouch(rewardDropId);
+                happyBonusLabel += ' | +🎁 Vào Khay Thưởng!';
             }
         }
 
         if (trayEl) {
             spawnFlyingCurrency(trayEl, 'gold', totalGold);
+            if (autoBonusEnergy > 0) {
+                spawnFlyingCurrency(trayEl, 'energy', autoBonusEnergy);
+            }
             if (typeof window.HONEY_MINIGAME !== 'undefined' && typeof window.HONEY_MINIGAME.awardTicketFromOrder === 'function') {
                 window.HONEY_MINIGAME.awardTicketFromOrder(trayEl, 1);
             }
@@ -4284,14 +4491,17 @@ function syncPendingGeneratorDock() {
     var pendingGens = (typeof getPendingDockGenerators === 'function')
         ? getPendingDockGenerators(boardData, pLv)
         : [];
+    var pouchQueue = (typeof SAVE !== 'undefined' && SAVE && Array.isArray(SAVE.rewardQueue))
+        ? SAVE.rewardQueue.filter(Boolean)
+        : [];
 
     var existingDock = hostEl.querySelector('.pending-gen-dock');
-    if (!pendingGens || pendingGens.length === 0) {
+    if ((!pendingGens || pendingGens.length === 0) && pouchQueue.length === 0) {
         if (existingDock) existingDock.remove();
         return;
     }
 
-    var key = pendingGens.join(',');
+    var key = pendingGens.join(',') + '|pouch:' + pouchQueue.length + ':' + (pouchQueue[0] || '');
     if (existingDock && existingDock.dataset.gensKey === key) {
         return;
     }
@@ -4300,6 +4510,24 @@ function syncPendingGeneratorDock() {
     var dock = document.createElement('div');
     dock.className = 'pending-gen-dock';
     dock.dataset.gensKey = key;
+
+    // 1. Khay Thưởng Tạm (Reward Queue / Pouch Trick): Chạm lấy từng món xuống bàn (hỗ trợ xoay vòng khi Hoàn tác bán!)
+    if (pouchQueue.length > 0) {
+        var topPouchId = pouchQueue[0];
+        var topPouchName = (typeof getItemCleanName === 'function') ? getItemCleanName(topPouchId) : 'Phần thưởng';
+        var pouchSlot = document.createElement('button');
+        pouchSlot.type = 'button';
+        pouchSlot.className = 'pending-gen-slot reward-pouch-slot';
+        pouchSlot.title = 'Khay Thưởng Tạm (' + pouchQueue.length + ' món): Chạm để lấy ' + topPouchName + ' xuống bàn!';
+        pouchSlot.innerHTML =
+            '<img class="pending-gen-img" src="' + getItemImagePath(topPouchId) + '" alt="' + topPouchName + '" draggable="false">' +
+            '<span class="reward-pouch-count">x' + pouchQueue.length + '</span>';
+        pouchSlot.addEventListener('click', function (ev) {
+            ev.stopPropagation();
+            popNextRewardFromPouchToBoard();
+        });
+        dock.appendChild(pouchSlot);
+    }
 
     pendingGens.forEach(function (genId) {
         var genName = (typeof getItemCleanName === 'function') ? getItemCleanName(genId) : 'Máy Phát Mới';
@@ -4370,19 +4598,22 @@ function placePendingGeneratorOnBoard(genId, preferredCellIdx) {
         }
     }
 
+    var isPassiveGen = (typeof isAutoGenerator === 'function' && isAutoGenerator(genId));
     boardData[targetIdx] = {
         id: genId,
         isRock: false,
         isLocked: false,
         isGeneratorRock: false,
-        isNewGenUnlocked: true
+        isNewGenUnlocked: true,
+        autoCharges: isPassiveGen ? 1 : undefined,
+        autoLastTickAt: isPassiveGen ? Date.now() : undefined
     };
 
     if (typeof populateRockHiddenItems === 'function') {
         populateRockHiddenItems(boardData);
     }
 
-    // Kích hoạt ngay 2 nhiệm vụ liên tiếp quét dọn đồ của túi đồ cũ trên bàn chơi trước khi chuyển sang nhiệm vụ của túi đồ mới
+    // Kích hoạt 2 nhiệm vụ dọn bàn khi đặt máy phát mới xuống bàn
     var cleanupGroup = null;
     if (typeof startNewGeneratorTransitionOrders === 'function') {
         cleanupGroup = startNewGeneratorTransitionOrders(genId, boardData);
@@ -4609,14 +4840,27 @@ function executeMoveAndEffects(fromIdx, toIdx) {
                     if (boardElement.children[bIdx]) {
                         showFloatingBadge(boardElement.children[bIdx], '🫧 Bong bóng!', '#0288d1');
                     }
-                } else if (emptiesPost.length > 0 && ((newLvNum >= 5 && Math.random() < 0.10) || isHighComboMilestone)) {
-                    var cIdx = emptiesPost[Math.floor(Math.random() * emptiesPost.length)];
+                } else if (((newLvNum >= 5 && Math.random() < 0.10) || isHighComboMilestone)) {
                     var dropCurId = (Math.random() < 0.45) ? 'board_energy_lv1' : 'board_coin_lv1';
-                    boardData[cIdx] = { id: dropCurId, isRock: false, isLocked: false };
-                    if (boardElement.children[cIdx]) {
-                        showFloatingBadge(boardElement.children[cIdx], dropCurId === 'board_energy_lv1' ? '+⚡!' : '+🪙!', '#f57c00');
+                    if (emptiesPost.length > 0) {
+                        var cIdx = emptiesPost[Math.floor(Math.random() * emptiesPost.length)];
+                        boardData[cIdx] = { id: dropCurId, isRock: false, isLocked: false };
+                        if (boardElement.children[cIdx]) {
+                            showFloatingBadge(boardElement.children[cIdx], dropCurId === 'board_energy_lv1' ? '+⚡!' : '+🪙!', '#f57c00');
+                        }
+                    } else if (typeof enqueueRewardItemToPouch === 'function') {
+                        enqueueRewardItemToPouch(dropCurId);
                     }
                 }
+            }
+        }
+
+        // Kiểm tra xem món vừa ghép có mở Đơn Hàng Tự Động (Auto-Order) cho vật phẩm Max-Level không!
+        if (typeof syncMaxLevelAutoOrders === 'function' && syncMaxLevelAutoOrders(boardData)) {
+            syncCurrentOrdersFromGroups();
+            renderOrders();
+            if (typeof showToast === 'function') {
+                showToast('🌟 Đã mở Đơn Hàng Tự Động thu mua đặc sản Max-Level giá cao!');
             }
         }
 
@@ -4933,6 +5177,33 @@ var lastGenCellIdx = -1;
 var genClickStreak = 0;
 
 function handleGeneratorClick(gen, cellElement) {
+    // Nguồn Tự Sinh Gốc Cây Thảo Mộc ('generator_wood'):
+    // - Nếu đã có lượt sạc tự sinh (autoCharges >= 1): nhả đồ miễn phí (0⚡) vào ô trống xung quanh!
+    // - Nếu đang trong thời gian chờ hồi 16s mà người chơi vẫn chủ động bấm: cho phép sinh đồ ngay bằng 1⚡ để không bao giờ bị kẹt nhịp làm nhiệm vụ!
+    if (gen && typeof isAutoGenerator === 'function' && isAutoGenerator(gen.id)) {
+        var gIdx = parseInt(cellElement.dataset.index, 10);
+        if ((gen.autoCharges || 0) >= 1) {
+            var spawned = (typeof tickAutoGenerators === 'function') ? tickAutoGenerators(boardData, Date.now()) : [];
+            if (spawned.length > 0) {
+                playSound('spawn', spawned[0].itemId);
+                scanBoardForDiscoveries(boardData);
+                if (typeof syncMaxLevelAutoOrders === 'function' && syncMaxLevelAutoOrders(boardData)) {
+                    syncCurrentOrdersFromGroups();
+                    renderOrders();
+                }
+                persistCurrentBoardState();
+                renderBoard();
+                spawned.forEach(function (ev) {
+                    var srcEl = boardElement && boardElement.children[ev.fromIdx];
+                    if (srcEl) flyItemFromGenerator(srcEl, ev.toIdx, ev.itemId, 1, 0);
+                });
+                updateBoardSelectionInfoBar(gIdx);
+                return;
+            }
+        }
+        // Nếu cả 8 ô cạnh bên đã kín hoặc đang hồi sạc nhưng người chơi bấm chủ động -> rơi xuống xử lý bấm bằng 1⚡ bên dưới!
+    }
+
     if (isLevelCompleted()) {
         notifyLevelDoneOnGenerator(cellElement);
         return;
@@ -5572,6 +5843,23 @@ function updateSellButton(itemId) {
     var sellWord = (typeof I18N !== 'undefined') ? I18N.t('hud.btn_sell') : 'Bán';
 
     if (!btnSell) return;
+    btnSell.classList.remove('is-undo-mode');
+
+    // Nếu không chọn ô nào nhưng vừa bán đồ xong (trong vòng 8 giây) -> Hiện nút HOÀN TÁC!
+    if ((!itemId || GENERATORS[itemId]) && !itemId && lastSoldUndoState && Date.now() < lastSoldUndoState.expiresAt) {
+        if (sellPriceUI) sellPriceUI.innerText = lastSoldUndoState.price;
+        if (sellBtnTextUI) sellBtnTextUI.innerText = 'Hoàn tác';
+        if (plusSign) plusSign.textContent = '-';
+        if (curIcon) curIcon.src = 'assets/images_webp/ui/icon_glod.webp';
+        btnSell.title = 'Hoàn tác lấy lại vật phẩm vừa bán';
+        btnSell.classList.remove('disabled');
+        btnSell.classList.add('is-undo-mode');
+        btnSell.style.display = 'inline-flex';
+        if (rightCol) rightCol.style.display = 'flex';
+        updateBoardSelectionInfoBar(null);
+        return;
+    }
+
     if (!itemId || GENERATORS[itemId]) {
         btnSell.classList.add('disabled');
         if (rightCol) rightCol.style.display = 'none';
@@ -5613,8 +5901,21 @@ function updateBoardSelectionInfoBar(idx) {
     if (!titleEl || !descEl) return;
 
     if (idx === null || idx === undefined || idx < 0 || idx >= TOTAL_CELLS || !boardData[idx] || !boardData[idx].id) {
-        titleEl.textContent = 'Chạm vào vật phẩm';
-        descEl.textContent = 'Chọn ô trên bàn để xem thông tin hoặc bán';
+        if (lastSoldUndoState && Date.now() < lastSoldUndoState.expiresAt) {
+            var soldName = (typeof getItemCleanName === 'function') ? getItemCleanName(lastSoldUndoState.itemId) : lastSoldUndoState.itemId;
+            var remUndo = Math.max(1, Math.ceil((lastSoldUndoState.expiresAt - Date.now()) / 1000));
+            titleEl.textContent = 'Đã bán: ' + soldName;
+            descEl.textContent = 'Bấm Hoàn tác (' + remUndo + 's) để lấy lại đồ';
+        } else {
+            var spaceWarn = (typeof getBoardSpaceWarning === 'function') ? getBoardSpaceWarning() : null;
+            if (spaceWarn) {
+                titleEl.textContent = spaceWarn.title;
+                descEl.textContent = spaceWarn.desc;
+            } else {
+                titleEl.textContent = 'Chạm vào vật phẩm';
+                descEl.textContent = 'Chọn ô trên bàn để xem thông tin hoặc bán';
+            }
+        }
         if (infoBtn) {
             infoBtn.style.display = 'none';
             infoBtn.dataset.itemId = '';
@@ -5636,11 +5937,15 @@ function updateBoardSelectionInfoBar(idx) {
     var id = cell.id;
     if (GENERATORS[id]) {
         titleEl.textContent = (typeof getItemCleanName === 'function') ? getItemCleanName(id) : id;
-        descEl.textContent = (id === 'generator_cooler')
-            ? 'Chạm tiếp để tạo vật phẩm (-1 ⚡)'
-            : 'Chạm tạo đồ (-1 ⚡) • Kéo vào Kho để cất tạm';
+        if (typeof isAutoGenerator === 'function' && isAutoGenerator(id)) {
+            descEl.textContent = 'Nguồn tự sinh (0⚡/16s vào 8 ô cạnh bên) • Bấm nhanh (-1⚡) hoặc cất Kho';
+        } else {
+            descEl.textContent = (id === 'generator_cooler')
+                ? 'Chạm tiếp để tạo vật phẩm (-1 ⚡)'
+                : 'Chạm tạo đồ (-1 ⚡) • Kéo vào Kho để cất tạm';
+        }
         if (infoBtn) {
-            infoBtn.style.display = 'inline-block';
+            infoBtn.style.display = 'inline-flex';
             infoBtn.dataset.itemId = id;
         }
         return;
@@ -5652,8 +5957,8 @@ function updateBoardSelectionInfoBar(idx) {
         var cLv = cInfo ? cInfo.level : 1;
         titleEl.textContent = cName + ' level ' + cLv;
         descEl.textContent = (cLv < 5)
-            ? 'Ghép lên cấp cao hơn hoặc bấm Thu'
-            : 'Đã đạt cấp tối đa — Bấm Thu ngay!';
+            ? 'Gộp lên Lv.5 nhận tới +100! (Hiện tại +' + (cInfo ? cInfo.value : 2) + ')'
+            : 'Đã đạt cấp tối đa (+100) — Bấm Thu ngay!';
         if (infoBtn) {
             infoBtn.style.display = 'none';
             infoBtn.dataset.itemId = '';
@@ -5667,25 +5972,213 @@ function updateBoardSelectionInfoBar(idx) {
     var cleanName = (typeof getItemCleanName === 'function') ? getItemCleanName(id) : id;
     var chain = (typeof ITEM_CHAINS !== 'undefined') ? ITEM_CHAINS.find(function (c) { return c.line === line; }) : null;
     var maxLv = (chain && chain.names) ? chain.names.length : 12;
+    var isRare = (typeof isRareSecondaryLine === 'function' && isRareSecondaryLine(line));
 
-    titleEl.textContent = cleanName + ' (Lv.' + lv + ')';
+    titleEl.textContent = cleanName + ' (Lv.' + lv + ')' + (isRare ? ' ★' : '');
     if (cell.isLocked) {
         descEl.textContent = 'Đang vướng nhện — Kéo món cùng cấp vào để ghép mở!';
     } else if (cell.isBubble) {
-        descEl.textContent = 'Bong bóng may mắn — Chạm để mở trước khi tan!';
+        descEl.textContent = 'Bong bóng may mắn — Chờ tan hóa thành Xu hoặc mở ngay!';
+    } else if (isRare) {
+        descEl.textContent = (lv >= maxLv)
+            ? '★ Nhánh phụ hiếm cấp tối đa — Đã mở Đơn Tự Động thu mua giá cao!'
+            : '★ Nhánh phụ hiếm (+40% thưởng) — Nên giữ lại gộp dần!';
     } else if (lv >= maxLv) {
         descEl.textContent = 'Đã đạt cấp cao nhất của chuỗi!';
     } else {
         descEl.textContent = 'Ghép vật phẩm lên cấp cao hơn';
     }
 
+    // Gợi ý món nhiệm vụ đang cần (không đè lên trạng thái bị khóa / bong bóng)
+    if (!cell.isLocked && !cell.isBubble) {
+        if (boardNeedTargetIds.indexOf(id) !== -1) {
+            descEl.textContent = 'Đúng món nhiệm vụ đang cần — giữ lại để giao!';
+        }
+    }
+    if (isItemAtMaxLevel(id) && !isRare && boardNeedTargetIds.indexOf(id) === -1) {
+        descEl.textContent = 'Vương miện: đã đạt cấp cao nhất của chuỗi!';
+    }
+
     if (infoBtn) {
-        infoBtn.style.display = chain ? 'inline-block' : 'none';
+        infoBtn.style.display = chain ? 'inline-flex' : 'none';
         infoBtn.dataset.itemId = chain ? id : '';
     }
 }
 
-// Bán vật phẩm tại vị trí index: Cộng vàng, hiệu ứng bay tiền, giải phóng ô
+// =========================================================================
+// HOÀN TÁC BÁN ĐỒ (UNDO SELL) + KHAY THƯỞNG TẠM (REWARD QUEUE / POUCH TRICK)
+// + ĐỒNG HỒ NGUỒN TỰ SINH (AUTO-GENERATOR 0⚡)
+// =========================================================================
+var lastSoldUndoState = null;
+var lastPouchPoppedState = null;
+
+function enqueueRewardItemToPouch(itemId) {
+    if (!itemId || typeof SAVE === 'undefined' || !SAVE) return;
+    if (!Array.isArray(SAVE.rewardQueue)) SAVE.rewardQueue = [];
+    SAVE.rewardQueue.push(itemId);
+    saveGame();
+    syncPendingGeneratorDock();
+}
+window.enqueueRewardItemToPouch = enqueueRewardItemToPouch;
+
+function popNextRewardFromPouchToBoard() {
+    if (typeof SAVE === 'undefined' || !SAVE || !Array.isArray(SAVE.rewardQueue) || SAVE.rewardQueue.length === 0) return;
+    var empties = (typeof getEmptyIndexes === 'function') ? getEmptyIndexes(boardData) : [];
+    if (!empties.length) {
+        playSound('full_board');
+        if (typeof showToast === 'function') {
+            showToast('Bàn cờ đang đầy! Bán hoặc cất 1 món để rút từ Khay Thưởng nhé.');
+        }
+        return;
+    }
+    var targetIdx = (lastSoldUndoState && empties.indexOf(lastSoldUndoState.cellIdx) !== -1)
+        ? lastSoldUndoState.cellIdx
+        : empties[0];
+    var poppedId = SAVE.rewardQueue.shift();
+    boardData[targetIdx] = { id: poppedId, isRock: false, isLocked: false };
+    lastPouchPoppedState = { cellIdx: targetIdx, itemId: poppedId, ts: Date.now() };
+    playSound('spawn', poppedId);
+    scanBoardForDiscoveries(boardData);
+    if (typeof syncMaxLevelAutoOrders === 'function') syncMaxLevelAutoOrders(boardData);
+    syncPendingGeneratorDock();
+    persistCurrentBoardState();
+    renderBoard();
+    renderOrders();
+}
+
+function undoLastSoldItem() {
+    if (!lastSoldUndoState || Date.now() >= lastSoldUndoState.expiresAt) {
+        lastSoldUndoState = null;
+        updateSellButton(null);
+        return;
+    }
+    var st = lastSoldUndoState;
+    if (playerCoins < st.price) {
+        if (typeof showToast === 'function') showToast('Không đủ Vàng để hoàn tác!');
+        return;
+    }
+
+    var targetIdx = st.cellIdx;
+    var curAtSlot = boardData[targetIdx];
+    var empties = (typeof getEmptyIndexes === 'function') ? getEmptyIndexes(boardData) : [];
+    var cycledToPouch = false;
+
+    if (curAtSlot && curAtSlot.id) {
+        if (empties.length > 0) {
+            // Dời vật phẩm đang chiếm chỗ sang ô trống khác
+            boardData[empties[0]] = curAtSlot;
+        } else if (lastPouchPoppedState && lastPouchPoppedState.cellIdx === targetIdx && !curAtSlot.isRock && !curAtSlot.isLocked && !GENERATORS[curAtSlot.id]) {
+            // KỸ THUẬT POUCH TRICK / QUEUE CYCLING KINH ĐIỂN CỦA MERGE-2:
+            // Khi bàn đầy 100%, hoàn tác bán sẽ đẩy món vừa rút từ Khay Thưởng xuống CUỐI hàng chờ Khay Thưởng!
+            if (!Array.isArray(SAVE.rewardQueue)) SAVE.rewardQueue = [];
+            SAVE.rewardQueue.push(curAtSlot.itemId || curAtSlot.id);
+            cycledToPouch = true;
+            lastPouchPoppedState = null;
+        } else {
+            if (typeof showToast === 'function') showToast('Bàn cờ đã kín chỗ, không thể hoàn tác!');
+            return;
+        }
+    }
+
+    playerCoins = Math.max(0, playerCoins - st.price);
+    SAVE.coins = playerCoins;
+    boardData[targetIdx] = { id: st.itemId, isRock: false, isLocked: false };
+    lastSoldUndoState = null;
+
+    playSound('spawn', st.itemId);
+    if (typeof syncMaxLevelAutoOrders === 'function' && syncMaxLevelAutoOrders(boardData)) {
+        syncCurrentOrdersFromGroups();
+    }
+    syncPendingGeneratorDock();
+    persistCurrentBoardState();
+    selectedIndex = targetIdx;
+    updateSellButton(st.itemId);
+    updateBoardSelectionInfoBar(targetIdx);
+    renderBoard();
+    renderOrders();
+    updateUIStats();
+
+    if (cycledToPouch && typeof showToast === 'function') {
+        showToast('🔄 Đã hoàn tác & xoay vòng món vừa rút về cuối Khay Thưởng!');
+    }
+}
+
+function tickUndoSellCountdown() {
+    if (!lastSoldUndoState) return;
+    if (Date.now() >= lastSoldUndoState.expiresAt) {
+        lastSoldUndoState = null;
+        if (selectedIndex === null) {
+            updateSellButton(null);
+            updateBoardSelectionInfoBar(null);
+        }
+    } else if (selectedIndex === null) {
+        updateBoardSelectionInfoBar(null);
+    }
+}
+
+function getAutoGenRemainingSeconds(cellObj) {
+    if (!cellObj || !cellObj.id) return 16;
+    var cfgAuto = (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.gameplay && GAME_CONFIG.gameplay.generatorDrops && GAME_CONFIG.gameplay.generatorDrops.autoGenerators && GAME_CONFIG.gameplay.generatorDrops.autoGenerators[cellObj.id])
+        ? GAME_CONFIG.gameplay.generatorDrops.autoGenerators[cellObj.id]
+        : { intervalSec: 16 };
+    var intervalMs = ((cfgAuto && cfgAuto.intervalSec) || 16) * 1000;
+    var elapsed = Date.now() - (cellObj.autoLastTickAt || Date.now());
+    return Math.max(1, Math.ceil((intervalMs - elapsed) / 1000));
+}
+
+function updateSingleAutoGenCellUI(domCell, itemData, cellIdx) {
+    var wrap = domCell && domCell.querySelector('.auto-gen-status-wrap');
+    if (!wrap || !itemData) return;
+    var fill = wrap.querySelector('.auto-gen-bar-fill');
+    var tag = wrap.querySelector('.auto-gen-tag');
+    var cfgAuto = (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.gameplay && GAME_CONFIG.gameplay.generatorDrops && GAME_CONFIG.gameplay.generatorDrops.autoGenerators && GAME_CONFIG.gameplay.generatorDrops.autoGenerators[itemData.id])
+        ? GAME_CONFIG.gameplay.generatorDrops.autoGenerators[itemData.id]
+        : { intervalSec: 16 };
+    var intervalMs = ((cfgAuto && cfgAuto.intervalSec) || 16) * 1000;
+
+    if ((itemData.autoCharges || 0) >= 1) {
+        if (fill) fill.style.width = '100%';
+        if (tag) tag.textContent = 'Đầy';
+        wrap.classList.add('is-full');
+    } else {
+        var pct = Math.min(100, Math.max(4, Math.round(((Date.now() - (itemData.autoLastTickAt || Date.now())) / intervalMs) * 100)));
+        if (fill) fill.style.width = pct + '%';
+        if (tag) tag.textContent = '0⚡';
+        wrap.classList.remove('is-full');
+    }
+}
+
+function tickBoardAutoGenerators() {
+    if (!Array.isArray(boardData) || !boardElement || typeof tickAutoGenerators !== 'function') return;
+    var now = Date.now();
+    var spawned = tickAutoGenerators(boardData, now);
+    if (spawned.length > 0) {
+        playSound('spawn', spawned[0].itemId);
+        scanBoardForDiscoveries(boardData);
+        if (typeof syncMaxLevelAutoOrders === 'function' && syncMaxLevelAutoOrders(boardData)) {
+            syncCurrentOrdersFromGroups();
+            renderOrders();
+        }
+        persistCurrentBoardState();
+        renderBoard();
+        spawned.forEach(function (ev) {
+            var srcEl = boardElement.children[ev.fromIdx];
+            if (srcEl) {
+                flyItemFromGenerator(srcEl, ev.toIdx, ev.itemId, 1, 0);
+            }
+        });
+        return;
+    }
+    // Cập nhật mượt thanh tiến trình sạc cho các ô Nguồn Tự Sinh đang trên bàn
+    for (var i = 0; i < boardData.length; i++) {
+        var c = boardData[i];
+        if (c && c.id && typeof isAutoGenerator === 'function' && isAutoGenerator(c.id) && !c.isRock && !c.isLocked) {
+            updateSingleAutoGenCellUI(boardElement.children[i], c, i);
+        }
+    }
+}
+
+// Bán vật phẩm tại vị trí index: Cộng vàng, lưu trạng thái Hoàn Tác (8s) hỗ trợ chống bấm nhầm & Pouch Trick!
 function sellItemAtIndex(idx) {
     if (idx === null || idx === undefined || idx < 0 || idx >= TOTAL_CELLS) return;
     var item = boardData[idx];
@@ -5697,12 +6190,19 @@ function sellItemAtIndex(idx) {
     }
 
     var soldCell = boardElement.children[idx];
-    var price = (typeof sellPrice === 'function') ? sellPrice(item.id) : 10;
+    var soldId = item.id;
+    var price = (typeof sellPrice === 'function') ? sellPrice(soldId) : 10;
     if (price <= 0) price = 10;
 
     playerCoins += price;
     SAVE.coins = playerCoins;
-    saveGame();
+
+    lastSoldUndoState = {
+        cellIdx: idx,
+        itemId: soldId,
+        price: price,
+        expiresAt: Date.now() + 8000
+    };
 
     if (soldCell) {
         spawnFlyingCurrency(soldCell, 'gold', price);
@@ -5712,8 +6212,14 @@ function sellItemAtIndex(idx) {
     playSound('bonus');
 
     boardData[idx] = makeEmptyCell();
+    if (typeof syncMaxLevelAutoOrders === 'function' && syncMaxLevelAutoOrders(boardData)) {
+        syncCurrentOrdersFromGroups();
+        renderOrders();
+    }
+    persistCurrentBoardState();
     selectedIndex = null;
     updateSellButton(null);
+    updateBoardSelectionInfoBar(null);
 
     if (isAutoEnabled) fillBoardInstantly();
     renderBoard();
@@ -6224,7 +6730,12 @@ function initGame() {
                 e.stopPropagation();
                 e.preventDefault();
             }
-            if (btnSell.classList.contains('disabled') || selectedIndex === null) return;
+            if (btnSell.classList.contains('disabled')) return;
+            if (btnSell.classList.contains('is-undo-mode')) {
+                undoLastSoldItem();
+                return;
+            }
+            if (selectedIndex === null) return;
             sellItemAtIndex(selectedIndex);
         };
         btnSell.onclick = onSellBtnClick;
@@ -6275,7 +6786,11 @@ function initGame() {
             if (e) e.stopPropagation();
             if (document.getElementById('modal-overlay')) return;
             var targetId = btnChainInfo.dataset.itemId || (selectedIndex !== null && boardData[selectedIndex] && boardData[selectedIndex].id);
-            if (targetId && typeof openItemChainInfoModal === 'function') {
+            if (!targetId) return;
+            if (typeof playSound === 'function') playSound('tap');
+            if (typeof openDiscoveryBook === 'function') {
+                openDiscoveryBook(targetId, { fromBoardInfo: true });
+            } else if (typeof openItemChainInfoModal === 'function') {
                 openItemChainInfoModal(targetId);
             }
         };
@@ -6847,11 +7362,14 @@ function tickBoardBubbles() {
         if (!c || !c.isBubble) continue;
         var remMs = (c.bubbleExpiresAt || 0) - now;
         if (remMs <= 0) {
-            boardData[i] = makeEmptyCell();
+            // BUBBLE FARMING CHUẨN MERGE-2: Khi bong bóng hết giờ tự hóa thành đồng Xu trên bàn để gộp lên Xu Lv.5!
+            var bLv = (typeof itemLv === 'function') ? itemLv(c.id) : 4;
+            var coinDropId = (bLv >= 8) ? 'board_coin_lv3' : ((bLv >= 6) ? 'board_coin_lv2' : 'board_coin_lv1');
+            boardData[i] = { id: coinDropId, isRock: false, isLocked: false };
             anyExpired = true;
             if (boardElement.children[i]) {
-                triggerParticleBurst(boardElement.children[i], ['#b3e5fc', '#81d4fa', '#ffffff']);
-                showFloatingBadge(boardElement.children[i], '🫧 Bong bóng tan!', '#0288d1');
+                triggerParticleBurst(boardElement.children[i], ['#ffd54f', '#ffca28', '#b3e5fc', '#ffffff']);
+                showFloatingBadge(boardElement.children[i], '🫧 Hóa thành Xu!', '#f57f17');
             }
         }
     }
@@ -6889,11 +7407,11 @@ function openBubbleModal(idx) {
                 '<img src="assets/images_webp/items/icon_bongbong.webp" class="bubble-modal-outer-shell" alt="">' +
             '</div>' +
             '<div class="bubble-item-title">' + name + ' <span class="bubble-lv-chip">Lv.' + lv + '</span></div>' +
-            '<div class="bubble-item-sub">Mở bong bóng ngay để nhận vật phẩm trên bàn trước khi bong bóng tự tan biến!</div>' +
+            '<div class="bubble-item-sub">Mở ngay để lấy vật phẩm, hoặc chờ hết giờ để bong bóng tự hóa thành <b>Xu Vàng</b> trên bàn!</div>' +
             '<div class="bubble-action-stack">' +
                 adBtnHtml +
                 '<button class="modal-btn gem-btn kw-wide-action-btn" id="btn-bubble-gem">Mở Bằng ' + gemCost + ' ' + rubyIconHtml + '</button>' +
-                '<button class="kw-subtle-link-btn" id="btn-bubble-pop" type="button">Chọc vỡ để giải phóng ô đất</button>' +
+                '<button class="kw-subtle-link-btn" id="btn-bubble-pop" type="button">Chọc vỡ nhận Xu Lv.1 ngay</button>' +
             '</div>' +
         '</div>' +
         '<div class="modal-buttons dp-bottom-btn-row">' +
@@ -6973,11 +7491,11 @@ function openBubbleModal(idx) {
             clearInterval(bubbleTimerId);
             closeModal();
             if (!boardData[idx] || !boardData[idx].isBubble) return;
-            boardData[idx] = makeEmptyCell();
+            boardData[idx] = { id: 'board_coin_lv1', isRock: false, isLocked: false };
             playSound('bubble');
             if (boardElement && boardElement.children[idx]) {
-                triggerParticleBurst(boardElement.children[idx], ['#b3e5fc', '#81d4fa', '#ffffff']);
-                showFloatingBadge(boardElement.children[idx], 'Đã chọc vỡ!', '#0288d1');
+                triggerParticleBurst(boardElement.children[idx], ['#ffd54f', '#81d4fa', '#ffffff']);
+                showFloatingBadge(boardElement.children[idx], '🫧 +Xu Lv.1!', '#f57f17');
             }
             persistCurrentBoardState();
             renderBoard();

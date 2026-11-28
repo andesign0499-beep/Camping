@@ -86,15 +86,15 @@ var GAME_CONFIG = {
 
         // B. LỘ TRÌNH MỞ KHÓA 5 MÁY PHÁT THEO CẤP ĐỘ NGƯỜI CHƠI (LEVEL UNLOCK DOCK)
         // - Level 1..3  : Xe Kéo Dã Ngoại ('generator_cooler') -> Bàn, Ghế, Lều
-        // - Đạt Level 4 : Giỏ Picnic ('generator_backpack') -> Đồ ăn, Hoa quả, Cà phê
-        // - Đạt Level 7 : Ba Lô Sinh Tồn ('generator_crate') -> Đèn/Công cụ, An toàn, Chỗ ngủ
-        // - Đạt Level 10: Gốc Cây Thảo Mộc ('generator_wood') -> Lửa & Bếp, Hoa rừng
-        // - Đạt Level 13: Giỏ Đồ Chơi Thú Cưng ('generator_animal') -> Đồ chơi thú cưng, Câu cá & Thám hiểm
+        // - Đạt Level 4 : Giỏ Picnic ('generator_backpack') -> Đồ ăn, Cà phê + Nhánh phụ hiếm Trái cây ('qua')
+        // - Đạt Level 5 : Gốc Cây Thảo Mộc ('generator_wood' - NGUỒN TỰ SINH 0⚡) -> Tự nhả Lửa & Bếp ('bep') + Hoa rừng ('hoa') vào 8 ô trống xung quanh!
+        // - Đạt Level 7 : Ba Lô Sinh Tồn ('generator_crate') -> Đèn/Công cụ, An toàn + Nhánh phụ hiếm Chỗ ngủ ('tham')
+        // - Đạt Level 13: Giỏ Đồ Chơi Thú Cưng ('generator_animal') -> Đồ chơi thú cưng + Nhánh phụ hiếm Câu cá ('cauca')
         generatorUnlockLevels: {
             generator_cooler: 1,
             generator_backpack: 4,
+            generator_wood: 5,
             generator_crate: 7,
-            generator_wood: 10,
             generator_animal: 13
         },
         hiddenGenerators: [],
@@ -285,16 +285,16 @@ var GAME_CONFIG = {
             speechStyle: 'Ngắn gọn, dứt khoát, ấm áp kiểu đàn anh ("Cứ để anh đóng cái cầu này! Còn em lo nhóm lửa cho nóng nhé!").',
             preferredLines: ['bep', 'an', 'ban', 'antoan'],
             questList: [
-                // 15 nhiệm vụ cốt truyện Chương 3 của Bulldog (mỗi item <= 3 lần toàn game, cách xa nhau)
+                // 15 nhiệm vụ cốt truyện Chương 3 của Bulldog (kết hợp Order Stacking Nhánh Chính + Nhánh Phụ Hiếm trên các máy phát sẵn có)
                 { id: 'bulldog_q1',  title: 'Bữa Ăn Tiếp Sức Thợ Mộc',    items: ['an_lv3', 'bep_lv2'],                dialogue: 'Làm việc nặng là phải ăn no! Đưa anh ổ Sandwich phô mai để lấy sức xẻ gỗ nhé!' },
-                { id: 'bulldog_q2',  title: 'Cơm Cuộn Bên Bờ Suối',       items: ['an_lv4', 'antoan_lv2'],             dialogue: 'Cứ để anh đo đạc mố cầu gỗ! Em chuẩn bị cơm nắm Onigiri và găng tay bảo hộ nhé!' },
+                { id: 'bulldog_q2',  title: 'Cơm Cuộn & Cam Tươi Mát',    items: ['an_lv4', 'qua_lv3'],                dialogue: 'Cứ để anh đo đạc mố cầu gỗ! Em chuẩn bị cơm nắm Onigiri kèm đào hồng tráng miệng nhé!' },
                 { id: 'bulldog_q3',  title: 'Gia Cố Mặt Bàn Gỗ',          items: ['ban_lv3', 'an_lv5'],                dialogue: 'Bàn trại là phải chắc như bàn thạch! Xong đĩa Kimbap này anh đóng lại khung bàn ngay!' },
-                { id: 'bulldog_q4',  title: 'Pizza Nóng Ra Lò',           items: ['an_lv6', 'bep_lv3'],                dialogue: 'Hực! Pizza xúc xích phô mai kéo sợi nóng hổi đây, ăn một miếng là khỏe re!' },
+                { id: 'bulldog_q4',  title: 'Pizza Nóng Bên Bếp Củi',     items: ['an_lv6', 'bep_lv3'],                dialogue: 'Hực! Pizza xúc xích phô mai kéo sợi nóng hổi đây, ăn một miếng là khỏe re!' },
                 { id: 'bulldog_q5',  title: 'Đồ Nghề Kỹ Sư Đêm',          items: ['antoan_lv4', 'congcu_lv4'],         dialogue: 'Cáp sạc bọc dù và đèn sạc phải bền bỉ thì ca trực đóng cầu đêm mới chuẩn được!' },
                 { id: 'bulldog_q6',  title: 'Bàn Chiến Thuật IGT',        items: ['ban_lv7', 'antoan_lv5'],            dialogue: 'Khung bàn chiến thuật IGT lắp ghép chuẩn từng milimet! Hàng chất lượng đấy!' },
                 { id: 'bulldog_q7',  title: 'Pizza Hải Sản Đãi Cả Đội',   items: ['an_lv7', 'ban_lv6'],                dialogue: 'Cầu gỗ qua suối nối xong nhịp đầu rồi! Nướng ngay chiếc Pizza hải sản ăn mừng nào!' },
                 { id: 'bulldog_q8',  title: 'Xây Hố Đá Lửa Trại',         items: ['bep_lv4', 'antoan_lv6'],            dialogue: 'Cứ để anh xếp vòng đá lửa trại! Luôn để sẵn túi sơ cứu bên cạnh cho an toàn nhé!' },
-                { id: 'bulldog_q9',  title: 'Ngọn Lửa Trại Rực Hồng',     items: ['bep_lv6', 'an_lv8'],                dialogue: 'Lửa trại bùng lên rồi! Đưa xiên cá viên phết sốt vào nướng vàng ruộm thôi!' },
+                { id: 'bulldog_q9',  title: 'Ngọn Lửa Trại & Hoa Rừng',   items: ['bep_lv6', 'an_lv8', 'hoa_lv3'],     dialogue: 'Lửa trại từ Gốc Cây bùng lên rồi! Nướng xiên cá viên bên khóm hoa mao lương vàng thôi!' },
                 { id: 'bulldog_q10', title: 'Lò Nướng Than Hoa Tròn',     items: ['bep_lv7', 'antoan_lv7'],            dialogue: 'Có đèn khò gas mini này thì châm lò than hoa chỉ mất 30 giây! Gọn và chuẩn!' },
                 { id: 'bulldog_q11', title: 'Trạm Bếp Nấu Ăn Glamping',   items: ['ban_lv8', 'bep_lv8', 'an_lv9'],     dialogue: 'Trạm bếp gỗ kết hợp bếp nướng inox và xiên tôm sa tế — đúng tay nghề bếp trưởng!' },
                 { id: 'bulldog_q12', title: 'Bàn Tiệc Gỗ Sồi Hoàng Gia',  items: ['ban_lv9', 'bep_lv9'],               dialogue: 'Gỗ sồi nguyên khối anh tự tay bào nhẵn đấy! Bày tiệc nướng lên đây thì hết ý!' },
@@ -324,13 +324,13 @@ var GAME_CONFIG = {
             speechStyle: 'Lịch thiệp, nhẹ nhàng nhưng có chút kiêu kỳ dễ thương ("Meo~ Đừng giẫm lên khóm nấm đỏ ấy chứ, để tôi chỉ cách hái đúng điệu!").',
             preferredLines: ['hoa', 'qua', 'cafe', 'thucung', 'tham'],
             questList: [
-                // 15 nhiệm vụ cốt truyện Chương 4 của Ba Tư (mỗi item <= 3 lần toàn game, cách xa nhau >= 4 nhiệm vụ)
+                // 15 nhiệm vụ cốt truyện Chương 4 của Ba Tư (kết hợp Order Stacking: Bếp + Hoa Rừng từ Gốc Cây Tự Sinh, Cà Phê + Trái Cây từ Giỏ Picnic)
                 { id: 'batu_q1',  title: 'Trái Ngọt Bìa Rừng Thông',    items: ['qua_lv4', 'tham_lv3'],              dialogue: 'Meo~ Đừng giẫm lên khóm nấm đỏ ấy chứ! Trải thảm ra rồi thưởng thức lê rừng mát lịm này đi!' },
                 { id: 'batu_q2',  title: 'Bảo Vệ Thảm Thực Vật',        items: ['antoan_lv3', 'qua_lv5', 'cafe_lv4'],dialogue: 'Vào rừng thông của tôi là phải giữ gìn vệ sinh sạch sẽ và thu hoạch đúng điệu nhé~' },
                 { id: 'batu_q3',  title: 'Dứa Vàng & Trà Thảo Mộc',     items: ['qua_lv6', 'cafe_lv6'],              dialogue: 'Purr... Trái dứa rừng chín mọng thắt nơ này có hương thơm thật thanh khiết!' },
                 { id: 'batu_q4',  title: 'Rổ Dâu Tây Đồi Cao Nguyên',   items: ['qua_lv7', 'thucung_lv2'],           dialogue: 'Meo~ Những quả dâu tây đỏ mọng sương sớm này chỉ mọc ở sườn đồi thông phía đông thôi đấy!' },
                 { id: 'batu_q5',  title: 'Góc Nghỉ Kiểm Lâm Quý Phái',  items: ['tham_lv6', 'congcu_lv5'],           dialogue: 'Kiểm lâm cũng cần một chiếc đệm êm và ánh sáng dịu để ghi chép sổ tiêu bản thực vật chứ~' },
-                { id: 'batu_q6',  title: 'Tiêu Bản Hoa Đồng Nội',       items: ['hoa_lv4', 'thucung_lv3'],           dialogue: 'Cúc trắng, oải hương tím, mao lương vàng — hệ sinh thái Đồi Thông Xanh thật kỳ diệu!' },
+                { id: 'batu_q6',  title: 'Lửa Ấm & Hoa Đồng Nội',       items: ['hoa_lv4', 'bep_lv5', 'thucung_lv3'],dialogue: 'Gốc Cây Thảo Mộc tự nhả cả củi ấm lẫn khóm hoa đồng nội — hệ sinh thái thật kỳ diệu!' },
                 { id: 'batu_q7',  title: 'Đĩa Việt Quất Rừng Xanh',     items: ['qua_lv8', 'hoa_lv5'],               dialogue: 'Meo~ Việt quất rừng giàu dưỡng chất đặt cạnh lọ hoa cúc trắng mới thanh lịch làm sao!' },
                 { id: 'batu_q8',  title: 'Hũ Trà Đào Cam Sả Thanh Mát', items: ['cafe_lv10', 'hoa_lv6'],             dialogue: 'Tôi đã pha công thức trà đào cam sả kết hợp hương oải hương rừng giúp bạn thư giãn đây~' },
                 { id: 'batu_q9',  title: 'Giỏ Mây Trái Cây Thượng Hạng',items: ['qua_lv9', 'qua_lv6'],               dialogue: 'Tuyệt phẩm của rừng thông! Giỏ mây đầy ắp trái ngọt thu hoạch bền vững mà không hại cây rừng!' },
@@ -339,7 +339,7 @@ var GAME_CONFIG = {
                 { id: 'batu_q12', title: 'Đệm Tròn Dấu Chân Êm Ái',     items: ['thucung_lv7', 'hoa_lv8'],           dialogue: 'Meo~ Chiếc đệm tròn viền dây thừng và bình hoa thảo nguyên này rất hợp với gu của tôi!' },
                 { id: 'batu_q13', title: 'Ấm Trà Hoa Thảo Mộc Cổ Điển', items: ['thucung_lv6', 'qua_lv8'],           dialogue: 'Thưởng thức hương trái ngọt ấm áp giữa sương rừng là nghệ thuật sống đấy~' },
                 { id: 'batu_q14', title: 'Khu Bảo Tồn Thú Cưng Rừng',   items: ['thucung_lv9', 'hoa_lv7'],           dialogue: 'Tuy lúc đầu tôi hơi khắt khe, nhưng bạn đã chăm sóc khu rừng và thú cưng rất chu đáo!' },
-                { id: 'batu_q15', title: 'Đại Bình Trà Thảo Nguyên',    items: ['cafe_lv12', 'hoa_lv9'],             dialogue: 'Purr~ Vườn Nấm Đỏ & Cây Thông Tổ Ong nay đã trở thành thiên đường sinh thái tuyệt đẹp!' }
+                { id: 'batu_q15', title: 'Đại Bình Trà Thảo Nguyên',    items: ['cafe_lv12'],                        dialogue: 'Purr~ Vườn Nấm Đỏ & Cây Thông Tổ Ong nay đã trở thành thiên đường sinh thái tuyệt đẹp!' }
             ]
         },
 
@@ -663,17 +663,46 @@ var GAME_CONFIG = {
         // Tỷ lệ rơi vật phẩm từ 3 nguồn phát (Thùng chứa / Xe kéo / Ba lô)
         // Tăng tỷ lệ rơi thẳng Lv.2 và Lv.3 ngay từ đầu game để giảm 55% số lượng đồ Lv.1 gây chật bàn cờ!
         generatorDrops: {
-            // Ưu tiên sinh đúng các nhánh đang cần trên thanh nhiệm vụ (1 nhánh: 100%; >=2 nhánh: chia đều 50/50 hoặc 33/33/33; 0 nhánh cần: chia đều toàn bộ nhánh máy phát)
+            // Ưu tiên sinh đúng các nhánh đang cần trên thanh nhiệm vụ + kết hợp cơ chế Nhánh Phụ Hiếm (Secondary Drop Triage)
             prioritizeQuestBranches: true,
             equalBranchDistribution: true,
-            // Ưu tiên chọn món trong túi cân bằng khớp với món lẻ đang nằm chờ ghép trên bàn cờ khi bàn sắp đầy
             smartPairAssist: true,
+            rareSideDropChance: 0.16,        // 16% cơ hội nổ kèm Nhánh Phụ Hiếm khi bấm máy phát phục vụ Nhánh Chính
+            rareQuestDropShare: 0.36,        // Khi có đơn yêu cầu Nhánh Phụ Hiếm: 36% Nhánh Phụ Hiếm + 64% Nhánh Chính cùng máy
+            rareOrderBonusMultiplier: 1.40,  // Thưởng Vàng & EXP đơn hàng cao hơn +40% cho Nhánh Phụ Hiếm
+            // 4 Nhánh Phụ Hiếm (8-9 cấp) tương ứng với 4 máy phát: Trái Cây (Giỏ Picnic), Hoa Rừng (Gốc Cây), Chỗ Ngủ (Ba Lô), Câu Cá (Giỏ Thú Cưng)
+            rareSecondaryLines: {
+                qua: true,
+                hoa: true,
+                tham: true,
+                cauca: true
+            },
+            // Cấu hình Nguồn Tự Sinh: Gốc Cây Thảo Mộc ('generator_wood') tự động nhả Củi/Bếp ('bep') và Hoa Rừng ('hoa')
+            // miễn phí (0⚡) mỗi 16 giây vào 8 ô trống xung quanh! (Khi đang hồi sạc vẫn có thể bấm tay bằng 1⚡ nếu muốn đẩy nhanh nhiệm vụ)
+            autoGenerators: {
+                generator_wood: {
+                    intervalSec: 16,
+                    outputs: ['bep_lv1', 'hoa_lv1'],
+                    rareProb: 0.32,
+                    maxCharges: 2,
+                    eightNeighbors: true,
+                    allowEnergyTapFallback: true
+                }
+            },
+            // Cấu hình Đơn Hàng Tự Động (Auto-Orders: tự bật khay thu mua giá cao ngay khi bàn chơi có món Max-Level)
+            autoOrders: {
+                hoa_lv8:   { coins: 480, energy: 16, tickets: 1, title: 'Đơn Tự Động · Hoa Thảo Nguyên' },
+                qua_lv9:   { coins: 540, energy: 18, tickets: 1, title: 'Đơn Tự Động · Giỏ Trái Cây Quý' },
+                tham_lv9:  { coins: 560, energy: 18, tickets: 1, title: 'Đơn Tự Động · Giường Chăn Bông' },
+                cauca_lv8: { coins: 520, energy: 18, tickets: 1, title: 'Đơn Tự Động · Kayak Thám Hiểm' },
+                bep_lv12:  { coins: 950, energy: 30, tickets: 1, title: 'Đơn Tự Động · Đại Bếp BBQ Inox' }
+            },
             branchWeights: {
-                generator_cooler:   { ban: 1, ghe: 1, trai: 1 },       // Xe Kéo: Bàn, Ghế, Lều
-                generator_backpack: { an: 1, qua: 1, cafe: 1 },        // Giỏ Picnic: Đồ Ăn, Hoa Quả, Cà Phê
-                generator_crate:    { congcu: 1, antoan: 1, tham: 1 }, // Ba Lô Sinh Tồn: Đèn/Công Cụ, An Toàn, Chỗ Ngủ
-                generator_wood:     { bep: 1, hoa: 1 },                // Gốc Cây Thảo Mộc: Lửa & Bếp, Hoa Rừng
-                generator_animal:   { thucung: 1, cauca: 1 }           // Giỏ Thú Cưng & Câu Cá: Đồ Chơi Thú Cưng, Câu Cá & Thám Hiểm
+                generator_cooler:   { ban: 1, ghe: 1, trai: 1 },           // Xe Kéo: Bàn, Ghế, Lều
+                generator_backpack: { an: 1, cafe: 1, qua: 0.45 },         // Giỏ Picnic: Đồ Ăn & Cà Phê (chính) + Trái Cây (phụ hiếm)
+                generator_crate:    { congcu: 1, antoan: 1, tham: 0.45 },  // Ba Lô Sinh Tồn: Đèn & An Toàn (chính) + Chỗ Ngủ (phụ hiếm)
+                generator_wood:     { bep: 1, hoa: 0.45 },                 // Gốc Cây Thảo Mộc (Tự Sinh 0⚡): Lửa & Bếp (chính) + Hoa Rừng (phụ hiếm)
+                generator_animal:   { thucung: 1, cauca: 0.45 }            // Giỏ Thú Cưng: Đồ Chơi Thú Cưng (chính) + Câu Cá (phụ hiếm)
             },
             minLevelForTierDrops: 4,    // Bắt đầu sinh đồ Lv.2 từ Level 4 (Level 1-3 sinh 100% đồ Lv.1)
             minLevelForLv3Drops: 8,     // Từ Level 8 trở lên bắt đầu pha thêm đồ Lv.3 mượt mà (không bị tụt EV)

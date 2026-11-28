@@ -20,6 +20,27 @@ var GENERATORS = {
     'generator_animal': ['thucung_lv1', 'cauca_lv1']
 };
 
+// Gốc Cây Thảo Mộc ('generator_wood') là Nguồn Tự Sinh (Auto-Generator 0⚡):
+// Mỗi 16 giây tự động nhả Củi/Bếp ('bep') hoặc Hoa Rừng ('hoa') vào 1 trong 8 ô trống xung quanh mà không tốn Năng lượng!
+var AUTO_GENERATORS = {
+    'generator_wood': {
+        outputs: ['bep_lv1', 'hoa_lv1'],
+        rareLine: 'hoa',
+        rareProb: 0.32,
+        intervalSec: 16,
+        maxCharges: 2,
+        allowEnergyTapFallback: true
+    }
+};
+
+function isAutoGenerator(id) {
+    return !!(id && AUTO_GENERATORS[id]);
+}
+if (typeof window !== 'undefined') {
+    window.AUTO_GENERATORS = AUTO_GENERATORS;
+    window.isAutoGenerator = isAutoGenerator;
+}
+
 // Hệ thống địa hình tự nhiên bất đối xứng (tránh hoàn toàn kiểu khung hình chữ nhật đều 5x5, 5x6, 5x7)
 var PATTERNS = {
     creek_bend: (r, c) => (r === 0 || r === 8 || (r === 1 && (c <= 1 || c >= 5)) || (r === 2 && (c === 0 || c === 6)) || (r === 3 && c === 0) || (r === 5 && c === 6) || (r === 6 && (c === 0 || c === 6)) || (r === 7 && (c <= 1 || c >= 5)) || (r === 2 && c === 4) || (r === 6 && c === 2)),
@@ -241,6 +262,124 @@ function getOrthogonalNeighbors(idx) {
     if (c > 0) out.push(r * COLS + (c - 1));
     if (c < COLS - 1) out.push(r * COLS + (c + 1));
     return out;
+}
+
+// Lấy tối đa 8 ô liền kề xung quanh (ngang, dọc, chéo) phục vụ Nguồn Tự Sinh (Auto-Generator 8-tile halo)
+function getEightNeighbors(idx) {
+    var r = Math.floor(idx / COLS), c = idx % COLS;
+    var out = [];
+    for (var dr = -1; dr <= 1; dr++) {
+        for (var dc = -1; dc <= 1; dc++) {
+            if (dr === 0 && dc === 0) continue;
+            var nr = r + dr, nc = c + dc;
+            if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS) {
+                out.push(nr * COLS + nc);
+            }
+        }
+    }
+    return out;
+}
+
+// Chọn vật phẩm tự sinh thông minh cho Gốc Cây Thảo Mộc ('generator_wood'):
+// - Nếu thanh nhiệm vụ đang cần 'bep' hoặc 'hoa': ưu tiên nhánh đang cần (nếu cần cả 2 thì ~68% Bếp + ~32% Hoa).
+// - Nếu không có đơn nào đang cần: tự sinh ~68% Nhánh Chính ('bep_lv1') + ~32% Nhánh Phụ Hiếm ('hoa_lv1').
+function pickAutoGeneratorOutputId(board, genId, autoSpec) {
+    var visOrders = getVisibleQuestBarOrders();
+    var avail = {};
+    if (Array.isArray(board)) {
+        board.forEach(function (c) {
+            if (c && c.id && !c.isLocked && !c.isRock && !c.isBubble && !GENERATORS[c.id]) {
+                avail[c.id] = (avail[c.id] || 0) + 1;
+            }
+        });
+    }
+    var needBep = false;
+    var needHoa = false;
+    visOrders.forEach(function (o) {
+        if (!o || o.done || !o.id) return;
+        if (o.stashed) return;
+        if (avail[o.id] && avail[o.id] > 0) {
+            avail[o.id]--;
+            return;
+        }
+        var ln = itemLine(o.id);
+        if (ln === 'bep') needBep = true;
+        if (ln === 'hoa') needHoa = true;
+    });
+
+    var rareProb = (autoSpec && typeof autoSpec.rareProb === 'number') ? autoSpec.rareProb : 0.32;
+    var chosenLine = 'bep';
+    if (needBep && !needHoa) {
+        // Khi chỉ cần Bếp: 82% ra Bếp + 18% cơ hội nổ kèm Hoa Rừng (Secondary Drop Triage)
+        chosenLine = (rand() < 0.18) ? 'hoa' : 'bep';
+    } else if (needHoa && !needBep) {
+        // Khi chỉ cần Hoa Rừng: 55% Hoa Rừng + 45% Bếp
+        chosenLine = (rand() < 0.55) ? 'hoa' : 'bep';
+    } else {
+        // Cần cả 2 (Order Stacking) hoặc đang nhả thụ động tự do: 68% Bếp + 32% Hoa Rừng
+        chosenLine = (rand() < rareProb) ? 'hoa' : 'bep';
+    }
+    return chosenLine + '_lv1';
+}
+
+// Cập nhật chu kỳ sạc & tự nhả vật phẩm miễn phí (0⚡) vào 8 ô trống xung quanh của Gốc Cây Thảo Mộc ('generator_wood')
+function tickAutoGenerators(board, nowMs) {
+    if (!Array.isArray(board)) return [];
+    var now = (typeof nowMs === 'number' && nowMs > 0) ? nowMs : Date.now();
+    var spawnedEvents = [];
+
+    for (var idx = 0; idx < board.length; idx++) {
+        var cell = board[idx];
+        if (!cell || !cell.id || cell.isRock || cell.isLocked || cell.isBubble) continue;
+        var autoSpec = AUTO_GENERATORS[cell.id];
+        if (!autoSpec) continue;
+
+        var cfgAuto = (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.gameplay && GAME_CONFIG.gameplay.generatorDrops && GAME_CONFIG.gameplay.generatorDrops.autoGenerators && GAME_CONFIG.gameplay.generatorDrops.autoGenerators[cell.id])
+            ? GAME_CONFIG.gameplay.generatorDrops.autoGenerators[cell.id]
+            : autoSpec;
+        var intervalMs = Math.max(4000, ((cfgAuto && cfgAuto.intervalSec) || autoSpec.intervalSec || 16) * 1000);
+        var maxCharges = (cfgAuto && cfgAuto.maxCharges) || autoSpec.maxCharges || 2;
+
+        if (typeof cell.autoCharges !== 'number') cell.autoCharges = 1;
+        if (typeof cell.autoLastTickAt !== 'number' || cell.autoLastTickAt <= 0) {
+            cell.autoLastTickAt = now;
+        }
+
+        if (cell.autoCharges < maxCharges) {
+            var elapsed = now - cell.autoLastTickAt;
+            if (elapsed >= intervalMs) {
+                var gained = Math.floor(elapsed / intervalMs);
+                cell.autoCharges = Math.min(maxCharges, cell.autoCharges + gained);
+                cell.autoLastTickAt = (cell.autoCharges >= maxCharges)
+                    ? now
+                    : (cell.autoLastTickAt + gained * intervalMs);
+            }
+        } else {
+            cell.autoLastTickAt = now;
+        }
+
+        // Nếu đã có ít nhất 1 lượt sạc sẵn sàng -> tìm ô trống trong 8 ô xung quanh để tự nhả miễn phí!
+        while (cell.autoCharges >= 1) {
+            var nbs = getEightNeighbors(idx).filter(function (nIdx) {
+                var nb = board[nIdx];
+                return nb && !nb.id && !nb.isRock && !nb.isLocked;
+            });
+            if (nbs.length === 0) break; // Cả 8 ô xung quanh đều kín -> giữ nguyên lượt sạc "Đầy" chờ dọn ô!
+            var targetIdx = nbs[Math.floor(rand() * nbs.length)];
+            var outId = pickAutoGeneratorOutputId(board, cell.id, cfgAuto || autoSpec);
+            board[targetIdx] = { id: outId, isRock: false, isLocked: false };
+            cell.autoCharges--;
+            if (cell.autoCharges < maxCharges && now - cell.autoLastTickAt >= intervalMs) {
+                cell.autoLastTickAt = now;
+            }
+            spawnedEvents.push({ fromIdx: idx, toIdx: targetIdx, itemId: outId });
+        }
+    }
+    return spawnedEvents;
+}
+if (typeof window !== 'undefined') {
+    window.getEightNeighbors = getEightNeighbors;
+    window.tickAutoGenerators = tickAutoGenerators;
 }
 
 // Cơ chế mới: Ghép ở ô toIdx sẽ phá mạng nhện của các ô liền kề (4 hướng) nếu level.adjWeb = true
@@ -832,23 +971,49 @@ function spawnItem(board, genId, activeOrders, levelCfg, opts) {
                 itemByLine[itemLine(baseId)] = baseId;
             });
 
-            if (matchLines.length === 1) {
-                // Chỉ cần 1 nhánh -> Tập trung 100% vào đúng nhánh đó để không sinh đồ thừa
-                var onlyTargetId = itemByLine[matchLines[0]] || list[0];
+            var rareMap = (dropCfg && dropCfg.rareSecondaryLines) ? dropCfg.rareSecondaryLines : { qua: true, hoa: true, tham: true, cauca: true };
+            var primaryLinesOfGen = genLines.filter(function (ln) { return !rareMap[ln]; });
+            var rareLinesOfGen = genLines.filter(function (ln) { return !!rareMap[ln]; });
+            var matchedPrimary = matchLines.filter(function (ln) { return !rareMap[ln]; });
+            var matchedRare = matchLines.filter(function (ln) { return !!rareMap[ln]; });
+
+            if (matchedPrimary.length > 0 && matchedRare.length > 0) {
+                // ORDER STACKING (cùng lúc cần cả Nhánh Chính & Nhánh Phụ Hiếm trên máy phát này):
+                // Rơi ~67% Nhánh Chính đang cần + ~33% Nhánh Phụ Hiếm đang cần, 0% nhánh rác!
+                matchedPrimary.forEach(function (pLn) {
+                    var pBase = itemByLine[pLn] || list[0];
+                    bag.push(pBase);
+                    bag.push(pBase);
+                });
+                matchedRare.forEach(function (rLn) {
+                    bag.push(itemByLine[rLn] || list[0]);
+                });
+            } else if (matchedRare.length > 0) {
+                // Chỉ đang cần Nhánh Phụ Hiếm: pha 50% Nhánh Phụ Hiếm + 50% Nhánh Chính chủ lực để giữ độ hiếm hợp lý
+                var leadPrimaryId = itemByLine[primaryLinesOfGen[0]] || list[0];
+                matchedRare.forEach(function (rLn) {
+                    bag.push(itemByLine[rLn] || list[0]);
+                    bag.push(leadPrimaryId);
+                });
+            } else if (matchedPrimary.length === 1) {
+                // Chỉ cần 1 Nhánh Chính -> Tập trung vào đúng nhánh đó (kèm xác suất nhỏ rớt Nhánh Phụ Hiếm ở bước dưới)
+                var onlyTargetId = itemByLine[matchedPrimary[0]] || list[0];
                 bag.push(onlyTargetId);
                 bag.push(onlyTargetId);
-            } else if (matchLines.length > 1) {
-                // Cần nhiều hơn 1 nhánh -> Chia đều tuyệt đối tỷ lệ rơi giữa các nhánh đang cần (mỗi nhánh 2 món trong túi cân bằng)
-                for (var mIdx = 0; mIdx < matchLines.length; mIdx++) {
-                    var matchedBaseId = itemByLine[matchLines[mIdx]] || list[0];
+            } else if (matchedPrimary.length > 1) {
+                // Cần nhiều Nhánh Chính -> Chia đều tuyệt đối tỷ lệ rơi giữa các Nhánh Chính đang cần
+                for (var mIdx = 0; mIdx < matchedPrimary.length; mIdx++) {
+                    var matchedBaseId = itemByLine[matchedPrimary[mIdx]] || list[0];
                     bag.push(matchedBaseId);
                     bag.push(matchedBaseId);
                 }
             } else {
-                // Không có nhánh nào của máy phát này đang thiếu trên thanh nhiệm vụ -> Chia đều toàn bộ các nhánh của máy phát
-                for (var bIdx = 0; bIdx < list.length; bIdx++) {
-                    bag.push(list[bIdx]);
-                    bag.push(list[bIdx]);
+                // Không có nhánh nào của máy phát này đang thiếu -> Chia đều các Nhánh Chính (kèm tỷ lệ nhỏ Nhánh Phụ Hiếm)
+                var fallbackPrimary = primaryLinesOfGen.length ? primaryLinesOfGen : genLines;
+                for (var bIdx = 0; bIdx < fallbackPrimary.length; bIdx++) {
+                    var fbBase = itemByLine[fallbackPrimary[bIdx]] || list[0];
+                    bag.push(fbBase);
+                    bag.push(fbBase);
                 }
             }
 
@@ -891,6 +1056,15 @@ function spawnItem(board, genId, activeOrders, levelCfg, opts) {
             }
         }
         id = bag.splice(pickBagIdx, 1)[0];
+
+        // SECONDARY DROP TRIAGE: Khi đang bấm Nhánh Chính và bàn còn thoáng (>= 5 ô trống),
+        // có 16% cơ hội nổ kèm vật phẩm Nhánh Phụ Hiếm (Nấm Quý / Hoa Rừng / Câu Cá) để người chơi tích trữ chiến thuật!
+        var rareChance = (dropCfg && typeof dropCfg.rareSideDropChance === 'number') ? dropCfg.rareSideDropChance : 0.16;
+        if (rareLinesOfGen && rareLinesOfGen.length > 0 && matchedRare.length === 0 && empty.length >= 5 && rand() < rareChance) {
+            var pickedRareLn = rareLinesOfGen[Math.floor(rand() * rareLinesOfGen.length)];
+            id = pickedRareLn + '_lv1';
+        }
+
         genLastSpawnItem[genId] = id;
     } else {
         // Trường hợp người dùng chỉnh trọng số riêng trong config.js
@@ -1474,8 +1648,7 @@ function getActiveGeneratorsForOrders(board) {
     return active;
 }
 
-// Danh sách máy phát đã đủ cấp độ mở khóa (Lv.4 -> Ba Lô, Lv.7 -> Thùng Đồ) nhưng CHƯA được kéo vào bàn cờ:
-// Sẽ hiển thị thành icon phát sáng viền bên trái chú chó để người chơi tự tay lôi vào bàn chơi.
+// Danh sách máy phát đã đủ cấp độ mở khóa (Lv.4 -> Giỏ Picnic, Lv.5 -> Gốc Cây Thảo Mộc Tự Sinh, Lv.7 -> Ba Lô, Lv.13 -> Giỏ Thú Cưng)
 function getPendingDockGenerators(board, playerLv) {
     var pLv = (typeof playerLv === 'number' && playerLv > 0)
         ? playerLv
@@ -1483,7 +1656,7 @@ function getPendingDockGenerators(board, playerLv) {
 
     var unlockLevels = (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.initialBoard && GAME_CONFIG.initialBoard.generatorUnlockLevels)
         ? GAME_CONFIG.initialBoard.generatorUnlockLevels
-        : { generator_cooler: 1, generator_backpack: 4, generator_crate: 7, generator_wood: 10, generator_animal: 13 };
+        : { generator_cooler: 1, generator_backpack: 4, generator_wood: 5, generator_crate: 7, generator_animal: 13 };
 
     var onBoard = new Set(['generator_cooler']);
     var b = board || (typeof boardData !== 'undefined' ? boardData : (typeof SAVE !== 'undefined' && SAVE ? SAVE.persistentBoard : null));
@@ -1503,8 +1676,8 @@ function getPendingDockGenerators(board, playerLv) {
     }
 
     var pending = [];
-    var orderedGens = ['generator_backpack', 'generator_crate', 'generator_wood', 'generator_animal'];
-    var defaultUnlockMap = { generator_backpack: 4, generator_crate: 7, generator_wood: 10, generator_animal: 13 };
+    var orderedGens = ['generator_backpack', 'generator_wood', 'generator_crate', 'generator_animal'];
+    var defaultUnlockMap = { generator_backpack: 4, generator_wood: 5, generator_crate: 7, generator_animal: 13 };
     orderedGens.forEach(function (gId) {
         var reqLv = unlockLevels[gId] || defaultUnlockMap[gId] || 99;
         if (pLv >= reqLv && !onBoard.has(gId)) {
@@ -3462,6 +3635,13 @@ var REST_ORDER_DIALOGUES = [
     'Trời chiều êm ả quá, mình chuẩn bị vài món đơn giản chill cùng nhau nào!'
 ];
 
+function getDynamicOrderContextDialogue(itemIds, orderNum, board, petId) {
+    var profile = getNpcProfileConfig(petId);
+    var npcName = (profile && profile.name) ? profile.name : 'Trại Viên';
+    var zoneName = (profile && profile.campZone) ? profile.campZone : 'Khu Cắm Trại';
+    return npcName + ' đang chuẩn bị vật dụng mới cho ' + zoneName + '!';
+}
+
 // =============================================================================
 // HỆ THỐNG NHIỆM VỤ ĐA NPC & KỊCH BẢN CỐT TRUYỆN 6 CHƯƠNG (MULTI-NPC QUEST SYSTEM)
 // - Mỗi NPC (Golden, Poodle, Bulldog, Ba Tư, Mèo Anh, Xiêm) có hồ sơ tính cách,
@@ -3857,7 +4037,98 @@ function startNewGeneratorTransitionOrders(newGenId, board) {
     return firstCleanupGroup;
 }
 
-// Nhiệm vụ khi đã xuất hiện thì cố định 100%, người chơi nộp đơn xong mới chuyển sang nhiệm vụ mới.
+// Đồng bộ các Đơn Hàng Tự Động (Auto-Orders):
+// Khi người chơi gộp được vật phẩm Max-Level của Nguồn Tự Sinh (hoa_lv8, bep_lv12) hoặc dư món Max-Level Nhánh Phụ Hiếm (qua_lv9, tham_lv9, cauca_lv8)
+// mà không nằm trong đơn NPC thường nào, hệ thống tự động ghim 1 khay Đơn Tự Động thưởng lớn lên đầu dải nhiệm vụ!
+function syncMaxLevelAutoOrders(board) {
+    if (typeof SAVE === 'undefined' || !SAVE || !Array.isArray(SAVE.petOrderGroups)) return false;
+    var b = board || (typeof boardData !== 'undefined' ? boardData : null);
+    if (!Array.isArray(b)) return false;
+
+    var autoCfg = (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.gameplay && GAME_CONFIG.gameplay.generatorDrops && GAME_CONFIG.gameplay.generatorDrops.autoOrders)
+        ? GAME_CONFIG.gameplay.generatorDrops.autoOrders
+        : {
+            hoa_lv8:   { coins: 480, energy: 16, tickets: 1, title: 'Đơn Tự Động · Hoa Thảo Nguyên' },
+            qua_lv9:   { coins: 540, energy: 18, tickets: 1, title: 'Đơn Tự Động · Giỏ Trái Cây Quý' },
+            tham_lv9:  { coins: 560, energy: 18, tickets: 1, title: 'Đơn Tự Động · Giường Chăn Bông' },
+            cauca_lv8: { coins: 520, energy: 18, tickets: 1, title: 'Đơn Tự Động · Kayak Thám Hiểm' },
+            bep_lv12:  { coins: 950, energy: 30, tickets: 1, title: 'Đơn Tự Động · Đại Bếp BBQ Inox' }
+        };
+
+    // Đếm số vật phẩm khả dụng trên bàn
+    var boardCounts = {};
+    b.forEach(function (c) {
+        if (c && c.id && !c.isRock && !c.isLocked && !c.isBubble) {
+            boardCounts[c.id] = (boardCounts[c.id] || 0) + 1;
+        }
+    });
+
+    // Trừ đi số lượng đang bị các đơn NPC thường yêu cầu
+    var normalGroups = SAVE.petOrderGroups.filter(function (g) { return g && !g.isAutoOrder; });
+    normalGroups.forEach(function (g) {
+        if (Array.isArray(g.orders)) {
+            g.orders.forEach(function (o) {
+                if (o && !o.done && o.id && boardCounts[o.id]) {
+                    boardCounts[o.id] = Math.max(0, boardCounts[o.id] - 1);
+                }
+            });
+        }
+    });
+
+    // Giữ lại các Auto-Order vẫn còn hàng trên bàn, gỡ Auto-Order nếu món đó đã bị bán
+    var keptAuto = [];
+    var coveredAutoIds = {};
+    SAVE.petOrderGroups.forEach(function (g) {
+        if (!g || !g.isAutoOrder || !Array.isArray(g.orders) || !g.orders[0]) return;
+        var targetId = g.orders[0].id;
+        if ((boardCounts[targetId] || 0) > 0 && !coveredAutoIds[targetId]) {
+            coveredAutoIds[targetId] = true;
+            keptAuto.push(g);
+        }
+    });
+
+    // Kiểm tra xem có món Max-Level mới nào đủ điều kiện bật Auto-Order không (tối đa 1 Auto-Order hiển thị gọn gàng cùng lúc)
+    var changed = (keptAuto.length !== SAVE.petOrderGroups.filter(function (g) { return g && g.isAutoOrder; }).length);
+    if (keptAuto.length === 0) {
+        var keys = Object.keys(autoCfg);
+        for (var ki = 0; ki < keys.length; ki++) {
+            var kId = keys[ki];
+            if ((boardCounts[kId] || 0) > 0) {
+                var spec = autoCfg[kId];
+                keptAuto.push({
+                    petId: 'character07', // Thương nhân Mèo Anh đứng ra thu mua đặc sản giá cao!
+                    questId: 'auto_' + kId + '_' + Date.now(),
+                    questTitle: spec.title || 'Đơn Tự Động · Đặc Sản',
+                    isAutoOrder: true,
+                    isHappyOrder: true,
+                    bonusEnergy: spec.energy || 15,
+                    contextDialogue: 'Hàng cực phẩm vừa ra lò! Giao ngay cho Trạm Giao Thương nhận Vàng và Năng lượng thưởng nóng nhé!',
+                    orders: [{
+                        id: kId,
+                        done: false,
+                        gold: spec.coins || 260,
+                        exp: 90,
+                        petId: 'character07',
+                        stashed: false,
+                        slotType: 'hard',
+                        isAutoOrder: true,
+                        isHappyOrder: true
+                    }]
+                });
+                changed = true;
+                break;
+            }
+        }
+    }
+
+    if (changed) {
+        SAVE.petOrderGroups = keptAuto.concat(normalGroups);
+    }
+    return changed;
+}
+if (typeof window !== 'undefined') {
+    window.syncMaxLevelAutoOrders = syncMaxLevelAutoOrders;
+}
 function applyLiveHybridAdaptations(group, orderNum, board) {
     return group;
 }
@@ -3951,6 +4222,10 @@ function ensurePetOrderGroups(playerLevel, customBoard) {
         SAVE.activePet = unlockedNpcs[0] || 'character01';
     }
 
+    // Tách riêng các Đơn Tự Động (Auto-Order) để không chiếm suất của 2-3 NPC cốt truyện
+    var activeAutoGroups = SAVE.petOrderGroups.filter(function (g) { return g && g.isAutoOrder; });
+    SAVE.petOrderGroups = SAVE.petOrderGroups.filter(function (g) { return g && !g.isAutoOrder; });
+
     if (SAVE.petOrderGroups.length > targetSimultaneous) {
         SAVE.petOrderGroups = SAVE.petOrderGroups.slice(0, targetSimultaneous);
     }
@@ -3992,11 +4267,15 @@ function ensurePetOrderGroups(playerLevel, customBoard) {
                 if (o.stashed && !o.stashedVerified) {
                     o.stashed = false;
                 }
-                // Nếu món đang trên khay bị trùng với khay khác hoặc đã đủ 3 lần trong kho Đồ Cắm Trại -> tự động đổi sang món hợp lệ
+                // Nếu món đang trên khay thuộc nhánh cũ đã gỡ (ví dụ nam_lv*, domdom_lv*), không thuộc nhánh hợp lệ,
+                // bị trùng với khay khác hoặc đã đủ 3 lần trong kho Đồ Cắm Trại -> tự động đổi sang món hợp lệ!
+                var rawLn = (typeof itemLine === 'function') ? itemLine(o.id) : String(o.id || '').split('_lv')[0];
+                var isInvalidItem = !o.id || (typeof ITEMS !== 'undefined' && ITEMS && !ITEMS[o.id]) || activeLines.indexOf(rawLn) === -1;
                 var completedAlready = (typeof getCampItemCompletedCount === 'function') ? getCampItemCompletedCount(o.id) : 0;
                 var maxAllowForItem = (typeof getMaxAllowedCompletions === 'function') ? getMaxAllowedCompletions(o.id) : 3;
-                if (existingIds.indexOf(o.id) !== -1 || completedAlready >= maxAllowForItem) {
-                    var replacedId = adaptItemToActiveBranches(o.id, activeLines, profile.preferredLines, groupUsedLines, groupProgCap, existingIds);
+                if (isInvalidItem || existingIds.indexOf(o.id) !== -1 || completedAlready >= maxAllowForItem) {
+                    var seedId = isInvalidItem ? ((profile.preferredLines && profile.preferredLines[0] ? profile.preferredLines[0] : 'qua') + '_lv' + (parseInt(String(o.id || '').split('_lv')[1], 10) || 2)) : o.id;
+                    var replacedId = adaptItemToActiveBranches(seedId, activeLines, profile.preferredLines, groupUsedLines, groupProgCap, existingIds);
                     o.id = replacedId;
                     o.gold = (typeof orderReward === 'function') ? orderReward(replacedId) : o.gold;
                 }
@@ -4076,6 +4355,11 @@ function ensurePetOrderGroups(playerLevel, customBoard) {
             break;
         }
     }
+
+    if (activeAutoGroups.length > 0) {
+        SAVE.petOrderGroups = activeAutoGroups.concat(SAVE.petOrderGroups);
+    }
+    syncMaxLevelAutoOrders(b);
 
     if (hasNewGroupGenerated && typeof saveGame === 'function') {
         saveGame(true);

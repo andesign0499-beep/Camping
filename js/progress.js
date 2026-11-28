@@ -519,7 +519,18 @@ function itemUnits(id) {
 // Người dùng có thể điều chỉnh mọi chỉ số trong js/config.js
 // ==========================================
 
-// Giá bán: Đọc bảng itemSellByLevel từ config.js để không vượt quá giá mua năng lượng khi lên cấp cao
+// Kiểm tra một nhánh vật phẩm có phải Nhánh Phụ Hiếm (Secondary Rare Drop) hay không
+function isRareSecondaryLine(lineOrId) {
+    if (!lineOrId) return false;
+    var ln = String(lineOrId).indexOf('_lv') !== -1 ? String(lineOrId).split('_lv')[0] : String(lineOrId);
+    var cfgRare = (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.gameplay && GAME_CONFIG.gameplay.generatorDrops && GAME_CONFIG.gameplay.generatorDrops.rareSecondaryLines)
+        ? GAME_CONFIG.gameplay.generatorDrops.rareSecondaryLines
+        : { qua: true, hoa: true, tham: true, cauca: true };
+    return !!cfgRare[ln];
+}
+window.isRareSecondaryLine = isRareSecondaryLine;
+
+// Giá bán: Đọc bảng itemSellByLevel từ config.js (Nhánh Phụ Hiếm có giá trị cao hơn để người chơi cân nhắc Secondary Drop Triage)
 function sellPrice(id) {
     if (!id || String(id).indexOf('_lv') === -1) return 0;
     var minLv = (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.gameplay && typeof GAME_CONFIG.gameplay.sellMinLevel === 'number')
@@ -530,24 +541,33 @@ function sellPrice(id) {
     var sellTable = (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.gameplay && GAME_CONFIG.gameplay.itemSellByLevel)
         ? GAME_CONFIG.gameplay.itemSellByLevel
         : { 1: 2, 2: 4, 3: 8, 4: 15, 5: 28, 6: 50, 7: 85, 8: 140, 9: 225, 10: 360, 11: 550, 12: 800 };
-    if (typeof sellTable[lv] === 'number') return sellTable[lv];
-    return Math.max(2, Math.floor(itemUnits(id) * 2));
+    var base = (typeof sellTable[lv] === 'number') ? sellTable[lv] : Math.max(2, Math.floor(itemUnits(id) * 2));
+    if (isRareSecondaryLine(id)) {
+        base = Math.round(base * 1.5);
+    }
+    return base;
 }
 
-// Thưởng Vàng khi nộp đơn hàng: tăng mượt theo công sức thực tế (tương ứng bảng itemGoldByLevel trong config.js)
+// Thưởng Vàng khi nộp đơn hàng: tăng mượt theo công sức thực tế (+40% thưởng cho Nhánh Phụ Hiếm!)
 function orderReward(id) {
     var lv = parseInt(String(id).split('_lv')[1], 10) || 1;
     var goldTable = (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.gameplay && GAME_CONFIG.gameplay.itemGoldByLevel)
         ? GAME_CONFIG.gameplay.itemGoldByLevel
         : { 1: 10, 2: 22, 3: 46, 4: 90, 5: 165, 6: 280, 7: 440, 8: 680, 9: 1020, 10: 1500, 11: 2150, 12: 3000 };
-    if (typeof goldTable[lv] === 'number') return goldTable[lv];
-    var mul = (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.gameplay && typeof GAME_CONFIG.gameplay.orderRewardMultiplier === 'number')
-        ? GAME_CONFIG.gameplay.orderRewardMultiplier : 12;
-    return mul * itemUnits(id);
+    var baseGold = (typeof goldTable[lv] === 'number')
+        ? goldTable[lv]
+        : (((typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.gameplay && typeof GAME_CONFIG.gameplay.orderRewardMultiplier === 'number')
+            ? GAME_CONFIG.gameplay.orderRewardMultiplier : 12) * itemUnits(id));
+    if (isRareSecondaryLine(id)) {
+        var rareMul = (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.gameplay && GAME_CONFIG.gameplay.generatorDrops && typeof GAME_CONFIG.gameplay.generatorDrops.rareOrderBonusMultiplier === 'number')
+            ? GAME_CONFIG.gameplay.generatorDrops.rareOrderBonusMultiplier
+            : 1.4;
+        baseGold = Math.round(baseGold * rareMul);
+    }
+    return baseGold;
 }
 
-// Thưởng Điểm Kinh Nghiệm (EXP) khi nộp đơn hàng cho Thú Cưng
-// Điểm EXP được cân bằng tuyến tính theo cấp độ item trong GAME_CONFIG.itemExpByLevel
+// Thưởng Điểm Kinh Nghiệm (EXP) khi nộp đơn hàng cho Thú Cưng (+30% EXP cho Nhánh Phụ Hiếm)
 function orderExp(id) {
     var lv = parseInt(String(id).split('_lv')[1]) || 1;
     var base = 10;
@@ -559,6 +579,9 @@ function orderExp(id) {
     var mult = (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.gameplay && typeof GAME_CONFIG.gameplay.orderExpMultiplier === 'number')
         ? GAME_CONFIG.gameplay.orderExpMultiplier
         : 1.0;
+    if (isRareSecondaryLine(id)) {
+        mult *= 1.3;
+    }
     return Math.max(10, Math.round(base * mult));
 }
 window.orderExp = orderExp;
@@ -1117,7 +1140,7 @@ function getItemDisplayName(id) {
     if (id === 'generator_backpack') return 'Giỏ Picnic Dã Ngoại';
     if (id === 'generator_cooler') return 'Xe Kéo Dã Ngoại';
     if (id === 'generator_crate') return 'Ba Lô Sinh Tồn';
-    if (id === 'generator_wood') return 'Gốc Cây Thảo Mộc';
+    if (id === 'generator_wood') return 'Gốc Cây Thảo Mộc (Tự Sinh)';
     if (id === 'generator_animal') return 'Giỏ Đồ Chơi Thú Cưng';
     var parts = String(id).split('_lv');
     var line = parts[0], lv = parseInt(parts[1]) || 1;
@@ -1134,7 +1157,7 @@ function getItemCleanName(id) {
     if (id === 'generator_backpack') return 'Giỏ Picnic Dã Ngoại';
     if (id === 'generator_cooler') return 'Xe Kéo Dã Ngoại';
     if (id === 'generator_crate') return 'Ba Lô Sinh Tồn';
-    if (id === 'generator_wood') return 'Gốc Cây Thảo Mộc';
+    if (id === 'generator_wood') return 'Gốc Cây Thảo Mộc (Tự Sinh)';
     if (id === 'generator_animal') return 'Giỏ Đồ Chơi Thú Cưng';
     var parts = String(id).split('_lv');
     var line = parts[0], lv = parseInt(parts[1]) || 1;
@@ -1152,10 +1175,12 @@ function getBoardCurrencyInfo(id) {
     if (!isBoardCurrencyItem(id)) return null;
     var lv = Math.max(1, Math.min(5, parseInt(id.split('_lv')[1], 10) || 1));
     if (id.indexOf('board_coin_lv') === 0) {
-        var coinVals = [2, 5, 12, 30, 75];
+        // Max-Level Claiming: gộp lên Lv.5 nhận hẳn 100 Vàng (gấp >3 lần ăn lẻ 16 đồng Lv.1 = 32 Vàng!)
+        var coinVals = [2, 5, 14, 36, 100];
         return { type: 'coin', level: lv, value: coinVals[lv - 1] };
     }
-    var energyVals = [2, 5, 12, 30, 75];
+    // Max-Level Claiming: gộp lên Lv.5 nhận nguyên bình đại 100 Năng lượng!
+    var energyVals = [2, 5, 14, 38, 100];
     return { type: 'energy', level: lv, value: energyVals[lv - 1] };
 }
 
@@ -1224,7 +1249,7 @@ function getChainGenerator(line) {
         fallbackName = 'Ba Lô Sinh Tồn';
     } else if (line === 'bep' || line === 'hoa') {
         genId = 'generator_wood';
-        fallbackName = 'Gốc Cây Thảo Mộc';
+        fallbackName = 'Gốc Cây Thảo Mộc (Tự Sinh)';
     } else if (line === 'thucung' || line === 'cauca') {
         genId = 'generator_animal';
         fallbackName = 'Giỏ Đồ Chơi Thú Cưng';
@@ -1235,7 +1260,7 @@ function getChainGenerator(line) {
     return {
         id: genId,
         name: resolvedName,
-        icon: 'assets/images_webp/items/' + genId + '.webp'
+        icon: getItemImagePath(genId)
     };
 }
 

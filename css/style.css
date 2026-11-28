@@ -8502,24 +8502,43 @@ button.hint-pulse {
 }
 
 .board-info-i-btn {
-    width: 17px;
-    height: 17px;
+    position: relative;
+    isolation: isolate;
+    width: 24px;
+    height: 24px;
+    min-width: 24px;
+    min-height: 24px;
     border-radius: 50%;
     border: none;
     outline: none;
     padding: 0;
-    margin: 0;
+    margin: -3.5px -2px;
     flex-shrink: 0;
-    background: linear-gradient(180deg, #de7e3d 0%, #b5571b 100%);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
     color: #fffaf0;
     font-family: 'Nunito', Georgia, serif;
-    font-size: 11px;
+    font-size: 11.5px;
     font-weight: 900;
-    line-height: 17px;
+    line-height: 1;
     text-align: center;
     cursor: pointer;
+    touch-action: manipulation;
     transition: transform 0.12s ease;
+}
+
+.board-info-i-btn::before {
+    content: '';
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: linear-gradient(180deg, #de7e3d 0%, #b5571b 100%);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+    z-index: -1;
+    pointer-events: none;
 }
 
 .board-info-i-btn:active {
@@ -11168,6 +11187,93 @@ button.hint-pulse {
     width: 100%;
 }
 
+/* =========================================================================
+   NGUỒN TỰ SINH (0⚡), KHAY THƯỞNG POUCH TRICK & NÚT HOÀN TÁC BÁN
+   ========================================================================= */
+.auto-gen-status-wrap {
+    position: absolute;
+    left: 4px;
+    right: 4px;
+    bottom: 2px;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    pointer-events: none;
+    z-index: 6;
+}
+
+.auto-gen-bar {
+    flex: 1 1 auto;
+    height: 5px;
+    background: rgba(58, 34, 14, 0.55);
+    border-radius: 999px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.55);
+}
+
+.auto-gen-bar-fill {
+    height: 100%;
+    width: 40%;
+    background: linear-gradient(90deg, #9ccc65 0%, #ffee58 100%);
+    border-radius: 999px;
+    transition: width 0.35s linear;
+}
+
+.auto-gen-status-wrap.is-full .auto-gen-bar-fill {
+    background: linear-gradient(90deg, #ffb300 0%, #fff176 100%);
+}
+
+.auto-gen-tag {
+    font-family: 'Baloo 2', 'Nunito', sans-serif;
+    font-size: 9px;
+    font-weight: 800;
+    line-height: 1;
+    padding: 1.5px 3.5px;
+    border-radius: 6px;
+    background: #558b2f;
+    color: #ffffff;
+    border: 1px solid #dcedc8;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+.auto-gen-status-wrap.is-full .auto-gen-tag {
+    background: #ef6c00;
+    border-color: #ffe082;
+    animation: dpTileReadyBounce 0.9s ease-in-out infinite alternate;
+}
+
+.reward-pouch-slot {
+    position: relative;
+    border: 2px solid #ffd54f !important;
+    background: linear-gradient(180deg, #fff8e1 0%, #ffe082 100%) !important;
+    cursor: pointer;
+}
+
+.reward-pouch-count {
+    position: absolute;
+    right: -4px;
+    bottom: -4px;
+    min-width: 18px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: #e65100;
+    color: #ffffff;
+    font-family: 'Baloo 2', 'Nunito', sans-serif;
+    font-size: 10.5px;
+    font-weight: 800;
+    line-height: 16px;
+    text-align: center;
+    border: 1.5px solid #fff8e1;
+    box-shadow: 0 1.5px 3px rgba(0, 0, 0, 0.28);
+}
+
+.board-inline-sell-btn.is-undo-mode {
+    background: linear-gradient(180deg, #42a5f5 0%, #1e88e5 100%) !important;
+    border-color: #0d47a1 !important;
+    box-shadow: 0 2.5px 0 #0d47a1 !important;
+    padding: 0 9px !important;
+}
 
 
 
@@ -11176,3 +11282,73 @@ button.hint-pulse {
 
 
 
+
+
+
+
+/* ===== Dấu hiệu trạng thái trên ô: vương miện cấp tối đa, ghim món nhiệm vụ cần, cảnh báo bàn đầy, ngày thưởng ===== */
+.board-item-max-crown {
+    position: absolute;
+    top: 1px;
+    right: 1px;
+    width: 18px;
+    height: 18px;
+    object-fit: contain;
+    z-index: 25;
+    pointer-events: none;
+    filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.5));
+}
+.board-item-need-pin {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #ff9800;
+    border: 2px solid #fff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+    color: #fff;
+    font: 800 10px/12px 'Nunito', Arial, sans-serif;
+    text-align: center;
+    z-index: 25;
+    pointer-events: none;
+    box-sizing: border-box;
+    line-height: 12px;
+}
+.board-item-info-bar.is-low-space {
+    filter: drop-shadow(0 0 6px rgba(255, 152, 0, 0.9)) drop-shadow(0 3px 6px rgba(0, 0, 0, 0.25));
+}
+.board-item-info-bar.is-full-board {
+    filter: drop-shadow(0 0 7px rgba(229, 57, 53, 0.9)) drop-shadow(0 3px 6px rgba(0, 0, 0, 0.25));
+}
+.board-item-info-bar.is-low-space #board-info-title { color: #b45309; }
+.board-item-info-bar.is-full-board #board-info-title { color: #b71c1c; }
+#btn-storage.is-low-space-pulse {
+    animation: storageLowSpacePulse 1.1s ease-in-out infinite alternate;
+}
+@keyframes storageLowSpacePulse {
+    0% { transform: scale(1); filter: drop-shadow(0 0 0 rgba(255, 152, 0, 0)); }
+    100% { transform: scale(1.08); filter: drop-shadow(0 0 8px rgba(255, 152, 0, 0.95)); }
+}
+.dp-tile-state-icon {
+    position: absolute;
+    right: -4px;
+    bottom: -4px;
+    width: 21px;
+    height: 21px;
+    object-fit: contain;
+    z-index: 5;
+    pointer-events: none;
+    filter: drop-shadow(0 1.5px 2.5px rgba(0, 0, 0, 0.3));
+}
+.dp-tile-state-icon.is-locked {
+    background: #fbefd9;
+    border: 1.5px solid #8a5a36;
+    border-radius: 50%;
+    padding: 3px;
+    box-sizing: border-box;
+}
+@media (prefers-reduced-motion: reduce) {
+    #btn-storage.is-low-space-pulse { animation: none; }
+}
