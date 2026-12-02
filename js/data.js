@@ -18,10 +18,10 @@ var LEVEL_BACKGROUNDS = [
 // Danh sách Điểm Đến cắm trại bán trong Khu Trại (5 địa điểm - Mỗi địa điểm đều có ảnh nền 3D khu trại WebP tương ứng)
 var CAMP_LOCATIONS = [
     { id: 'loc_dongdo', nameKey: 'dest_dongdo', name: 'Cao nguyên Lâm Viên', img: 'assets/images_webp/background/bg_hodongdo.webp', campBg: 'assets/images_webp/background/bg_hodongdo.webp', price: 0 },
-    { id: 'loc_matthan', nameKey: 'dest_matthan', name: 'Núi Mắt Thần', img: 'assets/images_webp/background/bg_nuimatthan.webp', campBg: 'assets/images_webp/background/bg_nuimatthan.webp', price: 8000 },
-    { id: 'loc_bangioc', nameKey: 'dest_bangioc', name: 'Thác Bản Giốc', img: 'assets/images_webp/background/bg_thacbandoc.webp', campBg: 'assets/images_webp/background/bg_thacbandoc.webp', price: 15000 },
-    { id: 'loc_muine', nameKey: 'dest_muine', name: 'Đồi Cát Mũi Né', img: 'assets/images_webp/background/bg_doichatmuine.webp?v=10.46', campBg: 'assets/images_webp/background/bg_doichatmuine.webp?v=10.46', price: 23000 },
-    { id: 'loc_songnuocbinhba', nameKey: 'dest_songnuocbinhba', name: 'Sóng nước Bình Ba', img: 'assets/images_webp/background/bg_songnuocbinhba.webp?v=10.46', campBg: 'assets/images_webp/background/bg_songnuocbinhba.webp?v=10.46', price: 30000 }
+    { id: 'loc_matthan', nameKey: 'dest_matthan', name: 'Núi Mắt Thần', img: 'assets/images_webp/background/bg_nuimatthan.webp', campBg: 'assets/images_webp/background/bg_nuimatthan.webp', price: 40 },
+    { id: 'loc_bangioc', nameKey: 'dest_bangioc', name: 'Thác Bản Giốc', img: 'assets/images_webp/background/bg_thacbandoc.webp', campBg: 'assets/images_webp/background/bg_thacbandoc.webp', price: 75 },
+    { id: 'loc_muine', nameKey: 'dest_muine', name: 'Đồi Cát Mũi Né', img: 'assets/images_webp/background/bg_doichatmuine.webp?v=10.46', campBg: 'assets/images_webp/background/bg_doichatmuine.webp?v=10.46', price: 115 },
+    { id: 'loc_songnuocbinhba', nameKey: 'dest_songnuocbinhba', name: 'Sóng nước Bình Ba', img: 'assets/images_webp/background/bg_songnuocbinhba.webp?v=10.46', campBg: 'assets/images_webp/background/bg_songnuocbinhba.webp?v=10.46', price: 150 }
 ];
 
 function getActiveLocationBackground() {

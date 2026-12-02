@@ -263,40 +263,40 @@ var MYCAMP_CONFIG = {
             fps: 8,
 
             state1Name: 'anim1',
-            state1Duration: 12,
-            state1Width: 56,
+            state1Duration: 10,
+            state1Width: 60,
             state1Sheet: {
-                image: 'assets/images_webp/npc_sheets/golden_anim1.webp',
-                frameWidth: 145,
-                frameHeight: 229,
+                image: 'assets/images_webp/npc_sheets/golden1_anim1.webp',
+                frameWidth: 180,
+                frameHeight: 224,
                 cols: 5,
-                rows: 4,
-                totalFrames: 20
+                rows: 5,
+                totalFrames: 24
             },
 
             state2Name: 'anim2',
-            state2Duration: 3.5,
-            state2Width: 72,
+            state2Duration: 3.125,
+            state2Width: 60,
             state2Sheet: {
-                image: 'assets/images_webp/npc_sheets/golden_anim2.webp',
-                frameWidth: 200,
-                frameHeight: 205,
+                image: 'assets/images_webp/npc_sheets/golden1_anim2.webp',
+                frameWidth: 180,
+                frameHeight: 224,
                 cols: 5,
-                rows: 4,
-                totalFrames: 20
+                rows: 5,
+                totalFrames: 25
             },
 
             state3Name: 'anim3',
-            state3Duration: 3.875,
-            state3Width: 74,
+            state3Duration: 3.0,
+            state3Width: 60,
             state3Chance: 0.35,
             state3Sheet: {
-                image: 'assets/images_webp/npc_sheets/golden_anim3.webp',
-                frameWidth: 198,
-                frameHeight: 230,
-                cols: 6,
-                rows: 6,
-                totalFrames: 31
+                image: 'assets/images_webp/npc_sheets/golden1_anim3.webp',
+                frameWidth: 180,
+                frameHeight: 224,
+                cols: 5,
+                rows: 5,
+                totalFrames: 24
             }
         },
 

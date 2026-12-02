@@ -471,14 +471,14 @@ function importSyncCode(codeStr) {
 }
 
 // ---------- DANH SÁCH THÚ CƯNG ĐỒNG HÀNH (PETS - HIỂN THỊ 6 NPC CÓ ĐỦ 3 ANIMATION) ----------
-var PET_PRICE = 2500;
+var PET_PRICE = 25;
 var PET_CHARACTERS = [
     { id: 'character01', name: 'Golden', img: 'assets/images_webp/ui/character01.webp', price: 0 },
-    { id: 'character04', name: 'Poodle', img: 'assets/images_webp/ui/character04.webp', price: 5000 },
-    { id: 'character03', name: 'Bulldog', img: 'assets/images_webp/ui/character03.webp', price: 9000 },
-    { id: 'character10', name: 'Ba Tư', img: 'assets/images_webp/ui/character10.webp', price: 20000 },
-    { id: 'character07', name: 'Mèo Anh', img: 'assets/images_webp/ui/character07.webp', price: 50000 },
-    { id: 'character06', name: 'Xiêm', img: 'assets/images_webp/ui/character06.webp', price: 68000 }
+    { id: 'character04', name: 'Poodle', img: 'assets/images_webp/ui/character04.webp', price: 25 },
+    { id: 'character03', name: 'Bulldog', img: 'assets/images_webp/ui/character03.webp', price: 45 },
+    { id: 'character10', name: 'Ba Tư', img: 'assets/images_webp/ui/character10.webp', price: 90 },
+    { id: 'character07', name: 'Mèo Anh', img: 'assets/images_webp/ui/character07.webp', price: 180 },
+    { id: 'character06', name: 'Xiêm', img: 'assets/images_webp/ui/character06.webp', price: 250 }
 ];
 
 // ---------- HỒI NĂNG LƯỢNG TỰ ĐỘNG THEO THỜI GIAN THỰC (KỂ CẢ KHI TẮT GAME) ----------

@@ -1347,12 +1347,12 @@ var tutNewGenTapped = false;
 var PET_ANIMATION_CONFIGS = {
     'character01': {
         idle: {
-            sheet: 'assets/images_webp/npc_sheets/golden_anim1.webp',
-            frames: 20, frameW: 145, frameH: 229, cols: 5, rows: 4, fps: 8
+            sheet: 'assets/images_webp/npc_sheets/golden1_anim1.webp',
+            frames: 24, frameW: 180, frameH: 224, cols: 5, rows: 5, fps: 8
         },
         action: {
-            sheet: 'assets/images_webp/npc_sheets/golden_anim2.webp',
-            frames: 20, frameW: 200, frameH: 205, cols: 5, rows: 4, fps: 8
+            sheet: 'assets/images_webp/npc_sheets/golden1_anim2.webp',
+            frames: 25, frameW: 180, frameH: 224, cols: 5, rows: 5, fps: 8
         }
     },
     'character04': {
@@ -3437,11 +3437,6 @@ function deliverReadyOrderWithFlight(orderObj, boardCellIdx, targetCardEl) {
             triggerParticleBurst(targetCardEl, ['#2ecc71', '#a8e6cf', '#ffd54f', '#ffffff']);
             showFloatingBadge(targetCardEl, '+' + rw + ' Vàng | +' + expGain + ' XP', '#2e7d32');
 
-            // Bê vật phẩm nhiệm vụ đã hoàn thành vào Khu cắm trại
-            if (typeof addCampItem === 'function') {
-                addCampItem(itemId);
-            }
-
             if (isAutoEnabled) fillBoardInstantly();
 
             // Thẻ nhiệm vụ hoàn thành bay sang thú cưng rồi đổi sang đơn hàng mới ngay lập tức
@@ -3493,10 +3488,6 @@ function deliverReadyOrderWithFlight(orderObj, boardCellIdx, targetCardEl) {
         updateUIStats();
         selectedIndex = null;
         updateSellButton(null);
-
-        if (typeof addCampItem === 'function') {
-            addCampItem(itemId);
-        }
 
         if (isAutoEnabled) fillBoardInstantly();
 
@@ -3830,9 +3821,6 @@ function deliverPetOrderGroup(groupIdx) {
 
             if (typeof recordOrderDelivered === 'function') {
                 recordOrderDelivered(o.id);
-            }
-            if (typeof addCampItem === 'function') {
-                addCampItem(o.id);
             }
         });
 
@@ -5773,42 +5761,9 @@ function openGemShop() {
 }
 
 function openCoinShop() {
-    showCoinShopModal({
-        gems: playerGems,
-        coins: playerCoins,
-        onExchange: function (pack) {
-            if (playerGems < pack.gemCost) {
-                showToast('Chưa đủ Kim cương!');
-                return;
-            }
-            playerGems -= pack.gemCost;
-            playerCoins += pack.coins;
-            updateUIStats();
-            saveGame();
-            playSound('win');
-            var targetEl = document.getElementById('btn-coin-shop') || document.body;
-            spawnFlyingCurrency(targetEl, 'gold', Math.min(pack.coins, 100));
-            showToast('Đã đổi +' + pack.coins.toLocaleString('vi-VN') + ' Vàng!');
-        },
-        onWatchAd: function () {
-            if (getAdsLeft('coin') <= 0) {
-                showToast('Hết lượt nhận Vàng hôm nay!');
-                return;
-            }
-            var amt = AD_REWARDS.coin.amount;
-            simulateWatchAd('Tài Trợ Ngân Hàng Vàng (+' + amt + ' Vàng)', function () {
-                consumeAd('coin');
-                playerCoins += amt;
-                updateUIStats();
-                saveGame();
-                playSound('win');
-                var targetEl = document.getElementById('btn-coin-shop') || document.body;
-                spawnFlyingCurrency(targetEl, 'gold', amt);
-                showToast('Nhận +' + amt + ' Vàng tài trợ!');
-            });
-        },
-        onOpenGemShop: openGemShop
-    });
+    if (typeof showToast === 'function') {
+        showToast('Vàng kiếm từ đơn hàng dùng để mua đồ dựng Trại!');
+    }
 }
 
 function openLuckyDrop() {
@@ -6591,7 +6546,7 @@ function initGame() {
     var btnCoinShop = document.getElementById('btn-coin-shop');
     if (btnCoinShop) btnCoinShop.onclick = () => {
         if (document.getElementById('modal-overlay')) return;
-        openCoinShop();
+        if (typeof showToast === 'function') showToast('Vàng kiếm từ đơn hàng dùng để mua đồ dựng Trại!');
     };
     var btnLuckyDrop = document.getElementById('btn-lucky-drop');
     if (btnLuckyDrop) btnLuckyDrop.onclick = () => {

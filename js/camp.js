@@ -850,11 +850,11 @@ if (typeof window !== 'undefined') {
 function openCamp(highlightLevel, onBack, initialTab) {
     var petsList = (typeof PET_CHARACTERS !== 'undefined') ? PET_CHARACTERS : [
         { id: 'character01', name: 'Golden', img: 'assets/images_webp/ui/character01.webp', price: 0 },
-        { id: 'character04', name: 'Poodle', img: 'assets/images_webp/ui/character04.webp', price: 5000 },
-        { id: 'character03', name: 'Bulldog', img: 'assets/images_webp/ui/character03.webp', price: 9000 },
-        { id: 'character10', name: 'Ba Tư', img: 'assets/images_webp/ui/character10.webp', price: 20000 },
-        { id: 'character07', name: 'Mèo Anh', img: 'assets/images_webp/ui/character07.webp', price: 50000 },
-        { id: 'character06', name: 'Xiêm', img: 'assets/images_webp/ui/character06.webp', price: 68000 }
+        { id: 'character04', name: 'Poodle', img: 'assets/images_webp/ui/character04.webp', price: 25 },
+        { id: 'character03', name: 'Bulldog', img: 'assets/images_webp/ui/character03.webp', price: 45 },
+        { id: 'character10', name: 'Ba Tư', img: 'assets/images_webp/ui/character10.webp', price: 90 },
+        { id: 'character07', name: 'Mèo Anh', img: 'assets/images_webp/ui/character07.webp', price: 180 },
+        { id: 'character06', name: 'Xiêm', img: 'assets/images_webp/ui/character06.webp', price: 250 }
     ];
 
     var defaultTab = (initialTab === 'pets') ? 'pets' : 'locations';
@@ -928,8 +928,8 @@ function openCamp(highlightLevel, onBack, initialTab) {
             if (isOwned) {
                 priceHtml = '<div class="pet-price owned">' + (isActive ? 'Đang chọn' : 'Đã sở hữu') + '</div>';
             } else {
-                var p = (typeof pet.price === 'number') ? pet.price : 30000;
-                priceHtml = '<div class="pet-price">' + p.toLocaleString('vi-VN') + ' ' + ICON_GOLD_HTML + '</div>';
+                var p = (typeof pet.price === 'number') ? pet.price : 45;
+                priceHtml = '<div class="pet-price">' + p.toLocaleString('vi-VN') + ' ' + ICON_RUBY_HTML + '</div>';
             }
 
             var btnHtml = '';
@@ -960,20 +960,20 @@ function openCamp(highlightLevel, onBack, initialTab) {
                 var petId = btn.dataset.id;
                 var pet = petsList.find(function (p) { return p.id === petId; });
                 if (!pet) return;
-                var cost = (typeof pet.price === 'number') ? pet.price : 30000;
-                var currentCoins = (typeof playerCoins !== 'undefined') ? playerCoins : (SAVE.coins || 0);
+                var cost = (typeof pet.price === 'number') ? pet.price : 45;
+                var currentGems = (typeof playerGems !== 'undefined') ? playerGems : (SAVE.gems || 0);
 
-                if (currentCoins < cost) {
+                if (currentGems < cost) {
                     if (typeof playSound === 'function') playSound('error');
-                    showToast('Chưa đủ Vàng để mua ' + pet.name + '!');
+                    showToast('Chưa đủ Kim Cương để mua ' + pet.name + '!');
                     return;
                 }
 
-                if (typeof playerCoins !== 'undefined') {
-                    playerCoins -= cost;
-                    SAVE.coins = playerCoins;
+                if (typeof playerGems !== 'undefined') {
+                    playerGems -= cost;
+                    SAVE.gems = playerGems;
                 } else {
-                    SAVE.coins = Math.max(0, (SAVE.coins || 0) - cost);
+                    SAVE.gems = Math.max(0, (SAVE.gems || 0) - cost);
                 }
 
                 if (!SAVE.ownedPets.includes(petId)) {
@@ -1047,9 +1047,9 @@ function openCamp(highlightLevel, onBack, initialTab) {
                     statusText +
                 '</div>';
             } else {
-                var p = (typeof loc.price === 'number') ? loc.price : 30000;
+                var p = (typeof loc.price === 'number') ? loc.price : 75;
                 priceHtml = '<div class="loc-price">' +
-                    p.toLocaleString('vi-VN') + ' ' + (typeof ICON_GOLD_HTML !== 'undefined' ? ICON_GOLD_HTML : 'Vàng') +
+                    p.toLocaleString('vi-VN') + ' ' + (typeof ICON_RUBY_HTML !== 'undefined' ? ICON_RUBY_HTML : '💎') +
                 '</div>';
             }
 
@@ -1100,21 +1100,21 @@ function openCamp(highlightLevel, onBack, initialTab) {
                 var locId = btn.dataset.id;
                 var loc = locations.find(function (l) { return l.id === locId; });
                 if (!loc) return;
-                var cost = (typeof loc.price === 'number') ? loc.price : 30000;
-                var currentCoins = (typeof playerCoins !== 'undefined') ? playerCoins : (SAVE.coins || 0);
+                var cost = (typeof loc.price === 'number') ? loc.price : 75;
+                var currentGems = (typeof playerGems !== 'undefined') ? playerGems : (SAVE.gems || 0);
                 var locName = (typeof I18N !== 'undefined' && loc.nameKey) ? I18N.t('camp.' + loc.nameKey) : loc.name;
 
-                if (currentCoins < cost) {
+                if (currentGems < cost) {
                     if (typeof playSound === 'function') playSound('error');
-                    showToast('Chưa đủ Vàng để mua ' + locName + '!');
+                    showToast('Chưa đủ Kim Cương để mua ' + locName + '!');
                     return;
                 }
 
-                if (typeof playerCoins !== 'undefined') {
-                    playerCoins -= cost;
-                    SAVE.coins = playerCoins;
+                if (typeof playerGems !== 'undefined') {
+                    playerGems -= cost;
+                    SAVE.gems = playerGems;
                 } else {
-                    SAVE.coins = Math.max(0, (SAVE.coins || 0) - cost);
+                    SAVE.gems = Math.max(0, (SAVE.gems || 0) - cost);
                 }
 
                 if (!SAVE.ownedLocations.includes(locId)) {
@@ -1163,21 +1163,141 @@ function openCamp(highlightLevel, onBack, initialTab) {
 }
 
 // ==========================================
-// POPUP "ĐỒ CẮM TRẠI" (MỞ TRONG MÀN HÌNH "TRẠI CỦA BẠN")
+// POPUP "ĐỒ CẮM TRẠI" — CỬA HÀNG & KHO DỰNG TRẠI (CHỈ SHOW 5 NHÓM TRONG items_khutrai)
+// - Không còn hiển thị item thưởng từ nhiệm vụ; người chơi dùng Vàng kiếm được để mua & dựng trại.
+// - Ghế (chair) bắt buộc mua 2 chiếc cùng lúc (giá = 2x đơn giá theo level).
 // ==========================================
+var KHUTRAI_BASE_PRICE_BY_LV = [0, 150, 300, 500, 800, 1200, 1800, 2600, 3800, 5500, 8000, 11500, 16000];
+var KHUTRAI_SHOP_GROUPS = [
+    { type: 'tent',  label: 'Lều',     title: 'Lều Trại (Lv.4 – Lv.12)' },
+    { type: 'table', label: 'Bàn',     title: 'Bàn Dã Ngoại (Lv.1 – Lv.12)' },
+    { type: 'chair', label: 'Ghế ×2',  title: 'Ghế Dã Ngoại · Bộ 2 chiếc (Lv.1 – Lv.12)' },
+    { type: 'stove', label: 'Bếp',     title: 'Bếp & Lửa Trại (Lv.1 – Lv.12)' },
+    { type: 'lamp',  label: 'Đèn',     title: 'Đèn Bão (Lv.6 – Lv.12)' }
+];
+
+function getKhutraiItemLevel(itemId) {
+    var parts = String(itemId || '').split('_lv');
+    return parseInt(parts[1], 10) || 1;
+}
+
+function getKhutraiPurchasePrice(itemId) {
+    var cfg = (typeof KHUTRAI_ITEMS !== 'undefined') ? KHUTRAI_ITEMS[itemId] : null;
+    if (!cfg) return 0;
+    var lv = Math.max(1, Math.min(12, getKhutraiItemLevel(itemId)));
+    var base = KHUTRAI_BASE_PRICE_BY_LV[lv] || (lv * 500);
+    if (cfg.type === 'tent') return Math.round((base * 1.25) / 50) * 50;
+    if (cfg.type === 'stove') return Math.round((base * 1.1) / 50) * 50;
+    if (cfg.type === 'chair') return base * 2; // Ghế mua 2 cái 1 lúc
+    return base;
+}
+
+function getKhutraiCatalogList(filterType) {
+    if (typeof KHUTRAI_ITEMS === 'undefined' || !KHUTRAI_ITEMS) return [];
+    var list = [];
+    KHUTRAI_SHOP_GROUPS.forEach(function (grp) {
+        if (filterType && filterType !== 'all' && grp.type !== filterType) return;
+        var itemsInGrp = Object.keys(KHUTRAI_ITEMS).filter(function (id) {
+            return KHUTRAI_ITEMS[id] && KHUTRAI_ITEMS[id].type === grp.type;
+        }).sort(function (a, b) {
+            return getKhutraiItemLevel(a) - getKhutraiItemLevel(b);
+        });
+        list.push({ group: grp, itemIds: itemsInGrp });
+    });
+    return list;
+}
+
+function getOwnedKhutraiEntries(itemId) {
+    if (!SAVE || !Array.isArray(SAVE.campItems)) return [];
+    return SAVE.campItems.filter(function (it) { return it && it.id === itemId; });
+}
+
+function isKhutraiItemOwned(itemId) {
+    var cfg = (typeof KHUTRAI_ITEMS !== 'undefined') ? KHUTRAI_ITEMS[itemId] : null;
+    if (!cfg) return false;
+    var entries = getOwnedKhutraiEntries(itemId);
+    return (cfg.type === 'chair') ? (entries.length >= 2) : (entries.length >= 1);
+}
+
+function isKhutraiItemUnlockedByQuest(itemId) {
+    if (!SAVE) return false;
+    var mapCnt = (SAVE.itemCompletedCounts && typeof SAVE.itemCompletedCounts[itemId] === 'number')
+        ? SAVE.itemCompletedCounts[itemId]
+        : 0;
+    if (mapCnt > 0) return true;
+    return isKhutraiItemOwned(itemId);
+}
+
+function purchaseKhutraiItem(itemId) {
+    var cfg = (typeof KHUTRAI_ITEMS !== 'undefined') ? KHUTRAI_ITEMS[itemId] : null;
+    if (!cfg || !SAVE) return { ok: false, reason: 'invalid' };
+    if (!isKhutraiItemUnlockedByQuest(itemId)) return { ok: false, reason: 'locked' };
+    if (isKhutraiItemOwned(itemId)) return { ok: false, reason: 'owned' };
+
+    var price = getKhutraiPurchasePrice(itemId);
+    var curCoins = (typeof playerCoins !== 'undefined') ? playerCoins : (SAVE.coins || 0);
+    if (curCoins < price) return { ok: false, reason: 'no_gold', price: price };
+
+    if (typeof playerCoins !== 'undefined') {
+        playerCoins -= price;
+        SAVE.coins = playerCoins;
+    } else {
+        SAVE.coins = curCoins - price;
+    }
+
+    if (!Array.isArray(SAVE.campItems)) SAVE.campItems = [];
+    var lv = getKhutraiItemLevel(itemId);
+    var existingCount = getOwnedKhutraiEntries(itemId).length;
+    var needToAdd = (cfg.type === 'chair') ? Math.max(1, 2 - existingCount) : 1;
+    var baseTs = Date.now();
+    var addedEntries = [];
+
+    for (var i = 0; i < needToAdd; i++) {
+        var entry = {
+            uid: 'camp_' + baseTs + '_' + i + '_' + Math.random().toString(36).substr(2, 6),
+            id: itemId,
+            level: lv,
+            name: cfg.name,
+            fromLevel: lv,
+            // Cách nhau >1.2s để reconcileMyCampEquipped luôn giữ trọn cặp 2 chiếc ghế
+            addedAt: baseTs - ((needToAdd - 1 - i) * 2000)
+        };
+        SAVE.campItems.push(entry);
+        addedEntries.push(entry);
+    }
+
+    if (addedEntries[0]) {
+        equipItemInMyCamp(addedEntries[0]);
+    }
+    if (typeof saveGame === 'function') saveGame();
+    if (typeof updateUIStats === 'function') updateUIStats();
+    return { ok: true, price: price, isChairPair: (cfg.type === 'chair') };
+}
+
 function openCampItemsModal(onClose) {
     if (!SAVE.campItems || !Array.isArray(SAVE.campItems)) SAVE.campItems = [];
     reconcileMyCampEquipped();
 
     var title = (typeof I18N !== 'undefined' && I18N.t('camp.decor_modal_title')) ? I18N.t('camp.decor_modal_title') : 'ĐỒ CẮM TRẠI';
+    var allIds = (typeof KHUTRAI_ITEMS !== 'undefined') ? Object.keys(KHUTRAI_ITEMS) : [];
+    var curFilter = 'all';
+    var selectedItemId = null;
+
+    var tabsHtml = '<div class="camp-filter-tabs" id="camp-filter-tabs">' +
+        '<button type="button" class="camp-filter-tab is-active" data-filter="all">Tất cả</button>';
+    KHUTRAI_SHOP_GROUPS.forEach(function (g) {
+        tabsHtml += '<button type="button" class="camp-filter-tab" data-filter="' + g.type + '">' + g.label + '</button>';
+    });
+    tabsHtml += '</div>';
 
     var overlay = createModal(
         '<div class="camp-items-modal-pane">' +
-            '<div class="modal-sub" id="camp-items-sub">' + (typeof I18N !== 'undefined' ? I18N.t('camp.items_sub', { count: SAVE.campItems.length }) : ('Đã thu thập: <b>' + SAVE.campItems.length + '</b> vật phẩm từ nhiệm vụ')) + '</div>' +
+            '<div class="modal-sub" id="camp-items-sub"></div>' +
+            tabsHtml +
             '<div class="camp-items-wrap">' +
-                '<div class="camp-items-grid" id="camp-items-grid"></div>' +
+                '<div id="camp-items-grid"></div>' +
             '</div>' +
-            '<div id="camp-info-bar" class="camp-info-bar">' + (typeof I18N !== 'undefined' ? I18N.t('camp.sell_prompt') : 'Chạm vào vật phẩm để xem chi tiết, trang bị hoặc bán lấy Vàng') + '</div>' +
+            '<div id="camp-info-bar" class="camp-info-bar">Chạm vào món đồ để mua bằng Vàng và bày lên Trại</div>' +
         '</div>' +
         '<div class="modal-buttons dp-bottom-btn-row" id="camp-decor-modal-buttons">' +
             '<button class="modal-btn primary" id="mb-close">' + (typeof I18N !== 'undefined' ? I18N.t('camp.btn_close') : 'Đóng') + '</button>' +
@@ -1189,161 +1309,158 @@ function openCampItemsModal(onClose) {
     var infoBar = overlay.querySelector('#camp-info-bar');
     var itemsGrid = overlay.querySelector('#camp-items-grid');
     var itemsSub = overlay.querySelector('#camp-items-sub');
-    var selectedCampItemUid = null;
-
-    function sellSelectedCampItem(item) {
-        if (!item) return;
-        var price = sellPrice(item.id) || 10;
-        if (typeof playerCoins !== 'undefined') {
-            playerCoins += price;
-            SAVE.coins = playerCoins;
-        } else {
-            SAVE.coins = (SAVE.coins || 0) + price;
-        }
-
-        removeCampItem(item.uid);
-
-        if (typeof playSound === 'function') playSound('coin');
-        showToast('Bán ' + item.name + ' (+' + price.toLocaleString('vi-VN') + ' Vàng)!');
-
-        var coinEl = document.getElementById('btn-coin-shop') || document.body;
-        if (typeof spawnFlyingCurrency === 'function') {
-            spawnFlyingCurrency(coinEl, 'gold', Math.min(price, 80));
-        }
-
-        if (typeof updateUIStats === 'function') updateUIStats();
-        renderMyCampScene();
-
-        selectedCampItemUid = null;
-        renderCampItems();
-    }
 
     function renderCampItems() {
         if (!SAVE.campItems || !Array.isArray(SAVE.campItems)) SAVE.campItems = [];
         reconcileMyCampEquipped();
 
+        var curCoins = (typeof playerCoins !== 'undefined') ? playerCoins : (SAVE.coins || 0);
+        var unlockedCount = allIds.filter(isKhutraiItemUnlockedByQuest).length;
+        var ownedCount = allIds.filter(isKhutraiItemOwned).length;
         if (itemsSub) {
-            itemsSub.innerHTML = 'Đã thu thập: <b>' + SAVE.campItems.length + '</b> vật phẩm từ nhiệm vụ';
+            itemsSub.innerHTML = 'Hiện có: <b>' + curCoins.toLocaleString('vi-VN') + ' ' + ICON_GOLD_HTML + '</b> &nbsp;•&nbsp; Mở bán: <b>' + unlockedCount + '/' + allIds.length + '</b> &nbsp;•&nbsp; Đã mua: <b>' + ownedCount + '</b>';
         }
 
-        var selectedItem = selectedCampItemUid ? SAVE.campItems.find(function (it) { return it.uid === selectedCampItemUid; }) : null;
-        if (!selectedItem) {
-            selectedCampItemUid = null;
-        }
-
-        if (selectedItem) {
-            var price = sellPrice(selectedItem.id) || 10;
-            var displayName = (typeof getItemCleanName === 'function') ? getItemCleanName(selectedItem.id) : selectedItem.name;
-            var isKhutrai = !!KHUTRAI_ITEMS[selectedItem.id];
-            var isEquipped = isItemEquippedInMyCamp(selectedItem);
-            var isChairItem = (KHUTRAI_ITEMS[selectedItem.id] && KHUTRAI_ITEMS[selectedItem.id].type === 'chair') || String(selectedItem.id).indexOf('ghe_lv') === 0;
-            var sameChairCount = isChairItem
-                ? SAVE.campItems.filter(function (it) { return it && it.id === selectedItem.id; }).length
-                : 1;
-            var canEquipChairPair = !isChairItem || sameChairCount >= 2;
+        if (selectedItemId && KHUTRAI_ITEMS[selectedItemId]) {
+            var cfg = KHUTRAI_ITEMS[selectedItemId];
+            var lv = getKhutraiItemLevel(selectedItemId);
+            var isChair = (cfg.type === 'chair');
+            var unlocked = isKhutraiItemUnlockedByQuest(selectedItemId);
+            var owned = isKhutraiItemOwned(selectedItemId);
+            var ownedEntries = getOwnedKhutraiEntries(selectedItemId);
+            var isEquipped = owned && ownedEntries.some(isItemEquippedInMyCamp);
+            var price = getKhutraiPurchasePrice(selectedItemId);
 
             if (infoBar) {
-                var actionBtnsHtml = '';
-                if (isKhutrai) {
-                    if (isEquipped) {
-                        actionBtnsHtml += '<button class="btn-3s btn-gray size-32 camp-inline-equip-btn" id="camp-inline-equip-btn">' +
-                            'Tháo ra' +
+                if (!unlocked) {
+                    infoBar.innerHTML = '<div class="camp-info-content">' +
+                        '<div class="camp-info-name"><b>??? (Lv.' + lv + ')</b> <span style="color:#8d5524;font-size:11px;font-weight:700;">— Chưa mở bán</span></div>' +
+                        '<div class="camp-info-actions"><span style="color:#6d4c41;font-size:11.5px;font-weight:700;">Hoàn thành món này trong nhiệm vụ để mở!</span></div>' +
+                    '</div>';
+                } else {
+                    var btnHtml = '';
+                    if (!owned) {
+                        var canAfford = curCoins >= price;
+                        btnHtml = '<button class="btn-3s ' + (canAfford ? 'btn-green' : 'btn-gray') + ' size-32 camp-inline-buy-btn" id="camp-inline-buy-btn">' +
+                            (isChair ? 'Mua 2 ghế · ' : 'Mua · ') + price.toLocaleString('vi-VN') + ' ' + ICON_GOLD_HTML +
                         '</button>';
-                    } else if (canEquipChairPair) {
-                        actionBtnsHtml += '<button class="btn-3s btn-green size-32 camp-inline-equip-btn" id="camp-inline-equip-btn">' +
-                            'Sử dụng' +
-                        '</button>';
+                    } else if (isEquipped) {
+                        btnHtml = '<button class="btn-3s btn-gray size-32 camp-inline-equip-btn" id="camp-inline-equip-btn">Tháo ra</button>';
+                    } else {
+                        btnHtml = '<button class="btn-3s btn-green size-32 camp-inline-equip-btn" id="camp-inline-equip-btn">Sử dụng</button>';
+                    }
+
+                    var metaText = isEquipped
+                        ? ' <span style="color:#27ae60;font-size:11px;font-weight:700;">(Đang dùng ở Trại)</span>'
+                        : (owned
+                            ? ' <span style="color:#8d5524;font-size:11px;font-weight:700;">(Đã sở hữu)</span>'
+                            : (isChair ? ' <span style="color:#b45309;font-size:11px;font-weight:700;">(Bộ 2 ghế)</span>' : ''));
+
+                    infoBar.innerHTML = '<div class="camp-info-content">' +
+                        '<div class="camp-info-name"><b>' + cfg.name + ' (Lv.' + lv + ')</b>' + metaText + '</div>' +
+                        '<div class="camp-info-actions">' + btnHtml + '</div>' +
+                    '</div>';
+
+                    var buyBtn = infoBar.querySelector('#camp-inline-buy-btn');
+                    if (buyBtn) {
+                        enhance3sButton(buyBtn);
+                        buyBtn.onclick = function (e) {
+                            e.stopPropagation();
+                            var res = purchaseKhutraiItem(selectedItemId);
+                            if (!res.ok) {
+                                if (res.reason === 'no_gold') {
+                                    if (typeof playSound === 'function') playSound('tap');
+                                    showToast('Chưa đủ Vàng! Hãy giao đơn hàng để kiếm thêm Vàng.');
+                                } else if (res.reason === 'locked') {
+                                    if (typeof playSound === 'function') playSound('tap');
+                                    showToast('Hoàn thành món này trong nhiệm vụ để mở bán!');
+                                }
+                                return;
+                            }
+                            if (typeof playSound === 'function') playSound('win');
+                            showToast((res.isChairPair ? 'Đã mua 2 chiếc ' : 'Đã mua ') + cfg.name + ' & bày lên Trại!');
+                            renderMyCampScene();
+                            renderCampItems();
+                        };
+                    }
+
+                    var equipBtn = infoBar.querySelector('#camp-inline-equip-btn');
+                    if (equipBtn) {
+                        enhance3sButton(equipBtn);
+                        equipBtn.onclick = function (e) {
+                            e.stopPropagation();
+                            var targetEntry = ownedEntries[0];
+                            if (!targetEntry) return;
+                            if (isEquipped) {
+                                unequipItemInMyCamp(targetEntry);
+                                showToast('Đã tháo ' + cfg.name + ' khỏi Trại!');
+                            } else {
+                                equipItemInMyCamp(targetEntry);
+                                showToast('Đã bày ' + cfg.name + ' lên Trại!');
+                            }
+                            if (typeof playSound === 'function') playSound('click');
+                            renderMyCampScene();
+                            renderCampItems();
+                        };
                     }
                 }
-                actionBtnsHtml += '<button class="btn-3s btn-danger size-32 camp-inline-sell-btn" id="camp-inline-sell-btn">' +
-                    'Bán (+' + price.toLocaleString('vi-VN') + ' Vàng)' +
-                '</button>';
-
-                var statusBadgeHtml = isEquipped
-                    ? ' <span style="color:#27ae60;font-size:11px;font-weight:700;">(Đang dùng ở Trại)</span>'
-                    : (isChairItem && !canEquipChairPair
-                        ? ' <span style="color:#d35400;font-size:11px;font-weight:700;">(Đã có ' + sameChairCount + '/2 — Cần đủ 2 ghế cùng loại để bày)</span>'
-                        : '');
-
-                infoBar.innerHTML = '<div class="camp-info-content">' +
-                    '<div class="camp-info-name"><b>' + displayName + '</b>' +
-                        statusBadgeHtml +
-                    '</div>' +
-                    '<div class="camp-info-actions">' + actionBtnsHtml + '</div>' +
-                '</div>';
-
-                var inlineEquipBtn = infoBar.querySelector('#camp-inline-equip-btn');
-                if (inlineEquipBtn) {
-                    enhance3sButton(inlineEquipBtn);
-                    inlineEquipBtn.onclick = function (e) {
-                        e.stopPropagation();
-                        if (isEquipped) {
-                            unequipItemInMyCamp(selectedItem);
-                            showToast('Đã tháo ' + displayName + ' khỏi Trại của bạn!');
-                        } else {
-                            equipItemInMyCamp(selectedItem);
-                            showToast('Đã trang bị ' + displayName + ' vào Trại của bạn!');
-                        }
-                        if (typeof playSound === 'function') playSound('click');
-                        renderMyCampScene();
-                        renderCampItems();
-                    };
-                }
-
-                var inlineSellBtn = infoBar.querySelector('#camp-inline-sell-btn');
-                if (inlineSellBtn) {
-                    enhance3sButton(inlineSellBtn);
-                    inlineSellBtn.onclick = function (e) {
-                        e.stopPropagation();
-                        if (isEquipped) {
-                            unequipItemInMyCamp(selectedItem);
-                        }
-                        sellSelectedCampItem(selectedItem);
-                    };
-                }
             }
-        } else {
-            if (infoBar) {
-                infoBar.innerHTML = '<div class="camp-info-placeholder">' +
-                    (SAVE.campItems.length > 0
-                        ? 'Chạm vào vật phẩm để xem chi tiết, trang bị hoặc bán lấy Vàng'
-                        : 'Chưa có vật phẩm nào trong khu trại.') +
-                '</div>';
-            }
+        } else if (infoBar) {
+            infoBar.innerHTML = '<div class="camp-info-placeholder">Chạm vào món đồ để mua bằng Vàng và dựng Trại (Ghế mua 2 cái/lần)</div>';
         }
 
         if (!itemsGrid) return;
-
-        if (SAVE.campItems.length === 0) {
-            itemsGrid.innerHTML = '<div class="camp-empty-state">' +
-                '<div class="camp-empty-icon"></div>' +
-                '<div class="camp-empty-title">Khu Trại Chưa Có Vật Phẩm</div>' +
-                '<div class="camp-empty-desc">Khi bạn vượt qua các màn chơi và hoàn thành đơn hàng nhiệm vụ, các món đồ đó sẽ được chuyển vào đây để lưu trữ hoặc bán lấy Vàng!</div>' +
-            '</div>';
-            return;
-        }
-
+        var groups = getKhutraiCatalogList(curFilter);
         var html = '';
-        SAVE.campItems.forEach(function (item, idx) {
-            var isSelected = (item.uid === selectedCampItemUid);
-            var isEquipped = isItemEquippedInMyCamp(item);
-            var imgPath = getItemImagePath(item.id);
-            var bgCls = (idx % 2 === 0) ? 'bg-light' : 'bg-dark';
+        groups.forEach(function (gEntry) {
+            html += '<div class="camp-group-section">' +
+                '<div class="camp-group-header">' + gEntry.group.title + '</div>' +
+                '<div class="camp-items-grid">';
+            gEntry.itemIds.forEach(function (id, idx) {
+                var cfg = KHUTRAI_ITEMS[id];
+                var lv = getKhutraiItemLevel(id);
+                var isChair = (cfg.type === 'chair');
+                var unlocked = isKhutraiItemUnlockedByQuest(id);
+                var owned = isKhutraiItemOwned(id);
+                var entries = getOwnedKhutraiEntries(id);
+                var isEquipped = owned && entries.some(isItemEquippedInMyCamp);
+                var isSelected = (selectedItemId === id);
+                var price = getKhutraiPurchasePrice(id);
+                var bgCls = (idx % 2 === 0) ? 'bg-light' : 'bg-dark';
 
-            html += '<div class="camp-item-slot ' + bgCls + (isSelected ? ' is-selected' : '') + (isEquipped ? ' is-equipped' : '') + '" data-uid="' + item.uid + '">' +
-                '<img src="' + imgPath + '" class="camp-item-slot-img" alt="' + item.name + '">' +
-                (isEquipped ? '<span class="camp-slot-badge">Đang dùng</span>' : '') +
-            '</div>';
+                var badgeHtml = '';
+                if (!unlocked) {
+                    badgeHtml = '<span class="camp-slot-badge is-locked">Chưa mở</span>';
+                } else if (isEquipped) {
+                    badgeHtml = '<span class="camp-slot-badge">Đang dùng</span>';
+                } else if (owned) {
+                    badgeHtml = '<span class="camp-slot-badge is-owned">Đã có</span>';
+                } else {
+                    badgeHtml = '<span class="camp-slot-badge is-price">' + price.toLocaleString('vi-VN') + ' ' + ICON_GOLD_HTML + '</span>';
+                }
+
+                var visualHtml = unlocked
+                    ? '<img src="' + cfg.path + '" class="camp-item-slot-img" alt="' + cfg.name + '">'
+                    : '<span class="camp-slot-mystery-q" aria-label="Chưa mở khóa">?</span>';
+
+                html += '<div class="camp-item-slot ' + bgCls + (isSelected ? ' is-selected' : '') + (isEquipped ? ' is-equipped' : '') + (!unlocked ? ' is-quest-locked' : (!owned ? ' is-unowned' : '')) + '" data-item-id="' + id + '">' +
+                    '<span class="camp-slot-lv">Lv.' + lv + '</span>' +
+                    (isChair ? '<span class="camp-slot-pair">×2</span>' : '') +
+                    visualHtml +
+                    badgeHtml +
+                '</div>';
+            });
+            html += '</div></div>';
         });
 
         itemsGrid.innerHTML = html;
 
         itemsGrid.querySelectorAll('.camp-item-slot').forEach(function (slotEl) {
             slotEl.onclick = function () {
-                var uid = slotEl.dataset.uid;
-                if (selectedCampItemUid === uid) {
+                var id = slotEl.dataset.itemId;
+                if (selectedItemId === id) {
                     var img = slotEl.querySelector('img');
-                    if (img) {
+                    if (img && img.animate) {
                         img.animate([
                             { transform: 'scale(0.85)' },
                             { transform: 'scale(1.18)' },
@@ -1351,13 +1468,24 @@ function openCampItemsModal(onClose) {
                         ], { duration: 240, easing: 'ease-out' });
                     }
                 } else {
-                    selectedCampItemUid = uid;
+                    selectedItemId = id;
                     if (typeof playSound === 'function') playSound('tap');
                     renderCampItems();
                 }
             };
         });
     }
+
+    overlay.querySelectorAll('.camp-filter-tab').forEach(function (tabBtn) {
+        tabBtn.onclick = function () {
+            curFilter = tabBtn.dataset.filter || 'all';
+            overlay.querySelectorAll('.camp-filter-tab').forEach(function (b) {
+                b.classList.toggle('is-active', b === tabBtn);
+            });
+            if (typeof playSound === 'function') playSound('tap');
+            renderCampItems();
+        };
+    });
 
     renderCampItems();
 
@@ -1368,6 +1496,7 @@ function openCampItemsModal(onClose) {
     };
 }
 window.openCampItemsModal = openCampItemsModal;
+window.getKhutraiPurchasePrice = getKhutraiPurchasePrice;
 
 // ==========================================
 // ĐỊNH NGHĨA KINH TẾ QUẢNG CÁO & CỬA HÀNG
@@ -1719,78 +1848,11 @@ function showGemShopModal(opts) {
     overlay.querySelector('#mb-close').onclick = closeModal;
 }
 
-// ---------- 4C. NGÂN HÀNG VÀNG ----------
+// ---------- 4C. ĐÃ BỎ MUA VÀNG TRONG SHOP (Vàng kiếm từ đơn hàng dùng để mua đồ dựng Trại) ----------
 function showCoinShopModal(opts) {
-    var coinAdAmt = (typeof AD_REWARDS !== 'undefined' && AD_REWARDS.coin) ? AD_REWARDS.coin.amount : 2500;
-    var coinAdsLeft = typeof getAdsLeft === 'function' ? getAdsLeft('coin') : 0;
-    var coinAdHtml = '<div class="shop-card popular-card has-badge">' +
-        '<div class="shop-badge kw-badge-wood">MIỄN PHÍ</div>' +
-        '<div class="shop-card-left">' +
-            '<div class="shop-card-title">+' + coinAdAmt.toLocaleString('vi-VN') + ' ' + ICON_GOLD_HTML + '</div>' +
-            '<div class="shop-card-desc">Xem 1 video ngắn nhận Vàng miễn phí • Còn ' + coinAdsLeft + ' lượt hôm nay</div>' +
-        '</div>' +
-        '<button class="modal-btn ' + (coinAdsLeft > 0 ? 'primary' : 'disabled-btn') + '" id="btn-coin-watch-ad">XEM ADS</button>' +
-    '</div>';
-
-    var packsHtml = '';
-    COIN_PACKS.forEach(function (p) {
-        var badgeHtml = p.badge ? '<div class="shop-badge kw-badge-wood">' + p.badge + '</div>' : '';
-        var cleanDesc = renderWithCurrencyIcons(p.desc || '');
-        packsHtml += '<div class="shop-card' + (p.badge ? ' has-badge' : '') + '">' +
-            badgeHtml +
-            '<div class="shop-card-left">' +
-                '<div class="shop-card-title">+' + p.coins.toLocaleString('vi-VN') + ' ' + ICON_GOLD_HTML + '</div>' +
-                '<div class="shop-card-desc">' + cleanDesc + '</div>' +
-            '</div>' +
-            '<button class="modal-btn gem-btn btn-exchange-coin" data-id="' + p.id + '">' + p.gemCost + ' ' + ICON_RUBY_HTML + '</button>' +
-        '</div>';
-    });
-
-    var overlay = createModal(
-        '<div class="kw-modal-shell">' +
-            '<div id="coin-status-bar" class="kw-summary-banner kw-currency-status">' +
-                '<div class="kw-status-balances">' +
-                    '<span>Hiện có:</span>' +
-                    '<b>' + opts.coins.toLocaleString('vi-VN') + ' ' + ICON_GOLD_HTML + '</b>' +
-                    '<span class="kw-sep">•</span>' +
-                    '<b>' + opts.gems + ' ' + ICON_RUBY_HTML + '</b>' +
-                '</div>' +
-                '<div class="kw-status-note">Dùng để mở ô Kho tạm, mua Thú cưng, Điểm đến & Năng lượng</div>' +
-            '</div>' +
-            '<div class="shop-scroll kw-scroll-area">' +
-                '<div class="kw-card-panel kw-shop-panel">' +
-                    coinAdHtml +
-                    packsHtml +
-                '</div>' +
-            '</div>' +
-            '<div class="modal-buttons dp-bottom-btn-row">' +
-                '<button class="modal-btn primary" id="mb-close">Đóng</button>' +
-            '</div>' +
-        '</div>',
-        'shop-box kem-wood-modal',
-        'NGÂN HÀNG VÀNG'
-    );
-
-    var coinAdBtn = overlay.querySelector('#btn-coin-watch-ad');
-    if (coinAdBtn) {
-        coinAdBtn.onclick = function () {
-            closeModal();
-            if (opts.onWatchAd) opts.onWatchAd();
-        };
+    if (typeof showToast === 'function') {
+        showToast('Vàng kiếm từ đơn hàng dùng để mua đồ dựng Trại!');
     }
-
-    overlay.querySelectorAll('.btn-exchange-coin').forEach(function (btn) {
-        btn.onclick = function () {
-            var id = btn.dataset.id;
-            var pack = COIN_PACKS.find(function (p) { return p.id === id; });
-            if (pack) {
-                closeModal();
-                opts.onExchange(pack);
-            }
-        };
-    });
-
-    overlay.querySelector('#mb-close').onclick = closeModal;
 }
 
 // ---------- 4D. HỘP TIẾP TẾ MAY MẮN (LUCKY AIR DROP) ----------
@@ -3937,7 +3999,7 @@ function startCampAnimators() {
                 var fps = (petConfig.fps && petConfig.fps > 0) ? petConfig.fps : 8;
                 var intervalMs = Math.round(1000 / fps);
 
-                var s1DurationMs = (petConfig.state1Duration || petConfig.standDuration || petConfig.idleDuration || 5) * 1000;
+                var s1HoldMs = (typeof petConfig.state1HoldSeconds === 'number' ? petConfig.state1HoldSeconds : 6) * 1000;
                 var s2DurationMs = (petConfig.state2Duration || petConfig.sitDuration || petConfig.helloDuration || 5) * 1000;
                 var s3DurationMs = (petConfig.state3Duration || petConfig.barkDuration || 4) * 1000;
                 var s1Width = petConfig.state1Width || petConfig.standWidth || petConfig.idleWidth || 60;
@@ -3948,6 +4010,8 @@ function startCampAnimators() {
                 var currentState = (sheet1 || f1.length) ? 'state1' : 'state2';
                 var currentFrameIdx = 0;
                 var stateElapsedMs = 0;
+                var s1HoldElapsedMs = 0;
+                var isRestingAtS1Start = false;
 
                 function drawSheetFrame(canvas, sheet, sheetImg, frameIdx, displayWidth) {
                     if (!canvas || !sheet || !sheetImg || !sheetImg.complete) return;
@@ -3992,40 +4056,88 @@ function startCampAnimators() {
                     var totalCount = activeSheet ? activeSheet.totalFrames : (frames ? frames.length : 0);
                     if (totalCount <= 0) return;
 
-                    currentFrameIdx = (currentFrameIdx + 1) % totalCount;
-                    var targetWidth = (currentState === 'state1') ? s1Width : (currentState === 'state2' ? s2Width : s3Width);
-
-                    if (canvas && activeSheet && activeSheetImg) {
-                        drawSheetFrame(canvas, activeSheet, activeSheetImg, currentFrameIdx, targetWidth);
-                    } else if (img && frames && frames.length) {
-                        img.src = frames[currentFrameIdx];
-                        if (img.style.width !== targetWidth + 'px') {
-                            img.style.width = targetWidth + 'px';
-                        }
-                    }
-
-                    // Nếu có nhiều trạng thái và không đang giữ vuốt ve thì luân phiên (thi thoảng chuyển sang state3 nếu có)
                     var hasState2 = !!(sheet2 || f2.length);
                     var hasState3 = !!(sheet3 || f3.length);
                     var canAlternate = hasState2 || hasState3;
-                    if (canAlternate && !petHoldState.isHolding) {
-                        stateElapsedMs += intervalMs;
-                        var currentLimit = (currentState === 'state1') ? s1DurationMs : (currentState === 'state2' ? s2DurationMs : s3DurationMs);
 
-                        if (stateElapsedMs >= currentLimit && currentFrameIdx === 0) {
-                            if (currentState === 'state1') {
-                                if (hasState3 && (!hasState2 || Math.random() < s3Chance)) {
-                                    currentState = 'state3';
-                                } else if (hasState2) {
-                                    currentState = 'state2';
-                                }
-                            } else {
-                                currentState = 'state1';
-                            }
-                            stateElapsedMs = 0;
-                            currentFrameIdx = 0;
+                    function renderActivePetFrame(stateName, frameIndex) {
+                        var sh = (stateName === 'state1') ? sheet1 : (stateName === 'state2' ? sheet2 : sheet3);
+                        var shImg = (stateName === 'state1') ? sheet1Img : (stateName === 'state2' ? sheet2Img : sheet3Img);
+                        var fr = (stateName === 'state1') ? f1 : (stateName === 'state2' ? f2 : f3);
+                        var tw = (stateName === 'state1') ? s1Width : (stateName === 'state2' ? s2Width : s3Width);
+                        if (canvas && sh && shImg) {
+                            drawSheetFrame(canvas, sh, shImg, frameIndex, tw);
+                        } else if (img && fr && fr.length) {
+                            img.src = fr[frameIndex];
+                            if (img.style.width !== tw + 'px') img.style.width = tw + 'px';
                         }
                     }
+
+                    function setIdleBreathing(enabled) {
+                        if (canvas) canvas.classList.toggle('is-idle-breathing', !!enabled);
+                        if (img) img.classList.toggle('is-idle-breathing', !!enabled);
+                    }
+
+                    // Chu kỳ mới: đứng yên thở nhẹ 6s ở frame đầu tiên (frame 0) của anim 1 -> diễn nối liền anim 1 -> anim 2 -> anim 3 -> quay về nghỉ 6s ở frame 0 anim 1
+                    if (canAlternate && !petHoldState.isHolding) {
+                        if (currentState === 'state1') {
+                            if (isRestingAtS1Start) {
+                                setIdleBreathing(true);
+                                s1HoldElapsedMs += intervalMs;
+                                if (s1HoldElapsedMs >= s1HoldMs) {
+                                    isRestingAtS1Start = false;
+                                    s1HoldElapsedMs = 0;
+                                    setIdleBreathing(false);
+                                    if (totalCount > 1) {
+                                        currentFrameIdx = 1;
+                                        renderActivePetFrame('state1', currentFrameIdx);
+                                    } else {
+                                        currentState = hasState2 ? 'state2' : 'state3';
+                                        currentFrameIdx = 0;
+                                        renderActivePetFrame(currentState, 0);
+                                    }
+                                }
+                            } else {
+                                setIdleBreathing(false);
+                                if (currentFrameIdx < totalCount - 1) {
+                                    currentFrameIdx++;
+                                    renderActivePetFrame('state1', currentFrameIdx);
+                                } else {
+                                    currentState = hasState2 ? 'state2' : (hasState3 ? 'state3' : 'state1');
+                                    currentFrameIdx = 0;
+                                    if (currentState === 'state1') {
+                                        isRestingAtS1Start = true;
+                                        s1HoldElapsedMs = 0;
+                                        setIdleBreathing(true);
+                                    }
+                                    renderActivePetFrame(currentState, 0);
+                                }
+                            }
+                            return;
+                        }
+
+                        setIdleBreathing(false);
+                        if (currentFrameIdx < totalCount - 1) {
+                            currentFrameIdx++;
+                            renderActivePetFrame(currentState, currentFrameIdx);
+                        } else if (currentState === 'state2' && hasState3) {
+                            currentState = 'state3';
+                            currentFrameIdx = 0;
+                            renderActivePetFrame('state3', 0);
+                        } else {
+                            currentState = (sheet1 || f1.length) ? 'state1' : 'state2';
+                            currentFrameIdx = 0;
+                            isRestingAtS1Start = (currentState === 'state1');
+                            s1HoldElapsedMs = 0;
+                            renderActivePetFrame(currentState, 0);
+                            if (isRestingAtS1Start) setIdleBreathing(true);
+                        }
+                        return;
+                    }
+
+                    setIdleBreathing(false);
+                    currentFrameIdx = (currentFrameIdx + 1) % totalCount;
+                    renderActivePetFrame(currentState, currentFrameIdx);
                 }, intervalMs);
 
                 // Cập nhật biểu tượng đồng xu bé trên đầu thú cưng (khi hết 10 phút)
@@ -4081,13 +4193,21 @@ function startCampAnimators() {
                         if (f2.length || sheet2) {
                             currentState = 'state2';
                             stateElapsedMs = 0;
+                            s1HoldElapsedMs = 0;
+                            isRestingAtS1Start = false;
                             currentFrameIdx = 0;
                             var img = document.getElementById(elemId + '-img');
-                            if (img && f2[0]) img.src = f2[0];
-                            if (img) img.style.width = s2Width + 'px';
+                            if (img) {
+                                img.classList.remove('is-idle-breathing');
+                                if (f2[0]) img.src = f2[0];
+                                img.style.width = s2Width + 'px';
+                            }
                             var canvas = document.getElementById(elemId + '-canvas');
-                            if (canvas && sheet2 && sheet2Img) {
-                                drawSheetFrame(canvas, sheet2, sheet2Img, 0, s2Width);
+                            if (canvas) {
+                                canvas.classList.remove('is-idle-breathing');
+                                if (sheet2 && sheet2Img) {
+                                    drawSheetFrame(canvas, sheet2, sheet2Img, 0, s2Width);
+                                }
                             }
                         }
 
