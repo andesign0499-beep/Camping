@@ -56,7 +56,7 @@ function generatePlayerId() {
 }
 
 function defaultSave() {
-    var initCoins = (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.initialProfile) ? GAME_CONFIG.initialProfile.coins : 1000;
+    var initCoins = (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.initialProfile) ? GAME_CONFIG.initialProfile.coins : 0;
     var initGems = (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.initialProfile) ? GAME_CONFIG.initialProfile.gems : 8;
     var initEnergy = (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.energy) ? GAME_CONFIG.energy.startEnergy : START_ENERGY;
     return {
@@ -294,7 +294,7 @@ function loadSave() {
             // Chuyển đổi save sang nền kinh tế Vàng x10
             if (s.econVer !== ECON_VERSION) {
                 s.econVer = ECON_VERSION;
-                var defCoins = (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.initialProfile) ? GAME_CONFIG.initialProfile.coins : 1000;
+                var defCoins = (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.initialProfile) ? GAME_CONFIG.initialProfile.coins : 0;
                 s.coins = Math.max(defCoins, (s.coins || 0) * 10);
                 s.gems = Math.min(Math.max(s.gems || 8, 8), 50);
                 s.energy = START_ENERGY;
@@ -530,7 +530,7 @@ function isRareSecondaryLine(lineOrId) {
 }
 window.isRareSecondaryLine = isRareSecondaryLine;
 
-// Giá bán: Đọc bảng itemSellByLevel từ config.js (Nhánh Phụ Hiếm có giá trị cao hơn để người chơi cân nhắc Secondary Drop Triage)
+// Giá bán trên bàn = floor(orderReward / 3): chỉ item có thưởng nhiệm vụ >= 3 Vàng mới bán được (>= 1 Vàng)
 function sellPrice(id) {
     if (!id || String(id).indexOf('_lv') === -1) return 0;
     var minLv = (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.gameplay && typeof GAME_CONFIG.gameplay.sellMinLevel === 'number')
@@ -538,26 +538,23 @@ function sellPrice(id) {
     var lv = parseInt(String(id).split('_lv')[1], 10) || 1;
     if (lv < minLv) return 0;
 
-    var sellTable = (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.gameplay && GAME_CONFIG.gameplay.itemSellByLevel)
-        ? GAME_CONFIG.gameplay.itemSellByLevel
-        : { 1: 2, 2: 4, 3: 8, 4: 15, 5: 28, 6: 50, 7: 85, 8: 140, 9: 225, 10: 360, 11: 550, 12: 800 };
-    var base = (typeof sellTable[lv] === 'number') ? sellTable[lv] : Math.max(2, Math.floor(itemUnits(id) * 2));
-    if (isRareSecondaryLine(id)) {
-        base = Math.round(base * 1.5);
-    }
-    return base;
+    var reward = orderReward(id);
+    return (reward >= 3) ? Math.floor(reward / 3) : 0;
 }
 
-// Thưởng Vàng khi nộp đơn hàng: tăng mượt theo công sức thực tế (+40% thưởng cho Nhánh Phụ Hiếm!)
+// Thưởng Vàng khi nộp đơn hàng: Lv.1 = 0, Lv.2 = 1, Lv.3 = 2... (+1 Vàng cho bàn/ghế/lều; +40% cho Nhánh Phụ Hiếm)
 function orderReward(id) {
-    var lv = parseInt(String(id).split('_lv')[1], 10) || 1;
+    if (!id || String(id).indexOf('_lv') === -1) return 0;
+    var parts = String(id).split('_lv');
+    var ln = parts[0] || '';
+    var lv = parseInt(parts[1], 10) || 1;
     var goldTable = (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.gameplay && GAME_CONFIG.gameplay.itemGoldByLevel)
         ? GAME_CONFIG.gameplay.itemGoldByLevel
-        : { 1: 10, 2: 22, 3: 46, 4: 90, 5: 165, 6: 280, 7: 440, 8: 680, 9: 1020, 10: 1500, 11: 2150, 12: 3000 };
-    var baseGold = (typeof goldTable[lv] === 'number')
-        ? goldTable[lv]
-        : (((typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.gameplay && typeof GAME_CONFIG.gameplay.orderRewardMultiplier === 'number')
-            ? GAME_CONFIG.gameplay.orderRewardMultiplier : 12) * itemUnits(id));
+        : { 1: 0, 2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 7: 6, 8: 7, 9: 8, 10: 9, 11: 10, 12: 11 };
+    var baseGold = (typeof goldTable[lv] === 'number') ? goldTable[lv] : Math.max(0, lv - 1);
+    if (ln === 'ban' || ln === 'ghe' || ln === 'trai') {
+        baseGold += 1;
+    }
     if (isRareSecondaryLine(id)) {
         var rareMul = (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.gameplay && GAME_CONFIG.gameplay.generatorDrops && typeof GAME_CONFIG.gameplay.generatorDrops.rareOrderBonusMultiplier === 'number')
             ? GAME_CONFIG.gameplay.generatorDrops.rareOrderBonusMultiplier
@@ -1175,8 +1172,8 @@ function getBoardCurrencyInfo(id) {
     if (!isBoardCurrencyItem(id)) return null;
     var lv = Math.max(1, Math.min(5, parseInt(id.split('_lv')[1], 10) || 1));
     if (id.indexOf('board_coin_lv') === 0) {
-        // Max-Level Claiming: gộp lên Lv.5 nhận hẳn 100 Vàng (gấp >3 lần ăn lẻ 16 đồng Lv.1 = 32 Vàng!)
-        var coinVals = [2, 5, 14, 36, 100];
+        // Max-Level Claiming: gộp lên Lv.5 nhận hẳn 10 Vàng (gấp >3 lần ăn lẻ)
+        var coinVals = [1, 2, 3, 6, 10];
         return { type: 'coin', level: lv, value: coinVals[lv - 1] };
     }
     // Max-Level Claiming: gộp lên Lv.5 nhận nguyên bình đại 100 Năng lượng!
@@ -1354,20 +1351,20 @@ function getDailyPassConfig() {
     return {
         cycleDurationDays: 7,
         sevenDayRewards: [
-            { day: 1, title: 'Ngày 1', energy: 0,   coins: 300,  gems: 0 },
-            { day: 2, title: 'Ngày 2', energy: 40,  coins: 0,    gems: 0 },
-            { day: 3, title: 'Ngày 3', energy: 0,   coins: 0,    gems: 8 },
-            { day: 4, title: 'Ngày 4', energy: 0,   coins: 600,  gems: 0 },
-            { day: 5, title: 'Ngày 5', energy: 60,  coins: 0,    gems: 0 },
-            { day: 6, title: 'Ngày 6', energy: 0,   coins: 0,    gems: 15 },
-            { day: 7, title: 'Ngày 7', energy: 100, coins: 1500, gems: 25, isGrand: true }
+            { day: 1, title: 'Ngày 1', energy: 0,   coins: 30,  gems: 0 },
+            { day: 2, title: 'Ngày 2', energy: 40,  coins: 0,   gems: 0 },
+            { day: 3, title: 'Ngày 3', energy: 0,   coins: 0,   gems: 8 },
+            { day: 4, title: 'Ngày 4', energy: 0,   coins: 60,  gems: 0 },
+            { day: 5, title: 'Ngày 5', energy: 60,  coins: 0,   gems: 0 },
+            { day: 6, title: 'Ngày 6', energy: 0,   coins: 0,   gems: 15 },
+            { day: 7, title: 'Ngày 7', energy: 100, coins: 150, gems: 25, isGrand: true }
         ],
         dailyTasks: [
-            { id: 'merge_25', type: 'merge', target: 25, title: 'Ghép vật phẩm 25 lần', energy: 20, coins: 250, gems: 0 },
-            { id: 'order_3',  type: 'order', target: 3,  title: 'Hoàn thành 3 đơn hàng NPC', energy: 15, coins: 400, gems: 2 },
-            { id: 'camp_1',   type: 'camp',  target: 1,  title: 'Ghé thăm hoặc vuốt ve thú ở Trại', energy: 20, coins: 200, gems: 2 }
+            { id: 'merge_25', type: 'merge', target: 25, title: 'Ghép vật phẩm 25 lần', energy: 20, coins: 25, gems: 0 },
+            { id: 'order_3',  type: 'order', target: 3,  title: 'Hoàn thành 3 đơn hàng NPC', energy: 15, coins: 40, gems: 2 },
+            { id: 'camp_1',   type: 'camp',  target: 1,  title: 'Ghé thăm hoặc vuốt ve thú ở Trại', energy: 20, coins: 20, gems: 2 }
         ],
-        dailyAllClearChest: { energy: 40, coins: 600, gems: 5 }
+        dailyAllClearChest: { energy: 40, coins: 60, gems: 5 }
     };
 }
 

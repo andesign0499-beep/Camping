@@ -659,7 +659,7 @@
         function grantHoneyRewards(multiplier) {
             var mul = multiplier || 1;
             var energyGain = 35 * mul;
-            var goldGain = 800 * mul;
+            var goldGain = 80 * mul;
             var gemGain = 3 * mul;
 
             if (typeof playerEnergy !== 'undefined') {
@@ -698,7 +698,7 @@
         function showWinResultCard() {
             if (!resultLayerEl) return;
             var baseEnergy = 35;
-            var baseGold = 800;
+            var baseGold = 80;
             var baseGem = 3;
 
             resultLayerEl.style.display = 'flex';

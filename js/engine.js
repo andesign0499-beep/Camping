@@ -4048,11 +4048,11 @@ function syncMaxLevelAutoOrders(board) {
     var autoCfg = (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.gameplay && GAME_CONFIG.gameplay.generatorDrops && GAME_CONFIG.gameplay.generatorDrops.autoOrders)
         ? GAME_CONFIG.gameplay.generatorDrops.autoOrders
         : {
-            hoa_lv8:   { coins: 480, energy: 16, tickets: 1, title: 'Đơn Tự Động · Hoa Thảo Nguyên' },
-            qua_lv9:   { coins: 540, energy: 18, tickets: 1, title: 'Đơn Tự Động · Giỏ Trái Cây Quý' },
-            tham_lv9:  { coins: 560, energy: 18, tickets: 1, title: 'Đơn Tự Động · Giường Chăn Bông' },
-            cauca_lv8: { coins: 520, energy: 18, tickets: 1, title: 'Đơn Tự Động · Kayak Thám Hiểm' },
-            bep_lv12:  { coins: 950, energy: 30, tickets: 1, title: 'Đơn Tự Động · Đại Bếp BBQ Inox' }
+            hoa_lv8:   { coins: 48, energy: 16, tickets: 1, title: 'Đơn Tự Động · Hoa Thảo Nguyên' },
+            qua_lv9:   { coins: 54, energy: 18, tickets: 1, title: 'Đơn Tự Động · Giỏ Trái Cây Quý' },
+            tham_lv9:  { coins: 56, energy: 18, tickets: 1, title: 'Đơn Tự Động · Giường Chăn Bông' },
+            cauca_lv8: { coins: 52, energy: 18, tickets: 1, title: 'Đơn Tự Động · Kayak Thám Hiểm' },
+            bep_lv12:  { coins: 95, energy: 30, tickets: 1, title: 'Đơn Tự Động · Đại Bếp BBQ Inox' }
         };
 
     // Đếm số vật phẩm khả dụng trên bàn

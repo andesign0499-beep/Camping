@@ -1167,7 +1167,7 @@ function openCamp(highlightLevel, onBack, initialTab) {
 // - Không còn hiển thị item thưởng từ nhiệm vụ; người chơi dùng Vàng kiếm được để mua & dựng trại.
 // - Ghế (chair) bắt buộc mua 2 chiếc cùng lúc (giá = 2x đơn giá theo level).
 // ==========================================
-var KHUTRAI_BASE_PRICE_BY_LV = [0, 150, 300, 500, 800, 1200, 1800, 2600, 3800, 5500, 8000, 11500, 16000];
+var KHUTRAI_BASE_PRICE_BY_LV = [0, 15, 30, 50, 80, 120, 180, 260, 380, 550, 800, 1150, 1600];
 var KHUTRAI_SHOP_GROUPS = [
     { type: 'tent',  label: 'Lều',     title: 'Lều Trại (Lv.4 – Lv.12)' },
     { type: 'table', label: 'Bàn',     title: 'Bàn Dã Ngoại (Lv.1 – Lv.12)' },
@@ -1181,15 +1181,14 @@ function getKhutraiItemLevel(itemId) {
     return parseInt(parts[1], 10) || 1;
 }
 
+// Giá mua đồ dựng Trại = mức năng lượng cần thiết để tạo ra món đó: 2^(lv - 1) (ghế mua 2 chiếc = 2 * 2^(lv - 1))
 function getKhutraiPurchasePrice(itemId) {
     var cfg = (typeof KHUTRAI_ITEMS !== 'undefined') ? KHUTRAI_ITEMS[itemId] : null;
     if (!cfg) return 0;
     var lv = Math.max(1, Math.min(12, getKhutraiItemLevel(itemId)));
-    var base = KHUTRAI_BASE_PRICE_BY_LV[lv] || (lv * 500);
-    if (cfg.type === 'tent') return Math.round((base * 1.25) / 50) * 50;
-    if (cfg.type === 'stove') return Math.round((base * 1.1) / 50) * 50;
-    if (cfg.type === 'chair') return base * 2; // Ghế mua 2 cái 1 lúc
-    return base;
+    var energyCost = Math.pow(2, lv - 1);
+    if (cfg.type === 'chair') return energyCost * 2; // Ghế mua 2 cái 1 lúc
+    return energyCost;
 }
 
 function getKhutraiCatalogList(filterType) {
@@ -1279,25 +1278,21 @@ function openCampItemsModal(onClose) {
     reconcileMyCampEquipped();
 
     var title = (typeof I18N !== 'undefined' && I18N.t('camp.decor_modal_title')) ? I18N.t('camp.decor_modal_title') : 'ĐỒ CẮM TRẠI';
-    var allIds = (typeof KHUTRAI_ITEMS !== 'undefined') ? Object.keys(KHUTRAI_ITEMS) : [];
-    var curFilter = 'all';
     var selectedItemId = null;
-
-    var tabsHtml = '<div class="camp-filter-tabs" id="camp-filter-tabs">' +
-        '<button type="button" class="camp-filter-tab is-active" data-filter="all">Tất cả</button>';
-    KHUTRAI_SHOP_GROUPS.forEach(function (g) {
-        tabsHtml += '<button type="button" class="camp-filter-tab" data-filter="' + g.type + '">' + g.label + '</button>';
-    });
-    tabsHtml += '</div>';
+    var isAutoUpgradeOn = (typeof SAVE !== 'undefined' && SAVE) ? (SAVE.autoUpgradeCamp !== false) : true;
 
     var overlay = createModal(
         '<div class="camp-items-modal-pane">' +
-            '<div class="modal-sub" id="camp-items-sub"></div>' +
-            tabsHtml +
             '<div class="camp-items-wrap">' +
                 '<div id="camp-items-grid"></div>' +
             '</div>' +
-            '<div id="camp-info-bar" class="camp-info-bar">Chạm vào món đồ để mua bằng Vàng và bày lên Trại</div>' +
+            '<div id="camp-info-bar" class="camp-info-bar" style="display:none;"></div>' +
+        '</div>' +
+        '<div class="camp-auto-upgrade-row">' +
+            '<label class="camp-auto-upgrade-label" for="chk-camp-auto-upgrade">' +
+                '<input type="checkbox" id="chk-camp-auto-upgrade" class="camp-auto-upgrade-chk"' + (isAutoUpgradeOn ? ' checked' : '') + '>' +
+                '<span>Tự động nâng cấp khi vào Trại</span>' +
+            '</label>' +
         '</div>' +
         '<div class="modal-buttons dp-bottom-btn-row" id="camp-decor-modal-buttons">' +
             '<button class="modal-btn primary" id="mb-close">' + (typeof I18N !== 'undefined' ? I18N.t('camp.btn_close') : 'Đóng') + '</button>' +
@@ -1308,20 +1303,31 @@ function openCampItemsModal(onClose) {
 
     var infoBar = overlay.querySelector('#camp-info-bar');
     var itemsGrid = overlay.querySelector('#camp-items-grid');
-    var itemsSub = overlay.querySelector('#camp-items-sub');
+    var autoChk = overlay.querySelector('#chk-camp-auto-upgrade');
+    if (autoChk) {
+        autoChk.onchange = function () {
+            if (typeof SAVE !== 'undefined' && SAVE) {
+                SAVE.autoUpgradeCamp = !!autoChk.checked;
+                if (typeof saveGame === 'function') saveGame();
+            }
+            if (typeof window.updateMyCampNotifyBadge === 'function') {
+                window.updateMyCampNotifyBadge();
+            }
+            if (typeof playSound === 'function') playSound('tap');
+            if (typeof showToast === 'function') {
+                showToast(autoChk.checked ? 'Đã bật tự động mua nâng cấp khi vào Trại' : 'Đã tắt tự động mua khi vào Trại');
+            }
+        };
+    }
 
     function renderCampItems() {
         if (!SAVE.campItems || !Array.isArray(SAVE.campItems)) SAVE.campItems = [];
         reconcileMyCampEquipped();
 
         var curCoins = (typeof playerCoins !== 'undefined') ? playerCoins : (SAVE.coins || 0);
-        var unlockedCount = allIds.filter(isKhutraiItemUnlockedByQuest).length;
-        var ownedCount = allIds.filter(isKhutraiItemOwned).length;
-        if (itemsSub) {
-            itemsSub.innerHTML = 'Hiện có: <b>' + curCoins.toLocaleString('vi-VN') + ' ' + ICON_GOLD_HTML + '</b> &nbsp;•&nbsp; Mở bán: <b>' + unlockedCount + '/' + allIds.length + '</b> &nbsp;•&nbsp; Đã mua: <b>' + ownedCount + '</b>';
-        }
 
         if (selectedItemId && KHUTRAI_ITEMS[selectedItemId]) {
+            if (infoBar) infoBar.style.display = '';
             var cfg = KHUTRAI_ITEMS[selectedItemId];
             var lv = getKhutraiItemLevel(selectedItemId);
             var isChair = (cfg.type === 'chair');
@@ -1406,11 +1412,12 @@ function openCampItemsModal(onClose) {
                 }
             }
         } else if (infoBar) {
-            infoBar.innerHTML = '<div class="camp-info-placeholder">Chạm vào món đồ để mua bằng Vàng và dựng Trại (Ghế mua 2 cái/lần)</div>';
+            infoBar.innerHTML = '';
+            infoBar.style.display = 'none';
         }
 
         if (!itemsGrid) return;
-        var groups = getKhutraiCatalogList(curFilter);
+        var groups = getKhutraiCatalogList('all');
         var html = '';
         groups.forEach(function (gEntry) {
             html += '<div class="camp-group-section">' +
@@ -1474,29 +1481,156 @@ function openCampItemsModal(onClose) {
                 }
             };
         });
-    }
 
-    overlay.querySelectorAll('.camp-filter-tab').forEach(function (tabBtn) {
-        tabBtn.onclick = function () {
-            curFilter = tabBtn.dataset.filter || 'all';
-            overlay.querySelectorAll('.camp-filter-tab').forEach(function (b) {
-                b.classList.toggle('is-active', b === tabBtn);
-            });
-            if (typeof playSound === 'function') playSound('tap');
-            renderCampItems();
-        };
-    });
+        if (typeof CampBuildTutorial !== 'undefined' && CampBuildTutorial.onCampModalRender) {
+            CampBuildTutorial.onCampModalRender(overlay, selectedItemId, 'all');
+        }
+    }
 
     renderCampItems();
 
     overlay.querySelector('#mb-close').onclick = function () {
         closeModal();
         renderMyCampScene();
+        if (typeof CampBuildTutorial !== 'undefined' && CampBuildTutorial.onCampModalClosed) {
+            CampBuildTutorial.onCampModalClosed();
+        }
         if (onClose) onClose();
     };
 }
 window.openCampItemsModal = openCampItemsModal;
 window.getKhutraiPurchasePrice = getKhutraiPurchasePrice;
+
+// ==========================================
+// TỰ ĐỘNG MUA & THAY THẾ ĐỒ MỚI KHI VÀO "TRẠI CỦA BẠN" (KHI ĐỦ ĐIỀU KIỆN)
+// (Tạm tắt hướng dẫn bàn tay CampBuildTutorial để thay bằng tự động mua + hiệu ứng - tiền)
+// ==========================================
+var CampBuildTutorial = {
+    checkBoardTrigger: function () { return false; },
+    onOpenMyCamp: function () {},
+    onCampModalRender: function () {},
+    onCampModalClosed: function () {},
+    clearVisuals: function () {}
+};
+window.CampBuildTutorial = CampBuildTutorial;
+
+var _campAutoUpgradeTimers = [];
+function clearCampAutoUpgradeTimers() {
+    while (_campAutoUpgradeTimers.length > 0) {
+        clearTimeout(_campAutoUpgradeTimers.pop());
+    }
+}
+
+function getEquippedLevelForType(type) {
+    if (!SAVE || !SAVE.myCampEquipped) return 0;
+    var eq = SAVE.myCampEquipped;
+    var entry = (type === 'chair') ? (eq.chair1 || eq.chair2) : eq[type];
+    var id = (entry && typeof entry === 'object') ? entry.id : entry;
+    return id ? getKhutraiItemLevel(id) : 0;
+}
+
+function getAvailableCampAutoUpgrades() {
+    if (typeof SAVE === 'undefined' || !SAVE || typeof KHUTRAI_ITEMS === 'undefined') return [];
+    if (SAVE.autoUpgradeCamp === false) return [];
+    reconcileMyCampEquipped();
+    var simCoins = (typeof playerCoins !== 'undefined') ? playerCoins : (SAVE.coins || 0);
+    var types = ['tent', 'table', 'chair', 'stove', 'lamp'];
+    var upgrades = [];
+
+    types.forEach(function (t) {
+        var curLv = getEquippedLevelForType(t);
+        // Nếu người chơi đang tháo trống slot (myCampUnequipped) thì vẫn bỏ qua? Chỉ nâng nếu không chủ động tháo hoặc đang có đồ cũ
+        var candidates = Object.keys(KHUTRAI_ITEMS).filter(function (id) {
+            var cfg = KHUTRAI_ITEMS[id];
+            if (!cfg || cfg.type !== t) return false;
+            var lv = getKhutraiItemLevel(id);
+            if (lv <= curLv) return false;
+            if (!isKhutraiItemUnlockedByQuest(id)) return false;
+            if (isKhutraiItemOwned(id)) return false;
+            return getKhutraiPurchasePrice(id) <= simCoins;
+        }).sort(function (a, b) {
+            return getKhutraiItemLevel(b) - getKhutraiItemLevel(a);
+        });
+
+        if (candidates.length > 0) {
+            var pickId = candidates[0];
+            var price = getKhutraiPurchasePrice(pickId);
+            simCoins -= price;
+            upgrades.push({
+                type: t,
+                itemId: pickId,
+                price: price,
+                name: KHUTRAI_ITEMS[pickId].name,
+                level: getKhutraiItemLevel(pickId)
+            });
+        }
+    });
+
+    return upgrades;
+}
+window.getAvailableCampAutoUpgrades = getAvailableCampAutoUpgrades;
+
+function spawnCampMinusGoldEffect(type, price, itemName) {
+    var slotIdMap = {
+        tent: 'mycamp-slot-tent',
+        table: 'mycamp-slot-table',
+        chair: 'mycamp-slot-chair2',
+        stove: 'mycamp-slot-stove',
+        lamp: 'mycamp-slot-lamp'
+    };
+    var slotEl = document.getElementById(slotIdMap[type] || '') || document.getElementById('mycamp-items-container');
+    var targetWrap = document.getElementById('mycamp-items-container') || document.body;
+    if (!targetWrap) return;
+
+    var leftPx = 190;
+    var topPx = 220;
+    if (slotEl && slotEl.style) {
+        var sl = parseFloat(slotEl.style.left);
+        var st = parseFloat(slotEl.style.top);
+        var sw = parseFloat(slotEl.style.width) || 60;
+        if (!isNaN(sl)) leftPx = sl + sw * 0.5;
+        if (!isNaN(st)) topPx = Math.max(24, st - 8);
+    }
+
+    var fx = document.createElement('div');
+    fx.className = 'camp-minus-gold-float';
+    fx.style.left = leftPx + 'px';
+    fx.style.top = topPx + 'px';
+    fx.innerHTML = '<span class="camp-minus-amt">-' + price.toLocaleString('vi-VN') + '</span> <img src="assets/images_webp/ui/icon_glod.webp" alt="🪙">';
+    targetWrap.appendChild(fx);
+
+    setTimeout(function () {
+        if (fx && fx.parentNode) fx.parentNode.removeChild(fx);
+    }, 1350);
+
+    if (slotEl && typeof triggerParticleBurst === 'function') {
+        triggerParticleBurst(slotEl, ['#ffd54f', '#fff59d', '#4caf50', '#ffffff']);
+    }
+    if (typeof showToast === 'function' && itemName) {
+        showToast('Trang bị mới: ' + itemName + ' (-' + price.toLocaleString('vi-VN') + ' Vàng)');
+    }
+}
+
+function runMyCampAutoUpgradeSequence() {
+    clearCampAutoUpgradeTimers();
+    var upgrades = getAvailableCampAutoUpgrades();
+    if (!upgrades || upgrades.length === 0) return;
+
+    upgrades.forEach(function (u, idx) {
+        var delay = 380 + idx * 680;
+        var tid = setTimeout(function () {
+            var screen = document.getElementById('my-camp-screen');
+            if (!screen || screen.style.display === 'none') return;
+            var res = purchaseKhutraiItem(u.itemId);
+            if (!res || !res.ok) return;
+            if (typeof playSound === 'function') playSound('coin');
+            renderMyCampScene();
+            spawnCampMinusGoldEffect(u.type, res.price, u.name);
+            if (typeof updateUIStats === 'function') updateUIStats();
+        }, delay);
+        _campAutoUpgradeTimers.push(tid);
+    });
+}
 
 // ==========================================
 // ĐỊNH NGHĨA KINH TẾ QUẢNG CÁO & CỬA HÀNG
@@ -3901,12 +4035,14 @@ function openMyCamp() {
     }
 
     if (typeof playSound === 'function') playSound('click');
+    runMyCampAutoUpgradeSequence();
 }
 
 function closeMyCamp() {
     var screen = document.getElementById('my-camp-screen');
     if (!screen) return;
     screen.style.display = 'none';
+    clearCampAutoUpgradeTimers();
 
     stopCampAnimators();
     if (typeof window.updateMyCampNotifyBadge === 'function') {

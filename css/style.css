@@ -11367,72 +11367,80 @@ button.hint-pulse {
     .mycamp-pet .is-idle-breathing,
     #mycamp-anim-pet .is-idle-breathing { animation: none; }
 }
-/* ===== Cửa hàng Đồ Cắm Trại (items_khutrai) ===== */
-.camp-filter-tabs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    padding: 2px 2px 10px;
+/* ===== Cửa hàng Đồ Cắm Trại (đồng bộ tông kem-nâu ấm với kem-wood-modal) ===== */
+.camp-group-section {
+    margin-bottom: 10px;
+    background: #f9efdf;
+    border: 1.5px solid #dcc09b;
+    border-radius: 15px;
+    padding: 9px 10px 10px;
+    box-shadow: 0 2px 5px rgba(72, 42, 14, 0.06);
 }
-.camp-filter-tab {
-    flex: 1 0 auto;
-    min-height: 36px;
-    padding: 7px 13px;
-    border-radius: 10px;
-    border: 1.5px solid #c99d6e;
-    background: #f6e7cf;
-    color: #5b371b;
-    font: 800 13px/1.15 'Nunito', sans-serif;
-    cursor: pointer;
-    touch-action: manipulation;
-    transition: transform 0.1s ease;
-}
-.camp-filter-tab:active { transform: scale(0.96); }
-.camp-filter-tab.is-active {
-    background: linear-gradient(180deg, #8ccf34 0%, #7dc026 100%);
-    border-color: #4f8512;
-    color: #ffffff;
-}
-.camp-group-section { margin-bottom: 10px; }
 .camp-group-header {
-    font: 800 12px/1.2 'Nunito', sans-serif;
-    color: #5b371b;
-    margin: 2px 2px 6px;
-    padding-left: 4px;
-    border-left: 3px solid #cf8755;
+    font: 800 13px/1.25 'Nunito', sans-serif;
+    color: #4b2b14;
+    margin: 0 0 8px;
+    padding: 0 4px 5px;
+    text-align: left;
+    border-bottom: 1px solid #e5d1b6;
+}
+.camp-decor-modal .camp-item-slot {
+    border: 1.5px solid #d4b995;
+    border-radius: 12px;
+    background-color: #f3e4cd;
+    box-shadow: 0 2px 4px rgba(85, 51, 20, 0.08);
+}
+.camp-decor-modal .camp-item-slot.is-equipped {
+    border-color: #7dc026 !important;
+    box-shadow: 0 0 0 1.5px rgba(125, 192, 38, 0.35), 0 3px 8px rgba(82, 135, 16, 0.16);
 }
 .camp-item-slot.is-unowned img.camp-item-slot-img { opacity: 0.94; }
 .camp-slot-lv {
     position: absolute;
-    top: 2px;
+    top: 3px;
     left: 3px;
-    padding: 1px 4px;
-    border-radius: 5px;
-    background: rgba(61, 34, 27, 0.78);
-    color: #fff8e8;
+    padding: 1px 5px;
+    border-radius: 6px;
+    background: #ead9c3;
+    border: 1px solid #cfb38e;
+    color: #5d3a1a;
     font: 800 9px/1.1 'Nunito', sans-serif;
     z-index: 4;
     pointer-events: none;
 }
 .camp-slot-pair {
     position: absolute;
-    top: 2px;
+    top: 3px;
     right: 3px;
-    padding: 1px 4px;
-    border-radius: 5px;
-    background: #d97706;
-    color: #ffffff;
+    padding: 1px 5px;
+    border-radius: 6px;
+    background: #cf8755;
+    border: 1px solid #a86437;
+    color: #fffaf0;
     font: 900 9px/1.1 'Nunito', sans-serif;
     z-index: 4;
     pointer-events: none;
 }
+.camp-decor-modal .camp-slot-badge {
+    border-radius: 6px;
+    font-size: 9px;
+    padding: 2px 3px;
+    box-shadow: none;
+}
+.camp-decor-modal .camp-slot-badge:not(.is-owned):not(.is-price):not(.is-locked) {
+    background: linear-gradient(180deg, #8ccf34 0%, #7dc026 100%);
+    border: 1px solid #5a9414;
+    color: #ffffff;
+}
 .camp-slot-badge.is-owned {
-    background: linear-gradient(180deg, #d79a61 0%, #b7773e 100%);
+    background: #e9d2b5;
+    border: 1px solid #cca87f;
+    color: #5d3a1a;
 }
 .camp-slot-badge.is-price {
-    background: linear-gradient(180deg, #fff5dc 0%, #f3dfb2 100%);
+    background: #fff8ea;
     color: #5b371b;
-    border: 1px solid #cfa05e;
+    border: 1px solid #d8b88a;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -11443,18 +11451,120 @@ button.hint-pulse {
     height: 10px;
     object-fit: contain;
 }
-.camp-item-slot.is-quest-locked {
-    background-color: #d6c3a5;
-    border-color: #a99274;
+.camp-decor-modal .camp-item-slot.is-quest-locked {
+    background-image: none;
+    background-color: #ede0cb;
+    border-color: #d6c1a3;
 }
 .camp-slot-mystery-q {
-    font: 900 28px/1 'Baloo 2', 'Nunito', sans-serif;
-    color: #795548;
-    text-shadow: 0 2px 0 rgba(255, 255, 255, 0.65);
+    font: 900 26px/1 'Baloo 2', 'Nunito', sans-serif;
+    color: #a68b6b;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
     pointer-events: none;
     user-select: none;
 }
 .camp-slot-badge.is-locked {
-    background: rgba(93, 64, 55, 0.72);
-    color: #f5ebd6;
+    background: #e3d2ba;
+    border: 1px solid #cbb393;
+    color: #7c5f42;
+}
+/* ===== Hướng dẫn mua & bày bộ Lều, Bàn, Ghế ở Trại ===== */
+.camp-tut-hand {
+    position: fixed;
+    width: 44px;
+    height: 44px;
+    z-index: 260000;
+    pointer-events: none;
+    transform-origin: top left;
+    animation: campTutHandTap 0.9s ease-in-out infinite;
+    filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.45));
+}
+.camp-tut-hand img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+@keyframes campTutHandTap {
+    0%, 100% { transform: translate(-15%, -10%) scale(1); }
+    50% { transform: translate(-15%, -10%) scale(0.86) rotate(-8deg); }
+}
+.camp-tut-banner {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: min(90vw, 340px);
+    padding: 8px 14px;
+    border-radius: 12px;
+    background: rgba(61, 34, 27, 0.94);
+    border: 2px solid #ffd54f;
+    color: #fffaf0;
+    font: 800 12.5px/1.3 'Nunito', sans-serif;
+    text-align: center;
+    z-index: 259999;
+    pointer-events: none;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+}
+.camp-tut-pulse {
+    box-shadow: 0 0 0 3px #ffd54f, 0 0 14px 3px rgba(255, 213, 79, 0.85) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+    .camp-tut-hand { animation: none; }
+}
+/* ===== Hiệu ứng - tiền khi tự động mua & thay thế đồ mới trong Trại ===== */
+.camp-minus-gold-float {
+    position: absolute;
+    transform: translate(-50%, 0);
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: rgba(183, 28, 28, 0.92);
+    border: 1.5px solid #ffd54f;
+    color: #fff8e1;
+    font: 900 13px/1 'Baloo 2', 'Nunito', sans-serif;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
+    pointer-events: none;
+    z-index: 60;
+    animation: campMinusGoldRise 1.3s ease-out forwards;
+}
+.camp-minus-gold-float img {
+    width: 14px;
+    height: 14px;
+    object-fit: contain;
+}
+@keyframes campMinusGoldRise {
+    0% { opacity: 0; transform: translate(-50%, 8px) scale(0.8); }
+    18% { opacity: 1; transform: translate(-50%, -6px) scale(1.1); }
+    75% { opacity: 1; transform: translate(-50%, -28px) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -44px) scale(0.95); }
+}
+/* ===== Dấu tick Tự động nâng cấp trên nút Đóng trong popup Đồ Cắm Trại ===== */
+.camp-auto-upgrade-row {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 4px 8px 2px;
+}
+.camp-auto-upgrade-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 14px;
+    border-radius: 12px;
+    background: #f9efdf;
+    border: 1.5px solid #dcc09b;
+    color: #5b371b;
+    font: 800 13px/1.2 'Nunito', sans-serif;
+    cursor: pointer;
+    user-select: none;
+    touch-action: manipulation;
+    box-shadow: 0 1px 3px rgba(72, 42, 14, 0.06);
+}
+.camp-auto-upgrade-chk {
+    width: 18px;
+    height: 18px;
+    accent-color: #cf8755;
+    cursor: pointer;
+    margin: 0;
 }

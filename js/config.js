@@ -434,7 +434,7 @@ var GAME_CONFIG = {
     // 3. TÀI NGUYÊN TÀI KHOẢN MỚI BAN ĐẦU (INITIAL PLAYER PROFILE)
     // -------------------------------------------------------------------------
     initialProfile: {
-        coins: 500,     // Vàng khởi đầu cân bằng vừa phải
+        coins: 0,       // Vàng khởi đầu = 0 (kiếm từ đơn hàng để mua đồ dựng Trại)
         gems: 25,       // Kim Cương khởi đầu
         energy: 110     // Năng lượng khởi đầu đủ chơi mượt Lv.1 -> Lv.4-5
     },
@@ -450,24 +450,24 @@ var GAME_CONFIG = {
         regenIntervalSec: 60,       // Thời gian hồi phục 1 điểm Năng lượng: 60 giây (100 phút đầy bình 100⚡)
         overflowCap: 999,           // Trần năng lượng tràn khi nhận thưởng (Ads/Rương/Lên cấp) vượt bình
         levelUpEnergy: 30,          // Thưởng năng lượng mỗi lần lên cấp (cộng thẳng, có thể tràn bình)
-        levelUpCoinsBase: 200,      // Vàng lên cấp = base + perLevel * cấp mới
-        levelUpCoinsPerLevel: 50,
+        levelUpCoinsBase: 20,       // Vàng lên cấp = base + perLevel * cấp mới
+        levelUpCoinsPerLevel: 5,
         levelUpGems: 2,             // Kim cương mỗi cấp
         levelUpGemsMilestone: 5     // Kim cương ở mốc chia hết cho 5 (Lv.5, 10, 15...)
     },
 
     // -------------------------------------------------------------------------
     // 5. TRẠM TIẾP NĂNG LƯỢNG (ENERGY SHOP)
-    // Cân bằng chuẩn Ad-Supported: 1⚡ ≈ 40 Vàng (để Vàng không làm mất giá trị xem Ads +40⚡)
+    // Cân bằng chuẩn Ad-Supported: 1⚡ ≈ 4 Vàng (để Vàng không làm mất giá trị xem Ads +40⚡)
     // -------------------------------------------------------------------------
     energyShop: {
         coinPacks: [
-            { energy: 30, coinCost: 1200, desc: 'Dùng Vàng mua 30 Năng Lượng' },
-            { energy: 60, coinCost: 2200, desc: 'Dùng Vàng mua 60 Năng Lượng (Tiết kiệm ~8%)' }
+            { energy: 30, coinCost: 120, desc: 'Dùng Vàng mua 30 Năng Lượng' },
+            { energy: 60, coinCost: 220, desc: 'Dùng Vàng mua 60 Năng Lượng (Tiết kiệm ~8%)' }
         ],
         coinPack: {
             energy: 30,
-            coinCost: 1200
+            coinCost: 120
         },
         gemPack: {
             energy: 50,
@@ -518,20 +518,20 @@ var GAME_CONFIG = {
         showNpcSpeechBubble: false,
         showBoardHints: false,
 
-        // Hệ số thưởng Vàng khi nộp đơn hàng & bán đồ (đọc theo bảng cân bằng theo EV máy phát, chống lạm phát & chống farm vô hạn)
-        orderRewardMultiplier: 12,
+        // Hệ số thưởng Vàng khi nộp đơn hàng & bán đồ:
+        // Lv.1 = 0, Lv.2 = 1, Lv.3 = 2... (+1 Gold cho chuỗi bàn/ghế/lều); bán = floor(thưởng/3) (từ 3 Gold mới bán được)
+        orderRewardMultiplier: 1,
         itemGoldByLevel: {
-            1: 10, 2: 22, 3: 46, 4: 90, 5: 165, 6: 280,
-            7: 440, 8: 680, 9: 1020, 10: 1500, 11: 2150, 12: 3000
+            1: 0, 2: 1, 3: 2, 4: 3, 5: 4, 6: 5,
+            7: 6, 8: 7, 9: 8, 10: 9, 11: 10, 12: 11
         },
 
-        // Hệ số tính giá bán vật phẩm trên bàn cờ (~15% giá trị đơn hàng, luôn thấp hơn giá mua 40🪙/⚡)
-        sellMultiplier: 5,
+        sellMultiplier: 1,
         sellMinLevel: 1,
-        sellDivisor: 1,
+        sellDivisor: 3,
         itemSellByLevel: {
-            1: 2, 2: 4, 3: 8, 4: 15, 5: 28, 6: 50,
-            7: 85, 8: 140, 9: 225, 10: 360, 11: 550, 12: 800
+            1: 0, 2: 0, 3: 0, 4: 1, 5: 1, 6: 1,
+            7: 2, 8: 2, 9: 2, 10: 3, 11: 3, 12: 3
         },
 
         // Thưởng Vàng và Kim Cương trực tiếp khi tạo ra vật phẩm cấp rất cao (Lv.8+)
@@ -543,9 +543,9 @@ var GAME_CONFIG = {
             5: { coins: 0, gems: 0 },
             6: { coins: 0, gems: 0 },
             7: { coins: 0, gems: 0 },
-            8: { coins: 5, gems: 0 },
-            9: { coins: 10, gems: 0 },
-            10: { coins: 20, gems: 1 }
+            8: { coins: 1, gems: 0 },
+            9: { coins: 1, gems: 0 },
+            10: { coins: 2, gems: 1 }
         },
 
         // Chuỗi Combo ghép đồ liên tiếp:
@@ -691,11 +691,11 @@ var GAME_CONFIG = {
             },
             // Cấu hình Đơn Hàng Tự Động (Auto-Orders: tự bật khay thu mua giá cao ngay khi bàn chơi có món Max-Level)
             autoOrders: {
-                hoa_lv8:   { coins: 480, energy: 16, tickets: 1, title: 'Đơn Tự Động · Hoa Thảo Nguyên' },
-                qua_lv9:   { coins: 540, energy: 18, tickets: 1, title: 'Đơn Tự Động · Giỏ Trái Cây Quý' },
-                tham_lv9:  { coins: 560, energy: 18, tickets: 1, title: 'Đơn Tự Động · Giường Chăn Bông' },
-                cauca_lv8: { coins: 520, energy: 18, tickets: 1, title: 'Đơn Tự Động · Kayak Thám Hiểm' },
-                bep_lv12:  { coins: 950, energy: 30, tickets: 1, title: 'Đơn Tự Động · Đại Bếp BBQ Inox' }
+                hoa_lv8:   { coins: 48, energy: 16, tickets: 1, title: 'Đơn Tự Động · Hoa Thảo Nguyên' },
+                qua_lv9:   { coins: 54, energy: 18, tickets: 1, title: 'Đơn Tự Động · Giỏ Trái Cây Quý' },
+                tham_lv9:  { coins: 56, energy: 18, tickets: 1, title: 'Đơn Tự Động · Giường Chăn Bông' },
+                cauca_lv8: { coins: 52, energy: 18, tickets: 1, title: 'Đơn Tự Động · Kayak Thám Hiểm' },
+                bep_lv12:  { coins: 95, energy: 30, tickets: 1, title: 'Đơn Tự Động · Đại Bếp BBQ Inox' }
             },
             branchWeights: {
                 generator_cooler:   { ban: 1, ghe: 1, trai: 1 },           // Xe Kéo: Bàn, Ghế, Lều
@@ -750,9 +750,9 @@ var GAME_CONFIG = {
 
         // Thưởng qua màn chơi
         levelClear: {
-            baseCoins: 60,
-            perLevelCoins: 15,
-            perStarCoins: 25,
+            baseCoins: 6,
+            perLevelCoins: 2,
+            perStarCoins: 3,
             gems3Stars: 2,
             gems1Or2Stars: 1,
             energyPerStar: { 1: 3, 2: 5, 3: 7 },
@@ -801,7 +801,7 @@ var GAME_CONFIG = {
     // 9. THƯỞNG SỔ TAY CẨM NANG KHÁM PHÁ (DISCOVERY BOOK - 1.1)
     // -------------------------------------------------------------------------
     discoveryBook: {
-        coinsMultiplier: 25,
+        coinsMultiplier: 3,
         gemUnlockMinLevel: 5,
         gemsReward: 1,
         gemsHighMinLevel: 8,
@@ -811,7 +811,7 @@ var GAME_CONFIG = {
         chainCompletionReward: {
             energy: 30,
             gems: 5,
-            coins: 300
+            coins: 30
         }
     },
 
@@ -823,22 +823,22 @@ var GAME_CONFIG = {
     dailyPass: {
         cycleDurationDays: 7,
         sevenDayRewards: [
-            { day: 1, title: 'Ngày 1', energy: 0,   coins: 300,  gems: 0 },
-            { day: 2, title: 'Ngày 2', energy: 40,  coins: 0,    gems: 0 },
-            { day: 3, title: 'Ngày 3', energy: 0,   coins: 0,    gems: 8 },
-            { day: 4, title: 'Ngày 4', energy: 0,   coins: 600,  gems: 0 },
-            { day: 5, title: 'Ngày 5', energy: 60,  coins: 0,    gems: 0 },
-            { day: 6, title: 'Ngày 6', energy: 0,   coins: 0,    gems: 15 },
-            { day: 7, title: 'Ngày 7', energy: 100, coins: 1500, gems: 25, isGrand: true }
+            { day: 1, title: 'Ngày 1', energy: 0,   coins: 30,  gems: 0 },
+            { day: 2, title: 'Ngày 2', energy: 40,  coins: 0,   gems: 0 },
+            { day: 3, title: 'Ngày 3', energy: 0,   coins: 0,   gems: 8 },
+            { day: 4, title: 'Ngày 4', energy: 0,   coins: 60,  gems: 0 },
+            { day: 5, title: 'Ngày 5', energy: 60,  coins: 0,   gems: 0 },
+            { day: 6, title: 'Ngày 6', energy: 0,   coins: 0,   gems: 15 },
+            { day: 7, title: 'Ngày 7', energy: 100, coins: 150, gems: 25, isGrand: true }
         ],
         dailyTasks: [
-            { id: 'merge_25', type: 'merge', target: 25, title: 'Ghép vật phẩm 25 lần', energy: 20, coins: 250, gems: 0 },
-            { id: 'order_3',  type: 'order', target: 3,  title: 'Hoàn thành 3 đơn hàng NPC', energy: 15, coins: 400, gems: 2 },
-            { id: 'camp_1',   type: 'camp',  target: 1,  title: 'Ghé thăm hoặc vuốt ve thú ở Trại', energy: 20, coins: 200, gems: 2 }
+            { id: 'merge_25', type: 'merge', target: 25, title: 'Ghép vật phẩm 25 lần', energy: 20, coins: 25, gems: 0 },
+            { id: 'order_3',  type: 'order', target: 3,  title: 'Hoàn thành 3 đơn hàng NPC', energy: 15, coins: 40, gems: 2 },
+            { id: 'camp_1',   type: 'camp',  target: 1,  title: 'Ghé thăm hoặc vuốt ve thú ở Trại', energy: 20, coins: 20, gems: 2 }
         ],
         dailyAllClearChest: {
             energy: 40,
-            coins: 600,
+            coins: 60,
             gems: 5
         }
     },
@@ -849,11 +849,11 @@ var GAME_CONFIG = {
     adRewards: {
         energy: { amount: 40, dailyLimit: 6 },   // 1 Ad = 40⚡ (nguồn năng lượng mạnh nhất qua Ads)
         gem: { amount: 3, dailyLimit: 5 },       // 1 Ad = 3💎 (≈30⚡ quy đổi) để Ad Năng lượng luôn đáng xem hơn
-        coin: { amount: 2500, dailyLimit: 5 },
+        coin: { amount: 250, dailyLimit: 5 },
         bubble: { dailyLimit: 5 },               // Tối đa 5 lần xem Ad mở bong bóng/ngày
         dailyGift: { amount: 5, doubleAmount: 10 },
         mysteryChest: { minGems: 12, maxGems: 25, dailyLimit: 3 },
-        luckyDrop: { energy: 40, coin: 2500, gem: 4, dailyLimit: 3 }
+        luckyDrop: { energy: 40, coin: 250, gem: 4, dailyLimit: 3 }
     },
 
     // -------------------------------------------------------------------------
@@ -865,8 +865,8 @@ var GAME_CONFIG = {
         maxCap: 12,
         allowStashSecondaryGenerators: true,
         slotUnlocks: {
-            5:  { type: 'coin', cost: 3000 },
-            6:  { type: 'coin', cost: 6000 },
+            5:  { type: 'coin', cost: 300 },
+            6:  { type: 'coin', cost: 600 },
             7:  { type: 'ad',   adsRequired: 2 },
             8:  { type: 'ad',   adsRequired: 3 },
             9:  { type: 'gem',  cost: 15 },

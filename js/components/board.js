@@ -2431,6 +2431,9 @@ function scheduleHint() {
     if (hintTimer) clearTimeout(hintTimer);
     if (!isBoardHintsEnabled()) {
         hideNpcBubble();
+        if (typeof CampBuildTutorial !== 'undefined' && CampBuildTutorial.checkBoardTrigger) {
+            CampBuildTutorial.checkBoardTrigger();
+        }
         return;
     }
     if (levelWon || document.getElementById('modal-overlay')) {
@@ -2911,6 +2914,11 @@ function updateMyCampNotifyBadge() {
         var cdMin = (cfg && cfg.petReward && cfg.petReward.cooldownMinutes) ? cfg.petReward.cooldownMinutes : 10;
         var elapsed = Date.now() - (SAVE.lastPetRewardTime || 0);
         if (elapsed >= cdMin * 60 * 1000) total += 1;
+    }
+
+    // 4. Có đồ dựng Trại mới đủ điều kiện tự động mua & nâng cấp
+    if (typeof getAvailableCampAutoUpgrades === 'function') {
+        total += getAvailableCampAutoUpgrades().length;
     }
 
     if (total > 0) {
@@ -5836,16 +5844,23 @@ function updateSellButton(itemId) {
         btnSell.style.display = 'inline-flex';
         if (rightCol) rightCol.style.display = 'flex';
     } else {
-        var p = (typeof sellPrice === 'function') ? sellPrice(itemId) : 10;
-        if (p <= 0) p = 10;
-        if (sellPriceUI) sellPriceUI.innerText = p;
-        if (sellBtnTextUI) sellBtnTextUI.innerText = sellWord;
-        if (plusSign) plusSign.textContent = '+';
-        if (curIcon) curIcon.src = 'assets/images_webp/ui/icon_glod.webp';
-        btnSell.title = 'Bán nhận +' + p + ' Vàng';
-        btnSell.classList.remove('disabled');
-        btnSell.style.display = 'inline-flex';
-        if (rightCol) rightCol.style.display = 'flex';
+        var p = (typeof sellPrice === 'function') ? sellPrice(itemId) : 0;
+        if (p <= 0) {
+            btnSell.classList.add('disabled');
+            btnSell.style.display = 'none';
+            if (rightCol) rightCol.style.display = 'none';
+            if (sellPriceUI) sellPriceUI.innerText = '0';
+            if (sellBtnTextUI) sellBtnTextUI.innerText = sellWord;
+        } else {
+            if (sellPriceUI) sellPriceUI.innerText = p;
+            if (sellBtnTextUI) sellBtnTextUI.innerText = sellWord;
+            if (plusSign) plusSign.textContent = '+';
+            if (curIcon) curIcon.src = 'assets/images_webp/ui/icon_glod.webp';
+            btnSell.title = 'Bán nhận +' + p + ' Vàng';
+            btnSell.classList.remove('disabled');
+            btnSell.style.display = 'inline-flex';
+            if (rightCol) rightCol.style.display = 'flex';
+        }
     }
 }
 
@@ -5910,10 +5925,11 @@ function updateBoardSelectionInfoBar(idx) {
         var cInfo = getBoardCurrencyInfo(id);
         var cName = (cInfo && cInfo.type === 'energy') ? 'Năng lượng' : 'Xu vàng';
         var cLv = cInfo ? cInfo.level : 1;
+        var maxCurrencyGain = (cInfo && cInfo.type === 'energy') ? 100 : 10;
         titleEl.textContent = cName + ' level ' + cLv;
         descEl.textContent = (cLv < 5)
-            ? 'Gộp lên Lv.5 nhận tới +100! (Hiện tại +' + (cInfo ? cInfo.value : 2) + ')'
-            : 'Đã đạt cấp tối đa (+100) — Bấm Thu ngay!';
+            ? 'Gộp lên Lv.5 nhận tới +' + maxCurrencyGain + '! (Hiện tại +' + (cInfo ? cInfo.value : 1) + ')'
+            : 'Đã đạt cấp tối đa (+' + maxCurrencyGain + ') — Bấm Thu ngay!';
         if (infoBtn) {
             infoBtn.style.display = 'none';
             infoBtn.dataset.itemId = '';
@@ -6146,8 +6162,13 @@ function sellItemAtIndex(idx) {
 
     var soldCell = boardElement.children[idx];
     var soldId = item.id;
-    var price = (typeof sellPrice === 'function') ? sellPrice(soldId) : 10;
-    if (price <= 0) price = 10;
+    var price = (typeof sellPrice === 'function') ? sellPrice(soldId) : 0;
+    if (price <= 0) {
+        if (typeof showToast === 'function') {
+            showToast('Món có thưởng nhiệm vụ từ 3 Vàng trở lên mới bán được!');
+        }
+        return;
+    }
 
     playerCoins += price;
     SAVE.coins = playerCoins;
@@ -6242,7 +6263,7 @@ function triggerLevelUp(newLevel) {
     SAVE.energy = playerEnergy;
 
     // 2. Thưởng Vàng (base + perLevel * cấp mới)
-    var coinBonus = (eCfg.levelUpCoinsBase || 200) + (newLevel * (eCfg.levelUpCoinsPerLevel || 50));
+    var coinBonus = (eCfg.levelUpCoinsBase || 20) + (newLevel * (eCfg.levelUpCoinsPerLevel || 5));
     playerCoins += coinBonus;
     SAVE.coins = playerCoins;
 
@@ -6376,8 +6397,8 @@ function openCampJourneyModal(playerLevel, playerExp) {
 
     var eCfg = (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.energy) ? GAME_CONFIG.energy : {};
     var lvUpEnergy = (typeof eCfg.levelUpEnergy === 'number') ? eCfg.levelUpEnergy : 30;
-    var lvCoinsBase = eCfg.levelUpCoinsBase || 200;
-    var lvCoinsStep = eCfg.levelUpCoinsPerLevel || 50;
+    var lvCoinsBase = eCfg.levelUpCoinsBase || 20;
+    var lvCoinsStep = eCfg.levelUpCoinsPerLevel || 5;
     var lvGemsNormal = eCfg.levelUpGems || 2;
     var lvGemsMilestone = eCfg.levelUpGemsMilestone || 5;
 
@@ -7487,8 +7508,8 @@ function getStorageSlotUnlockSpec(slotNum) {
         : null;
     if (cfg && cfg[slotNum]) return cfg[slotNum];
     var fallback = {
-        5:  { type: 'coin', cost: 3000 },
-        6:  { type: 'coin', cost: 6000 },
+        5:  { type: 'coin', cost: 300 },
+        6:  { type: 'coin', cost: 600 },
         7:  { type: 'ad',   adsRequired: 2 },
         8:  { type: 'ad',   adsRequired: 3 },
         9:  { type: 'gem',  cost: 15 },
