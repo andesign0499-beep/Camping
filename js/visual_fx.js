@@ -1330,13 +1330,7 @@
     function bootVisualFx() {
         injectVisualFxStyles();
         syncBoardItemGlows();
-        if (typeof window !== 'undefined' && window.requestIdleCallback) {
-            window.requestIdleCallback(function () {
-                initBoardPixiOverlay();
-            }, { timeout: 1500 });
-        } else {
-            setTimeout(initBoardPixiOverlay, 800);
-        }
+        // Khởi tạo WebGL PixiJS theo kiểu lười (lazy-init) khi phát sinh hiệu ứng ghép/mở ô đầu tiên để tránh giật lúc mới vào game
     }
 
     if (typeof document !== 'undefined') {

@@ -9,14 +9,14 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=12.13">
+    <link rel="stylesheet" href="css/style.css?v=12.20">
 </head>
 <body>
     <div id="game-app">
         <!-- MÀN HÌNH SPLASH VIDEO KHI TẢI GAME -->
         <div id="splash-screen" class="splash-screen" role="status" aria-live="polite" style="position:absolute;inset:0;z-index:99999;background:#2b3d27;">
             <img class="splash-bg-img" src="assets/images_webp/ui/splash.jpg" alt="My Camp Trip" fetchpriority="high" decoding="sync">
-            <video id="splash-video" class="splash-bg-video" autoplay muted playsinline preload="auto" poster="assets/images_webp/ui/splash.jpg" aria-hidden="true">
+            <video id="splash-video" class="splash-bg-video" autoplay muted playsinline preload="metadata" poster="assets/images_webp/ui/splash.jpg" aria-hidden="true">
                 <source src="assets/images_webp/ui/splash.mp4" type="video/mp4">
             </video>
             <div class="splash-bottom-shade" aria-hidden="true"></div>
@@ -36,10 +36,10 @@
                 if (!splash || !fill || !label) return;
 
                 var startTime = Date.now();
-                var FALLBACK_SHOW_MS = 2500;
-                var HOLD_LAST_FRAME_MS = 1000;
-                var SKIP_AFTER_MS = 1200;
-                var MAX_WAIT_MS = 12000;
+                var FALLBACK_SHOW_MS = 1400;
+                var HOLD_LAST_FRAME_MS = 350;
+                var SKIP_AFTER_MS = 800;
+                var MAX_WAIT_MS = 5000;
                 var progress = 8;
                 var target = 20;
                 var pageLoaded = false;
@@ -379,30 +379,30 @@
         </div>
     </div>
 
-    <!-- Google Firebase SDK (Compat Version cho Web tĩnh) -->
-    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+    <!-- Google Firebase SDK (Compat Version cho Web tĩnh — tải song song bằng defer) -->
+    <script defer src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+    <script defer src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+    <script defer src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
 
     <!-- Bộ thư viện mã nguồn mở: Đồ họa WebGL (PixiJS + Filters + Particles) & Hoạt ảnh Juiciness (GSAP) -->
-    <script src="js/libs/pixi.min.js"></script>
-    <script src="js/libs/pixi-filters.js"></script>
-    <script src="js/libs/particle-emitter.min.js"></script>
-    <script src="js/libs/gsap.min.js"></script>
-    <script src="js/libs/MotionPathPlugin.min.js"></script>
+    <script defer src="js/libs/pixi.min.js"></script>
+    <script defer src="js/libs/pixi-filters.js"></script>
+    <script defer src="js/libs/particle-emitter.min.js"></script>
+    <script defer src="js/libs/gsap.min.js"></script>
+    <script defer src="js/libs/MotionPathPlugin.min.js"></script>
 
-    <script src="js/i18n.js?v=11.76"></script>
-    <script src="js/config.js?v=11.95"></script>
-    <script src="js/data.js?v=11.86"></script>
-    <script src="js/engine.js?v=11.95"></script>
-    <script src="js/progress.js?v=11.95"></script>
-    <script src="js/firebase-sync.js?v=11.51"></script>
-    <script src="js/mycamp_config.js?v=11.95"></script>
-    <script src="js/visual_fx.js?v=11.51"></script>
-    <script src="js/camp.js?v=12.09"></script>
-    <script src="js/minigame_honey.js?v=12.02"></script>
-    <script src="js/components/board.js?v=12.10"></script>
-    <script src="js/test_tool.js?v=11.51"></script>
+    <script defer src="js/i18n.js?v=11.76"></script>
+    <script defer src="js/config.js?v=11.95"></script>
+    <script defer src="js/data.js?v=11.86"></script>
+    <script defer src="js/engine.js?v=11.95"></script>
+    <script defer src="js/progress.js?v=11.95"></script>
+    <script defer src="js/firebase-sync.js?v=11.51"></script>
+    <script defer src="js/mycamp_config.js?v=11.95"></script>
+    <script defer src="js/visual_fx.js?v=12.18"></script>
+    <script defer src="js/camp.js?v=12.18"></script>
+    <script defer src="js/minigame_honey.js?v=12.16"></script>
+    <script defer src="js/components/board.js?v=12.21"></script>
+    <script defer src="js/test_tool.js?v=11.51"></script>
     <script>
         // Tải 4 đám mây nền sau cùng (sau khi toàn bộ ảnh nền, giao diện & script đã tải xong)
         window.addEventListener('load', function () {

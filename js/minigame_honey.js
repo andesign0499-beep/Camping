@@ -271,22 +271,22 @@
         { id: 7, x: 368, y: 586, patrolDx: 68, patrolDy: 16, baseLook: 1.82, sweepAmp: 0.50 }
     ];
 
-    // Tốc độ tối đa của muỗng mật & trần tốc độ tối đa của đàn ong (= 1.3x tốc độ muỗng)
+    // Tốc độ tối đa của muỗng mật & trần tốc độ tối đa của đàn ong (= 1.0x tốc độ muỗng)
     var SPOON_MAX_SPEED = 450;
-    var BEE_MAX_SPEED = Math.round(SPOON_MAX_SPEED * 1.3); // 585 px/s
+    var BEE_MAX_SPEED = SPOON_MAX_SPEED; // 450 px/s
 
     function createStageBees(stageNum) {
-        var speedMul = 1 + Math.min(0.22, (stageNum - 1) * 0.04);
+        var speedMul = 1 + Math.min(0.15, (stageNum - 1) * 0.03);
         var half45 = Math.PI / 8; // Góc xòe tổng 45 độ (mỗi bên 22.5 độ)
         var specs = [
-            { slotIdx: 0, type: 'ong1', mode: 'patrol',  speed: 78, chaseSpeed: 365, maxChase: 540, senseRadius: 96,  coneLen: 108, phase: 0.2 },
-            { slotIdx: 1, type: 'ong3', mode: 'sweeper', speed: 74, chaseSpeed: 410, maxChase: 585, senseRadius: 110, coneLen: 116, phase: 1.0 },
-            { slotIdx: 2, type: 'ong1', mode: 'patrol',  speed: 78, chaseSpeed: 365, maxChase: 540, senseRadius: 96,  coneLen: 108, phase: 2.0 },
-            { slotIdx: 3, type: 'ong1', mode: 'patrol',  speed: 82, chaseSpeed: 375, maxChase: 550, senseRadius: 98,  coneLen: 110, phase: 3.1 },
-            { slotIdx: 4, type: 'ong2', mode: 'sleeper', speed: 60, chaseSpeed: 330, maxChase: 495, senseRadius: 84,  coneLen: 104, phase: 4.1 },
-            { slotIdx: 5, type: 'ong3', mode: 'sweeper', speed: 72, chaseSpeed: 405, maxChase: 585, senseRadius: 108, coneLen: 116, phase: 4.9 },
-            { slotIdx: 6, type: 'ong1', mode: 'patrol',  speed: 84, chaseSpeed: 375, maxChase: 555, senseRadius: 98,  coneLen: 108, phase: 5.5 },
-            { slotIdx: 7, type: 'ong3', mode: 'sweeper', speed: 76, chaseSpeed: 415, maxChase: 585, senseRadius: 110, coneLen: 116, phase: 0.8 }
+            { slotIdx: 0, type: 'ong1', mode: 'patrol',  speed: 70, chaseSpeed: 295, maxChase: 425, senseRadius: 96,  coneLen: 108, phase: 0.2 },
+            { slotIdx: 1, type: 'ong3', mode: 'sweeper', speed: 66, chaseSpeed: 330, maxChase: 450, senseRadius: 110, coneLen: 116, phase: 1.0 },
+            { slotIdx: 2, type: 'ong1', mode: 'patrol',  speed: 70, chaseSpeed: 295, maxChase: 425, senseRadius: 96,  coneLen: 108, phase: 2.0 },
+            { slotIdx: 3, type: 'ong1', mode: 'patrol',  speed: 74, chaseSpeed: 305, maxChase: 432, senseRadius: 98,  coneLen: 110, phase: 3.1 },
+            { slotIdx: 4, type: 'ong2', mode: 'sleeper', speed: 54, chaseSpeed: 270, maxChase: 405, senseRadius: 84,  coneLen: 104, phase: 4.1 },
+            { slotIdx: 5, type: 'ong3', mode: 'sweeper', speed: 64, chaseSpeed: 325, maxChase: 450, senseRadius: 108, coneLen: 116, phase: 4.9 },
+            { slotIdx: 6, type: 'ong1', mode: 'patrol',  speed: 76, chaseSpeed: 305, maxChase: 436, senseRadius: 98,  coneLen: 108, phase: 5.5 },
+            { slotIdx: 7, type: 'ong3', mode: 'sweeper', speed: 68, chaseSpeed: 335, maxChase: 450, senseRadius: 110, coneLen: 116, phase: 0.8 }
         ];
         return specs.map(function (sp, idx) {
             var sl = FORMATION_SLOTS[sp.slotIdx];
@@ -823,17 +823,22 @@
                 state.spoon.targetY = clamp(state.spoon.targetY, 135, H - 48);
             }
 
-            // Di chuyển muỗng mật mượt mà với tốc độ tối đa 450 px/s
+            // Tạm tắt độ trễ di chuyển muỗng khi đang chơi (bám tay 1:1 tức thì); chỉ giữ hút mượt khi win_anim
             var prevX = state.spoon.x;
             var prevY = state.spoon.y;
-            var toTx = state.spoon.targetX - state.spoon.x;
-            var toTy = state.spoon.targetY - state.spoon.y;
-            var toDist = Math.hypot(toTx, toTy);
-            if (toDist > 0.2) {
-                var maxSpoonStep = (state.status === 'playing' ? SPOON_MAX_SPEED : 560) * dt;
-                var desiredStep = Math.min(toDist, toDist * Math.min(1, dt * 18), maxSpoonStep);
-                state.spoon.x += (toTx / toDist) * desiredStep;
-                state.spoon.y += (toTy / toDist) * desiredStep;
+            if (state.status === 'playing') {
+                state.spoon.x = state.spoon.targetX;
+                state.spoon.y = state.spoon.targetY;
+            } else {
+                var toTx = state.spoon.targetX - state.spoon.x;
+                var toTy = state.spoon.targetY - state.spoon.y;
+                var toDist = Math.hypot(toTx, toTy);
+                if (toDist > 0.2) {
+                    var maxSpoonStep = 560 * dt;
+                    var desiredStep = Math.min(toDist, toDist * Math.min(1, dt * 18), maxSpoonStep);
+                    state.spoon.x += (toTx / toDist) * desiredStep;
+                    state.spoon.y += (toTy / toDist) * desiredStep;
+                }
             }
             var vxSpoon = (state.spoon.x - prevX) / Math.max(0.001, dt);
             var vySpoon = (state.spoon.y - prevY) / Math.max(0.001, dt);

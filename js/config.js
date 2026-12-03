@@ -569,7 +569,7 @@ var GAME_CONFIG = {
             presetName: 'bright_kalimba',
             masterVolume: 1.15,
             bgmVolume: 0.14,
-            preferredBgmIndex: 0,        // Mặc định chọn bài đang có trong assets/music/ (Ukulele_Suoi_Nang.wav) lặp liền mạch
+            preferredBgmIndex: 0,        // Mặc định chọn bài đang có trong assets/music/ (Ukulele_Suoi_Nang.mp3) lặp liền mạch
             pitchSemitoneOffset: 0,      // Cho phép nâng/hạ cao độ toàn bộ game (-12 đến +24 bán cung)
             brightnessHighShelfDb: 5.5,  // Độ sáng Treble vừa vặn giúp tiếng Kalimba trong trẻo mà không bị chói gắt
             sparkleBellMix: 0.30,        // Độ ngân phím đàn Kalimba mộc sáng

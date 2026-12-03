@@ -82,18 +82,36 @@ window.enhance3sButton = enhance3sButton;
 window.enhanceAll3sButtons = enhanceAll3sButtons;
 window.setBtnText = setBtnText;
 
-// MutationObserver tự động phát hiện và áp dụng 3-mảnh cho bất kỳ nút mới nào thêm vào DOM
+// MutationObserver tối ưu hiệu năng: chỉ áp dụng 3-mảnh cho nút/modal thực sự, bỏ qua toàn bộ bàn cờ & hạt hiệu ứng
 if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined') {
     var btnObserver = new MutationObserver(function (mutations) {
-        mutations.forEach(function (m) {
-            if (m.type === 'childList') {
-                m.addedNodes.forEach(function (node) {
-                    if (node && node.nodeType === 1) {
-                        enhanceAll3sButtons(node);
-                    }
-                });
+        for (var mi = 0; mi < mutations.length; mi++) {
+            var m = mutations[mi];
+            if (m.type !== 'childList' || !m.addedNodes || !m.addedNodes.length) continue;
+            var tgt = m.target;
+            if (tgt && tgt.id && (tgt.id === 'grid-board' || tgt.id === 'mycamp-stage' || tgt.id === 'fx-layer')) continue;
+            if (tgt && tgt.classList && (tgt.classList.contains('cell') || tgt.classList.contains('board-cell'))) continue;
+            for (var ni = 0; ni < m.addedNodes.length; ni++) {
+                var node = m.addedNodes[ni];
+                if (!node || node.nodeType !== 1) continue;
+                var tag = node.tagName;
+                if (tag === 'IMG' || tag === 'SPAN' || tag === 'CANVAS' || tag === 'SVG' || tag === 'STYLE') continue;
+                if (tag === 'BUTTON') {
+                    enhance3sButton(node);
+                } else if (
+                    node.id === 'modal-overlay' ||
+                    (node.classList && (
+                        node.classList.contains('modal-overlay') ||
+                        node.classList.contains('modal-box') ||
+                        node.classList.contains('modal-buttons') ||
+                        node.classList.contains('pet-order-group') ||
+                        node.classList.contains('kw-modal-shell')
+                    ))
+                ) {
+                    enhanceAll3sButtons(node);
+                }
             }
-        });
+        }
     });
     if (document.body) {
         btnObserver.observe(document.body, { childList: true, subtree: true });
