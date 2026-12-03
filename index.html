@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=11.93">
+    <link rel="stylesheet" href="css/style.css?v=12.13">
 </head>
 <body>
     <div id="game-app">
@@ -181,8 +181,8 @@
 
         <!-- HEADER DÙNG CHUNG CHO CẢ BÀN CHƠI & TRẠI CỦA TÔI -->
         <header id="game-header">
-            <button id="btn-world-map" class="hud-icon-btn map-hud-btn" title="Mở Bản Đồ Hành Trình">
-                <img src="assets/images_webp/ui/icon_map.webp" alt="Bản đồ">
+            <button id="btn-world-map" class="hud-icon-btn map-hud-btn profile-hud-btn" title="Hồ Sơ Trại Viên (Profile)" aria-label="Hồ Sơ Trại Viên">
+                <img id="hud-player-avatar-img" class="hud-player-avatar-img" src="assets/images/avata/a01.jpg" alt="Ảnh đại diện">
                 <span id="current-lv-badge" class="lv-map-badge"><span class="lv-map-num">1</span></span>
             </button>
 
@@ -339,15 +339,6 @@
                 <img data-src="assets/images_webp/ui/bg_all_may4.webp" class="backdrop-cloud cloud-4" alt="">
             </div>
 
-            <!-- RƯƠNG SAO ĐẶT DƯỚI NÚT SETTING TRONG TRẠI CỦA BẠN -->
-            <div class="scene-right-tools mycamp-right-tools" id="scene-right-tools">
-                <button id="btn-star-chest" class="round-ui-btn mycamp-star-chest-btn" type="button" title="Tích Sao từ đơn hàng để mở Rương Sao">
-                    <span class="round-ui-bg" aria-hidden="true"></span>
-                    <img id="star-chest-icon" src="assets/images_webp/ui/icon_ruongdong.webp" class="round-ui-icon star-chest-icon-img" alt="Rương Sao">
-                    <span class="ui-number-pill"><span id="star-chest-progress-label">0/10</span></span>
-                </button>
-            </div>
-
             <!-- VIEWPORT KÉO (PAN) & ZOOM KHÔNG GIAN BÃI TRẠI -->
             <div id="mycamp-viewport" class="mycamp-viewport">
                 <!-- SÂN KHẤU CẮM TRẠI: CHỨA CẢ ẢNH NỀN VÀ CÁC ITEM CÙNG TỌA ĐỘ CỐ ĐỊNH -->
@@ -401,16 +392,16 @@
     <script src="js/libs/MotionPathPlugin.min.js"></script>
 
     <script src="js/i18n.js?v=11.76"></script>
-    <script src="js/config.js?v=11.90"></script>
+    <script src="js/config.js?v=11.95"></script>
     <script src="js/data.js?v=11.86"></script>
-    <script src="js/engine.js?v=11.87"></script>
-    <script src="js/progress.js?v=11.90"></script>
+    <script src="js/engine.js?v=11.95"></script>
+    <script src="js/progress.js?v=11.95"></script>
     <script src="js/firebase-sync.js?v=11.51"></script>
-    <script src="js/mycamp_config.js?v=11.87"></script>
+    <script src="js/mycamp_config.js?v=11.95"></script>
     <script src="js/visual_fx.js?v=11.51"></script>
-    <script src="js/camp.js?v=11.92"></script>
-    <script src="js/minigame_honey.js?v=11.87"></script>
-    <script src="js/components/board.js?v=11.91"></script>
+    <script src="js/camp.js?v=12.09"></script>
+    <script src="js/minigame_honey.js?v=12.02"></script>
+    <script src="js/components/board.js?v=12.10"></script>
     <script src="js/test_tool.js?v=11.51"></script>
     <script>
         // Tải 4 đám mây nền sau cùng (sau khi toàn bộ ảnh nền, giao diện & script đã tải xong)

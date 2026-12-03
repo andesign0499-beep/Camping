@@ -1351,20 +1351,20 @@ function getDailyPassConfig() {
     return {
         cycleDurationDays: 7,
         sevenDayRewards: [
-            { day: 1, title: 'Ngày 1', energy: 0,   coins: 30,  gems: 0 },
-            { day: 2, title: 'Ngày 2', energy: 40,  coins: 0,   gems: 0 },
-            { day: 3, title: 'Ngày 3', energy: 0,   coins: 0,   gems: 8 },
-            { day: 4, title: 'Ngày 4', energy: 0,   coins: 60,  gems: 0 },
-            { day: 5, title: 'Ngày 5', energy: 60,  coins: 0,   gems: 0 },
-            { day: 6, title: 'Ngày 6', energy: 0,   coins: 0,   gems: 15 },
-            { day: 7, title: 'Ngày 7', energy: 100, coins: 150, gems: 25, isGrand: true }
+            { day: 1, title: 'Ngày 1', energy: 0,   coins: 8,  gems: 0 },
+            { day: 2, title: 'Ngày 2', energy: 40,  coins: 0,  gems: 0 },
+            { day: 3, title: 'Ngày 3', energy: 0,   coins: 0,  gems: 8 },
+            { day: 4, title: 'Ngày 4', energy: 0,   coins: 16, gems: 0 },
+            { day: 5, title: 'Ngày 5', energy: 60,  coins: 0,  gems: 0 },
+            { day: 6, title: 'Ngày 6', energy: 0,   coins: 0,  gems: 15 },
+            { day: 7, title: 'Ngày 7', energy: 100, coins: 35, gems: 25, isGrand: true }
         ],
         dailyTasks: [
-            { id: 'merge_25', type: 'merge', target: 25, title: 'Ghép vật phẩm 25 lần', energy: 20, coins: 25, gems: 0 },
-            { id: 'order_3',  type: 'order', target: 3,  title: 'Hoàn thành 3 đơn hàng NPC', energy: 15, coins: 40, gems: 2 },
-            { id: 'camp_1',   type: 'camp',  target: 1,  title: 'Ghé thăm hoặc vuốt ve thú ở Trại', energy: 20, coins: 20, gems: 2 }
+            { id: 'merge_25', type: 'merge', target: 25, title: 'Ghép vật phẩm 25 lần', energy: 20, coins: 5, gems: 0 },
+            { id: 'order_3',  type: 'order', target: 3,  title: 'Hoàn thành 3 đơn hàng NPC', energy: 15, coins: 8, gems: 2 },
+            { id: 'camp_1',   type: 'camp',  target: 1,  title: 'Ghé thăm hoặc vuốt ve thú ở Trại', energy: 20, coins: 5, gems: 2 }
         ],
-        dailyAllClearChest: { energy: 40, coins: 60, gems: 5 }
+        dailyAllClearChest: { energy: 40, coins: 15, gems: 5 }
     };
 }
 

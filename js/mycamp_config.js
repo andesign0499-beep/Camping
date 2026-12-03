@@ -556,9 +556,9 @@ var MYCAMP_CONFIG = {
         minHoldSeconds: 1,       // Thời gian giữ tối thiểu để nhận vàng (1s)
         maxHoldSeconds: 3,       // Thời gian giữ tối đa (3s = mốc cao nhất)
         tiers: [
-            { seconds: 1, gold: 40 },    // 1s -> 40 Vàng
-            { seconds: 2, gold: 70 },    // 2s -> 70 Vàng
-            { seconds: 3, gold: 120 }    // 3s -> 120 Vàng (tối đa)
+            { seconds: 1, gold: 2 },     // 1s -> 2 Vàng
+            { seconds: 2, gold: 4 },     // 2s -> 4 Vàng
+            { seconds: 3, gold: 6 }      // 3s -> 6 Vàng (tối đa)
         ]
     },
 

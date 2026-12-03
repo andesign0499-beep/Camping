@@ -228,28 +228,15 @@ window.addEventListener('load', function () {
     PopupQueue.wrap('openHoneyIntroModal', 4);
 });
 
-// ---------- 1. TOAST THÔNG BÁO (THAY THẾ ALERT) ----------
-// Màu nền duy nhất chuẩn 3d221b trong suốt 86% (rgba(61, 34, 27, 0.86)), độ dài tối đa <= 48 ký tự
+// ---------- 1. TOAST THÔNG BÁO (ĐÃ TẮT TOÀN BỘ HINT NỀN NÂU CHỮ TRẮNG) ----------
 var toastTimer = null;
-function showToast(msg) {
+function showToast() {
     var old = document.getElementById('game-toast');
     if (old) old.remove();
-    if (toastTimer) clearTimeout(toastTimer);
-
-    var cleanMsg = (msg || '').trim();
-    if (cleanMsg.length > 48) {
-        cleanMsg = cleanMsg.slice(0, 47) + '…';
+    if (toastTimer) {
+        clearTimeout(toastTimer);
+        toastTimer = null;
     }
-
-    var t = document.createElement('div');
-    t.id = 'game-toast';
-    t.style.background = 'rgba(61, 34, 27, 0.86)';
-    t.textContent = cleanMsg;
-    document.body.appendChild(t);
-
-    toastTimer = setTimeout(function () {
-        if (t.parentNode) t.remove();
-    }, 1800);
 }
 
 // ==========================================
@@ -1420,41 +1407,46 @@ function openCampItemsModal(onClose) {
         var groups = getKhutraiCatalogList('all');
         var html = '';
         groups.forEach(function (gEntry) {
-            html += '<div class="camp-group-section">' +
-                '<div class="camp-group-header">' + gEntry.group.title + '</div>' +
-                '<div class="camp-items-grid">';
+            var cleanGroupTitle = String(gEntry.group.title || '').replace(/\s*\(Lv\.[^)]+\)/i, '');
+            html += '<div class="book-chain book-v2-chain camp-v2-chain">' +
+                '<div class="book-v2-tab-header">' +
+                    '<span class="book-v2-tab-title">' + cleanGroupTitle + '</span>' +
+                '</div>' +
+                '<div class="book-grid book-v2-grid">';
+            var totalInGroup = gEntry.itemIds.length;
             gEntry.itemIds.forEach(function (id, idx) {
                 var cfg = KHUTRAI_ITEMS[id];
-                var lv = getKhutraiItemLevel(id);
-                var isChair = (cfg.type === 'chair');
                 var unlocked = isKhutraiItemUnlockedByQuest(id);
                 var owned = isKhutraiItemOwned(id);
                 var entries = getOwnedKhutraiEntries(id);
                 var isEquipped = owned && entries.some(isItemEquippedInMyCamp);
                 var isSelected = (selectedItemId === id);
                 var price = getKhutraiPurchasePrice(id);
-                var bgCls = (idx % 2 === 0) ? 'bg-light' : 'bg-dark';
 
-                var badgeHtml = '';
+                var showArrow = (idx < totalInGroup - 1) && ((idx + 1) % 5 !== 0);
+                var arrowHtml = showArrow ? '<span class="book-v2-arrow" aria-hidden="true">▸</span>' : '';
+
+                var innerHtml = '';
                 if (!unlocked) {
-                    badgeHtml = '<span class="camp-slot-badge is-locked">Chưa mở</span>';
-                } else if (isEquipped) {
-                    badgeHtml = '<span class="camp-slot-badge">Đang dùng</span>';
-                } else if (owned) {
-                    badgeHtml = '<span class="camp-slot-badge is-owned">Đã có</span>';
+                    innerHtml = '<span class="book-v2-q" aria-label="Chưa mở khóa">?</span>';
                 } else {
-                    badgeHtml = '<span class="camp-slot-badge is-price">' + price.toLocaleString('vi-VN') + ' ' + ICON_GOLD_HTML + '</span>';
+                    innerHtml = '<img src="' + cfg.path + '" class="book-v2-item-img" alt="' + cfg.name + '">';
+                    if (isEquipped) {
+                        innerHtml += '<img src="assets/images_webp/ui/icon_check.webp" class="camp-v2-equipped-check" alt="Đang dùng">';
+                    } else if (!owned) {
+                        innerHtml += '<span class="camp-v2-price-pill">' + price.toLocaleString('vi-VN') + '<img src="assets/images_webp/ui/icon_glod.webp" alt=""></span>';
+                    }
                 }
 
-                var visualHtml = unlocked
-                    ? '<img src="' + cfg.path + '" class="camp-item-slot-img" alt="' + cfg.name + '">'
-                    : '<span class="camp-slot-mystery-q" aria-label="Chưa mở khóa">?</span>';
+                var slotCls = 'book-slot book-v2-slot camp-item-slot camp-v2-slot' +
+                    (unlocked ? ' discovered' : ' locked') +
+                    (isSelected ? ' is-selected' : '') +
+                    (isEquipped ? ' is-equipped' : '') +
+                    (unlocked && !owned ? ' is-buyable' : '');
 
-                html += '<div class="camp-item-slot ' + bgCls + (isSelected ? ' is-selected' : '') + (isEquipped ? ' is-equipped' : '') + (!unlocked ? ' is-quest-locked' : (!owned ? ' is-unowned' : '')) + '" data-item-id="' + id + '">' +
-                    '<span class="camp-slot-lv">Lv.' + lv + '</span>' +
-                    (isChair ? '<span class="camp-slot-pair">×2</span>' : '') +
-                    visualHtml +
-                    badgeHtml +
+                html += '<div class="' + slotCls + '" data-item-id="' + id + '">' +
+                    innerHtml +
+                    arrowHtml +
                 '</div>';
             });
             html += '</div></div>';
@@ -1738,41 +1730,30 @@ function showEnergyShopModal(opts) {
     var adAmt = (typeof AD_REWARDS !== 'undefined' && AD_REWARDS.energy) ? AD_REWARDS.energy.amount : 25;
     var adLeftText = typeof opts.adsLeft === 'number' ? ' • Còn ' + opts.adsLeft + ' lượt hôm nay' : '';
 
-    var energyCoinPacks = (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.energyShop && GAME_CONFIG.energyShop.coinPacks)
-        ? GAME_CONFIG.energyShop.coinPacks
+    var energyGemPacks = (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.energyShop && Array.isArray(GAME_CONFIG.energyShop.gemPacks))
+        ? GAME_CONFIG.energyShop.gemPacks
         : [
-            { energy: 25, coinCost: 4000, desc: 'Dùng Vàng nhận thêm Năng Lượng chơi game' },
-            { energy: 50, coinCost: 7500, desc: 'Dùng Vàng nhận thêm Năng Lượng chơi game' }
+            { energy: 50,  gemCost: 5,  badge: null,            desc: 'Nạp nhanh 50 Năng Lượng bằng Kim Cương' },
+            { energy: 120, gemCost: 10, badge: 'TIẾT KIỆM 17%', desc: 'Gói lớn 120 Năng Lượng (1💎 = 12⚡)' },
+            { energy: 300, gemCost: 22, badge: 'SIÊU LỜI +36%', desc: 'Gói đại 300 Năng Lượng chơi thả ga' }
         ];
 
-    var coinPacksHtml = '';
-    energyCoinPacks.forEach(function (p, idx) {
-        var canAfford = opts.coins >= p.coinCost;
-        var desc = p.desc || 'Dùng Vàng nhận thêm Năng Lượng chơi game';
-        coinPacksHtml += '<div class="shop-card">' +
+    var gemPacksHtml = '';
+    energyGemPacks.forEach(function (p, idx) {
+        var canAfford = opts.gems >= p.gemCost;
+        var badgeHtml = p.badge ? '<div class="shop-badge kw-badge-wood">' + p.badge + '</div>' : '';
+        var desc = renderWithCurrencyIcons(p.desc || 'Nạp siêu tốc bằng Kim Cương (Bỏ qua thời gian chờ)');
+        gemPacksHtml += '<div class="shop-card' + (p.badge ? ' has-badge' : '') + '">' +
+            badgeHtml +
             '<div class="shop-card-left">' +
                 '<div class="shop-card-title">+' + p.energy + ' ' + ICON_ENERGY_HTML + '</div>' +
                 '<div class="shop-card-desc">' + desc + '</div>' +
             '</div>' +
-            '<button class="modal-btn ' + (canAfford ? 'primary' : 'disabled-btn') + ' btn-buy-energy-coin" data-idx="' + idx + '">' +
-                p.coinCost.toLocaleString('vi-VN') + ' ' + ICON_GOLD_HTML +
+            '<button class="modal-btn ' + (canAfford ? 'gem-btn' : 'disabled-btn') + ' btn-buy-energy-gem" data-idx="' + idx + '">' +
+                p.gemCost + ' ' + ICON_RUBY_HTML +
             '</button>' +
         '</div>';
     });
-
-    var gemPackCfg = (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.energyShop && GAME_CONFIG.energyShop.gemPack)
-        ? GAME_CONFIG.energyShop.gemPack
-        : { energy: 50, gemCost: 8 };
-    var canAffordGemPack = opts.gems >= gemPackCfg.gemCost;
-    var gemPackHtml = '<div class="shop-card">' +
-        '<div class="shop-card-left">' +
-            '<div class="shop-card-title">+' + gemPackCfg.energy + ' ' + ICON_ENERGY_HTML + '</div>' +
-            '<div class="shop-card-desc">Nạp siêu tốc bằng Kim Cương (Bỏ qua thời gian chờ)</div>' +
-        '</div>' +
-        '<button class="modal-btn ' + (canAffordGemPack ? 'gem-btn' : 'disabled-btn') + '" id="btn-buy-energy-gem">' +
-            gemPackCfg.gemCost + ' ' + ICON_RUBY_HTML +
-        '</button>' +
-    '</div>';
 
     var curRegenSec = (typeof getEnergyRegenSec === 'function') ? getEnergyRegenSec() : ENERGY_REGEN_SEC;
 
@@ -1782,8 +1763,6 @@ function showEnergyShopModal(opts) {
                 '<div class="kw-status-balances">' +
                     '<span>Hiện có:</span>' +
                     '<b>' + opts.energy + ' ' + ICON_ENERGY_HTML + '</b>' +
-                    '<span class="kw-sep">•</span>' +
-                    '<b>' + opts.coins.toLocaleString('vi-VN') + ' ' + ICON_GOLD_HTML + '</b>' +
                     '<span class="kw-sep">•</span>' +
                     '<b>' + opts.gems + ' ' + ICON_RUBY_HTML + '</b>' +
                 '</div>' +
@@ -1800,10 +1779,8 @@ function showEnergyShopModal(opts) {
                         '</div>' +
                         '<button class="modal-btn primary" id="btn-shop-ad">XEM ADS</button>' +
                     '</div>' +
-                    // 2. Gói nạp siêu tốc bằng Kim Cương (+50 NL giá 8 Kim Cương)
-                    gemPackHtml +
-                    // 3. Các gói Đổi Vàng lấy năng lượng
-                    coinPacksHtml +
+                    // 2. Các gói nạp siêu tốc bằng Kim Cương
+                    gemPacksHtml +
                     rescueHtml +
                 '</div>' +
             '</div>' +
@@ -1816,29 +1793,17 @@ function showEnergyShopModal(opts) {
     );
 
     var shopStatusBar = overlay.querySelector('#shop-status-bar');
-    var gemEnergyBtn = overlay.querySelector('#btn-buy-energy-gem');
-    if (gemEnergyBtn) {
-        gemEnergyBtn.onclick = function () {
-            if (opts.gems < gemPackCfg.gemCost) {
-                if (shopStatusBar) shopStatusBar.innerHTML = '<b style="color:#c62828">Chưa đủ ' + gemPackCfg.gemCost + ' Kim Cương! Hãy mở Cẩm Nang hoặc xem Ads tại Cửa Hàng Kim Cương nhé.</b>';
-                return;
-            }
-            closeModal();
-            if (opts.onBuyGems) opts.onBuyGems();
-        };
-    }
-
-    overlay.querySelectorAll('.btn-buy-energy-coin').forEach(function (btn) {
+    overlay.querySelectorAll('.btn-buy-energy-gem').forEach(function (btn) {
         btn.onclick = function () {
             var idx = parseInt(btn.dataset.idx, 10);
-            var pack = energyCoinPacks[idx];
+            var pack = energyGemPacks[idx];
             if (!pack) return;
-            if (opts.coins < pack.coinCost) {
-                if (shopStatusBar) shopStatusBar.innerHTML = '<b style="color:#c62828">Chưa đủ ' + pack.coinCost.toLocaleString('vi-VN') + ' Vàng! Hãy ghép đồ (Lv.2+), nộp đơn hoặc bán đồ nhé.</b>';
+            if (opts.gems < pack.gemCost) {
+                if (shopStatusBar) shopStatusBar.innerHTML = '<b style="color:#c62828">Chưa đủ ' + pack.gemCost + ' Kim Cương! Hãy mở Cẩm Nang hoặc xem Ads tại Cửa Hàng Kim Cương nhé.</b>';
                 return;
             }
             closeModal();
-            if (opts.onBuyCoins) opts.onBuyCoins(pack);
+            if (opts.onBuyGems) opts.onBuyGems(pack);
         };
     });
 
@@ -1902,14 +1867,13 @@ function showGemShopModal(opts) {
         '</button>' +
     '</div>';
 
-    // 3. Gói Test +500 Kim Cương (Chỉ hiện khi bật chế độ Test bí mật)
-    var isTestModeOn = !!(typeof SAVE !== 'undefined' && SAVE && SAVE.settings && SAVE.settings.showTestTool);
-    var testGemHtml = (isTestModeOn && typeof opts.onClaimTestGem === 'function')
+    // 3. Gói Test +500 Kim Cương (Mở sẵn để test)
+    var testGemHtml = (typeof opts.onClaimTestGem === 'function')
         ? '<div class="shop-card has-badge">' +
             '<div class="shop-badge kw-badge-wood">GÓI TEST</div>' +
             '<div class="shop-card-left">' +
                 '<div class="shop-card-title">+500 ' + ICON_RUBY_HTML + ' Kim Cương Test</div>' +
-                '<div class="shop-card-desc">Nhận nhanh 500 Kim Cương miễn phí (Chế độ Test)</div>' +
+                '<div class="shop-card-desc">Nhận nhanh 500 Kim Cương miễn phí (Gói Test)</div>' +
             '</div>' +
             '<button class="modal-btn gem-btn" id="btn-claim-test-gem">+500 ' + ICON_RUBY_HTML + '</button>' +
         '</div>'
@@ -2105,14 +2069,12 @@ function openDiscoveryBook(focusItemId, opts) {
 
     var totalItems = ITEM_CHAINS.reduce(function (sum, ch) { return sum + (ch.names ? ch.names.length : 12); }, 0);
     var discCount = countDiscoveredItems();
-    var unclaimedTotal = (typeof countUnclaimedBookRewards === 'function') ? countUnclaimedBookRewards() : 0;
 
     var chainsHtml = '';
     ITEM_CHAINS.forEach(function (ch) {
         var slotsHtml = '';
         var chainDisc = 0;
         var maxChainLv = ch.names ? ch.names.length : 12;
-        var bgClass = typeof getCellBgClass === 'function' ? getCellBgClass(ch.line) : 'cell-bg-01';
         for (var lv = 1; lv <= maxChainLv; lv++) {
             var id = ch.line + '_lv' + lv;
             var imgPath = (typeof getItemImagePath === 'function') ? getItemImagePath(id) : ('assets/images_webp/items/' + id + '.webp');
@@ -2120,30 +2082,47 @@ function openDiscoveryBook(focusItemId, opts) {
             var isClaimable = isDisc && !SAVE.claimedBook[id];
             if (isDisc) chainDisc++;
 
-            var rwTagHtml = '';
-            if (isClaimable) {
-                var rw = (typeof getBookReward === 'function') ? getBookReward(id) : { coins: lv * 25, gems: 0 };
-                if (rw.gems > 0) {
-                    rwTagHtml = '<span class="book-slot-rw-tag">+' + rw.gems + '<img src="assets/images_webp/ui/icon_ruby.webp" alt="💎"></span>';
-                } else {
-                    rwTagHtml = '<span class="book-slot-rw-tag">+' + rw.coins + '<img src="assets/images_webp/ui/icon_glod.webp" alt="🪙"></span>';
-                }
+            var isFocusSlot = (targetFocusId && id === targetFocusId);
+            var hasArrow = (lv < maxChainLv && (lv % 5 !== 0));
+            var arrowHtml = hasArrow ? '<span class="book-v2-arrow" aria-hidden="true">▸</span>' : '';
+            var focusHtml = isFocusSlot ? '<span class="book-focus-badge">' + focusBadgeText + '</span>' : '';
+
+            var innerSlotHtml = '';
+            if (!isDisc) {
+                innerSlotHtml = '<span class="book-v2-q" aria-label="Chưa khám phá">?</span>';
+            } else if (isClaimable) {
+                var rw = (typeof getBookReward === 'function') ? getBookReward(id) : { coins: lv, gems: 0 };
+                var rwImg = (rw.gems > 0) ? 'assets/images_webp/ui/icon_ruby.webp' : 'assets/images_webp/ui/icon_glod.webp';
+                var rwAmt = (rw.gems > 0) ? rw.gems : rw.coins;
+                innerSlotHtml =
+                    '<div class="book-flip-inner">' +
+                        '<div class="book-flip-face book-flip-front">' +
+                            '<img src="' + rwImg + '" class="book-v2-rw-icon" alt="">' +
+                            '<span class="book-v2-rw-amt">+' + rwAmt + '</span>' +
+                        '</div>' +
+                        '<div class="book-flip-face book-flip-back">' +
+                            '<img src="' + imgPath + '" class="book-v2-item-img" alt="' + id + '">' +
+                        '</div>' +
+                    '</div>';
+            } else {
+                innerSlotHtml = '<img src="' + imgPath + '" class="book-v2-item-img" alt="' + id + '">';
             }
 
-            var isFocusSlot = (targetFocusId && id === targetFocusId);
-            var cls = 'book-slot ' + bgClass + (isDisc ? ' discovered' : ' locked') + (isClaimable ? ' claimable' : '') + (isFocusSlot ? ' is-focused-target' : '');
+            var cls = 'book-slot book-v2-slot' +
+                (isDisc ? ' discovered' : ' locked') +
+                (isClaimable ? ' claimable' : '') +
+                (isFocusSlot ? ' is-focused-target' : '');
+
             slotsHtml += '<div class="' + cls + '" data-id="' + id + '" data-name="' + (ch.names[lv - 1] || id) + '" data-lv="' + lv + '">' +
-                rwTagHtml +
-                (isFocusSlot ? '<span class="book-focus-badge">' + focusBadgeText + '</span>' : '') +
-                '<img src="' + imgPath + '" alt="' + id + '">' +
-                '<span class="book-lv">Lv.' + lv + '</span>' +
+                focusHtml +
+                innerSlotHtml +
+                arrowHtml +
             '</div>';
         }
 
-        var gen = getChainGenerator(ch.line);
         var isFullChain = (chainDisc >= maxChainLv);
         var isChainClaimed = !!SAVE.claimedBookChains[ch.line];
-        var chainRw = (typeof getChainBookReward === 'function') ? getChainBookReward(ch.line) : { energy: 30, gems: 5, coins: 300 };
+        var chainRw = (typeof getChainBookReward === 'function') ? getChainBookReward(ch.line) : { energy: 30, gems: 5, coins: 15 };
         var chainBonusHtml = '';
         if (isFullChain && !isChainClaimed) {
             chainBonusHtml = '<button type="button" class="book-chain-claim-btn" data-claim-chain="' + ch.line + '">Đủ bộ +' + chainRw.energy + ICON_ENERGY_HTML + ' +' + chainRw.gems + ICON_RUBY_HTML + '</button>';
@@ -2152,35 +2131,20 @@ function openDiscoveryBook(focusItemId, opts) {
         }
 
         var isFocusChain = !!((targetFocusId && targetFocusId.indexOf(ch.line + '_lv') === 0) || focusGenLines.indexOf(ch.line) !== -1);
-        chainsHtml += '<div class="book-chain' + (isFocusChain ? ' is-focused-chain' : '') + '" data-chain-line="' + ch.line + '">' +
-            '<div class="book-chain-header">' +
-                '<div class="book-chain-title-wrap">' +
-                    '<img src="' + gen.icon + '" class="book-chest-icon" alt="' + gen.name + '" title="Nguồn: ' + gen.name + '">' +
-                    '<span class="book-chain-title">' + ch.title + '</span>' +
-                    '<span class="book-chest-tag">' + gen.name + '</span>' +
-                '</div>' +
-                '<div class="book-chain-right-meta">' +
-                    chainBonusHtml +
-                    '<small class="book-chain-count">' + chainDisc + '/' + maxChainLv + '</small>' +
-                '</div>' +
+        chainsHtml += '<div class="book-chain book-v2-chain' + (isFocusChain ? ' is-focused-chain' : '') + '" data-chain-line="' + ch.line + '">' +
+            '<div class="book-v2-tab-header">' +
+                '<span class="book-v2-tab-title">' + ch.title + '</span>' +
             '</div>' +
-            '<div class="book-grid">' + slotsHtml + '</div>' +
+            (chainBonusHtml ? '<div class="book-v2-chain-bonus-row">' + chainBonusHtml + '</div>' : '') +
+            '<div class="book-grid book-v2-grid">' + slotsHtml + '</div>' +
         '</div>';
     });
-
-    var claimAllBarHtml = unclaimedTotal > 0
-        ? '<div class="book-top-claim-bar" id="book-top-claim-bar">' +
-              '<span class="book-top-claim-text" id="book-top-claim-text">Có <b>' + unclaimedTotal + '</b> phần thưởng mở khóa chờ nhận!</span>' +
-              '<button type="button" class="book-claim-all-btn" id="btn-book-claim-all">Nhận tất cả</button>' +
-          '</div>'
-        : '';
 
     var overlay = createModal(
         '<div class="kw-modal-shell">' +
             '<div class="kw-summary-banner book-head-banner modal-title" title="Chạm 5 lần để bật/tắt công cụ Test">' +
                 (typeof I18N !== 'undefined' ? I18N.t('handbook.sub', { count: discCount, total: totalItems }) : ('Đã khám phá: <b>' + discCount + '/' + totalItems + '</b> vật phẩm cắm trại')) +
             '</div>' +
-            claimAllBarHtml +
             '<div class="book-scroll kw-scroll-area">' + chainsHtml + '</div>' +
             '<div class="modal-buttons dp-bottom-btn-row">' +
                 '<button class="modal-btn primary" id="mb-close">' + (typeof I18N !== 'undefined' ? I18N.t('handbook.btn_close') : 'Đóng') + '</button>' +
@@ -2194,16 +2158,6 @@ function openDiscoveryBook(focusItemId, opts) {
         if (typeof saveGame === 'function') saveGame();
         if (typeof updateUIStats === 'function') updateUIStats();
         if (typeof updateBookBadge === 'function') updateBookBadge();
-        var rem = (typeof countUnclaimedBookRewards === 'function') ? countUnclaimedBookRewards() : 0;
-        var barEl = overlay.querySelector('#book-top-claim-bar');
-        var txtEl = overlay.querySelector('#book-top-claim-text');
-        if (barEl) {
-            if (rem <= 0) {
-                barEl.style.display = 'none';
-            } else if (txtEl) {
-                txtEl.innerHTML = 'Có <b>' + rem + '</b> phần thưởng mở khóa chờ nhận!';
-            }
-        }
     }
 
     // Kích hoạt bí mật: Chạm 5 lần liên tục vào tiêu đề Cẩm Nang để bật / tắt công cụ Test
@@ -2238,51 +2192,6 @@ function openDiscoveryBook(focusItemId, opts) {
         };
     }
 
-    var btnClaimAll = overlay.querySelector('#btn-book-claim-all');
-    if (btnClaimAll) {
-        btnClaimAll.onclick = function (e) {
-            e.stopPropagation();
-            var totalCoins = 0, totalGems = 0, totalEnergy = 0;
-            overlay.querySelectorAll('.book-slot.claimable').forEach(function (slot) {
-                var r = grantBookSingleReward(slot.dataset.id, null);
-                if (r) {
-                    totalCoins += r.coins || 0;
-                    totalGems += r.gems || 0;
-                    slot.classList.remove('claimable');
-                    var tag = slot.querySelector('.book-slot-rw-tag');
-                    if (tag) tag.remove();
-                }
-            });
-            overlay.querySelectorAll('.book-chain-claim-btn').forEach(function (cBtn) {
-                var ln = cBtn.getAttribute('data-claim-chain');
-                var cr = grantBookChainReward(ln, null);
-                if (cr) {
-                    totalEnergy += cr.energy || 0;
-                    totalCoins += cr.coins || 0;
-                    totalGems += cr.gems || 0;
-                    var doneSpan = document.createElement('span');
-                    doneSpan.className = 'book-chain-claimed-tag';
-                    doneSpan.textContent = '✓ Đủ bộ';
-                    cBtn.replaceWith(doneSpan);
-                }
-            });
-            if (totalCoins > 0 || totalGems > 0 || totalEnergy > 0) {
-                if (typeof playSound === 'function') playSound('win');
-                if (typeof spawnFlyingCurrency === 'function') {
-                    if (totalEnergy > 0) spawnFlyingCurrency(btnClaimAll, 'energy', totalEnergy);
-                    if (totalGems > 0) spawnFlyingCurrency(btnClaimAll, 'ruby', totalGems);
-                    if (totalCoins > 0) spawnFlyingCurrency(btnClaimAll, 'gold', Math.min(100, totalCoins));
-                }
-                var parts = [];
-                if (totalCoins > 0) parts.push('+' + totalCoins.toLocaleString('vi-VN') + ' Vàng');
-                if (totalGems > 0) parts.push('+' + totalGems + ' Kim cương');
-                if (totalEnergy > 0) parts.push('+' + totalEnergy + ' Năng lượng');
-                showToast('🎉 Đã nhận: ' + parts.join(' · ') + '!', '#2e7d32');
-            }
-            syncAfterBookClaim();
-        };
-    }
-
     overlay.querySelectorAll('.book-chain-claim-btn').forEach(function (cBtn) {
         cBtn.onclick = function (e) {
             e.stopPropagation();
@@ -2305,30 +2214,36 @@ function openDiscoveryBook(focusItemId, opts) {
             var name = slot.dataset.name;
             var lv = parseInt(slot.dataset.lv, 10);
             var isDisc = !!SAVE.discovered[id];
-            var img = slot.querySelector('img');
-            if (img && img.animate) {
-                img.animate([
-                    { transform: 'scale(0.8)' },
-                    { transform: 'scale(1.18)' },
-                    { transform: 'scale(1)' }
-                ], { duration: 240, easing: 'ease-out' });
-            }
+
             if (isDisc && !SAVE.claimedBook[id]) {
+                if (slot.dataset.flipping === '1') return;
+                slot.dataset.flipping = '1';
                 var rw = grantBookSingleReward(id, slot);
-                slot.classList.remove('claimable');
-                var tag = slot.querySelector('.book-slot-rw-tag');
-                if (tag) tag.remove();
+                slot.classList.add('is-flipped');
                 if (typeof playSound === 'function') playSound(rw && rw.gems > 0 ? 'bonus' : 'coin');
                 var rwTxt = [];
                 if (rw && rw.coins > 0) rwTxt.push('+' + rw.coins + ' Vàng');
                 if (rw && rw.gems > 0) rwTxt.push('+' + rw.gems + ' 💎');
                 showToast(name + ' (Lv.' + lv + '): Nhận ' + rwTxt.join(' & ') + '!', '#2e7d32');
                 syncAfterBookClaim();
+                setTimeout(function () {
+                    slot.classList.remove('claimable');
+                    slot.dataset.flipping = '0';
+                }, 480);
                 return;
             }
+
             if (isDisc) {
+                var img = slot.querySelector('.book-v2-item-img') || slot.querySelector('img');
+                if (img && img.animate) {
+                    img.animate([
+                        { transform: 'scale(0.84)' },
+                        { transform: 'scale(1.16)' },
+                        { transform: 'scale(1)' }
+                    ], { duration: 240, easing: 'ease-out' });
+                }
                 if (typeof playSound === 'function') playSound('tap');
-                showToast(name + ' (Lv.' + lv + ') — Đã nhận thưởng', '#4e342e');
+                showToast(name + ' (Lv.' + lv + ') — Đã mở khóa', '#4e342e');
             } else {
                 var gen = getChainGenerator(id.split('_lv')[0]);
                 if (typeof playSound === 'function') playSound('tap');
@@ -2765,60 +2680,87 @@ function openItemChainInfoModal(itemId) {
 
     var gen = getChainGenerator(line);
     var maxLv = chain.names ? chain.names.length : 12;
-    var bgClass = (typeof getCellBgClass === 'function') ? getCellBgClass(line) : 'cell-bg-01';
+    var curName = chain.names[curLv - 1] || itemId;
+    var curImg = (typeof getItemImagePath === 'function') ? getItemImagePath(itemId) : ('assets/images_webp/items/' + itemId + '.webp');
 
     var gridHtml = '';
     for (var lv = 1; lv <= maxLv; lv++) {
         var cid = line + '_lv' + lv;
-        var isDisc = !!(SAVE && SAVE.discovered && SAVE.discovered[cid]) || (lv === curLv);
-        var slotCls = 'ici-chain-slot ' + bgClass +
+        var isDisc = !!(SAVE && SAVE.discovered && SAVE.discovered[cid]) || (lv <= curLv);
+        var hasArrow = (lv < maxLv && (lv % 5 !== 0));
+        var slotCls = 'ici-v2-slot' +
             (lv === curLv ? ' is-current' : '') +
             (!isDisc ? ' is-locked' : '');
         var cName = chain.names[lv - 1] || cid;
         var cImg = (typeof getItemImagePath === 'function') ? getItemImagePath(cid) : ('assets/images_webp/items/' + cid + '.webp');
-        gridHtml += '<div class="' + slotCls + '" data-lv="' + lv + '" data-name="' + cName + '" data-disc="' + (isDisc ? '1' : '0') + '">' +
-            '<img src="' + cImg + '" alt="">' +
-            '<span class="ici-slot-lv">Lv.' + lv + '</span>' +
+        var innerVisual = isDisc
+            ? '<img src="' + cImg + '" class="ici-v2-slot-img" alt="' + cName + '">'
+            : '<img src="assets/images_webp/ui/icon_lock.webp" class="ici-v2-lock-img" alt="Chưa mở">';
+        gridHtml += '<div class="' + slotCls + '" data-lv="' + lv + '" data-id="' + cid + '" data-name="' + cName + '" data-img="' + cImg + '" data-disc="' + (isDisc ? '1' : '0') + '">' +
+            innerVisual +
+            (hasArrow ? '<span class="ici-v2-arrow" aria-hidden="true">▸</span>' : '') +
         '</div>';
     }
 
     var overlay = createModal(
-        '<div class="kw-modal-shell">' +
-            '<div class="kw-summary-banner ici-source-banner" style="margin-bottom:0;">' +
-                '<img src="' + gen.icon + '" alt="">' +
-                '<div>' +
-                    '<div style="font-size:11px;font-weight:700;color:#6d4c33;">Nguồn tạo ra chuỗi này:</div>' +
-                    '<div style="font-size:14px;font-weight:900;color:#3e2211;">' + gen.name + '</div>' +
-                '</div>' +
+        '<div class="kw-modal-shell ici-v2-shell">' +
+            '<div class="ici-v2-hero">' +
+                '<img id="ici-hero-img" src="' + curImg + '" class="ici-v2-hero-img" alt="' + curName + '">' +
+                '<div id="ici-hero-level" class="ici-v2-hero-level">Level ' + curLv + '</div>' +
+                '<div id="ici-hero-name" class="ici-v2-hero-name">' + curName + '</div>' +
             '</div>' +
-            '<div class="kw-card-panel" style="padding:10px;">' +
-                '<div class="ici-chain-grid kw-scroll-area">' + gridHtml + '</div>' +
-                '<div id="ici-selected-caption" class="ici-selected-pill">' +
-                    (chain.names[curLv - 1] || itemId) + ' (Lv.' + curLv + '/' + maxLv + ')' +
+            '<div class="ici-v2-grid">' + gridHtml + '</div>' +
+            '<div class="ici-v2-produced-band" id="ici-produced-box" title="Chạm xem chi tiết nguồn phát">' +
+                '<div class="ici-v2-produced-title">Tạo từ</div>' +
+                '<div class="ici-v2-produced-row">' +
+                    '<img src="' + gen.icon + '" class="ici-v2-gen-img" alt="' + gen.name + '">' +
+                    '<span class="ici-v2-gen-name">' + gen.name + '</span>' +
                 '</div>' +
             '</div>' +
             '<div class="modal-buttons dp-bottom-btn-row">' +
                 '<button class="modal-btn primary" id="ici-close-btn">Đóng</button>' +
             '</div>' +
         '</div>',
-        'item-info-popup-box kem-wood-modal',
-        chain.title.toUpperCase()
+        'item-info-popup-box kem-wood-modal ici-v2-modal',
+        (chain.title || curName).toUpperCase()
     );
 
-    var capEl = overlay.querySelector('#ici-selected-caption');
-    overlay.querySelectorAll('.ici-chain-slot').forEach(function (slot) {
+    var heroImg = overlay.querySelector('#ici-hero-img');
+    var heroLv = overlay.querySelector('#ici-hero-level');
+    var heroName = overlay.querySelector('#ici-hero-name');
+
+    overlay.querySelectorAll('.ici-v2-slot').forEach(function (slot) {
         slot.onclick = function () {
             if (typeof playSound === 'function') playSound('tap');
-            var slv = slot.getAttribute('data-lv');
+            var slv = parseInt(slot.getAttribute('data-lv'), 10) || 1;
             var sname = slot.getAttribute('data-name');
+            var simg = slot.getAttribute('data-img');
             var sdisc = slot.getAttribute('data-disc') === '1';
-            if (capEl) {
-                capEl.textContent = sdisc
-                    ? (sname + ' (Lv.' + slv + '/' + maxLv + ')')
-                    : ('Chưa mở khóa Lv.' + slv + ' — Ghép 2 món Lv.' + (parseInt(slv, 10) - 1) + ' để khám phá!');
+
+            overlay.querySelectorAll('.ici-v2-slot.is-current').forEach(function (el) {
+                el.classList.remove('is-current');
+            });
+            slot.classList.add('is-current');
+
+            if (heroLv) heroLv.textContent = 'Level ' + slv;
+            if (sdisc) {
+                if (heroImg && simg) heroImg.src = simg;
+                if (heroName) heroName.textContent = sname;
+            } else {
+                if (heroImg) heroImg.src = 'assets/images_webp/ui/icon_lock.webp';
+                if (heroName) heroName.textContent = 'Chưa mở khóa — Ghép 2 món Lv.' + Math.max(1, slv - 1);
             }
         };
     });
+
+    var producedBox = overlay.querySelector('#ici-produced-box');
+    if (producedBox && gen && gen.genId && typeof GENERATORS !== 'undefined' && GENERATORS[gen.genId]) {
+        producedBox.style.cursor = 'pointer';
+        producedBox.onclick = function () {
+            if (typeof playSound === 'function') playSound('tap');
+            openItemChainInfoModal(gen.genId);
+        };
+    }
 
     var closeBtn = overlay.querySelector('#ici-close-btn');
     if (closeBtn) closeBtn.onclick = closeModal;

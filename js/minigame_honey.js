@@ -271,29 +271,35 @@
         { id: 7, x: 368, y: 586, patrolDx: 68, patrolDy: 16, baseLook: 1.82, sweepAmp: 0.50 }
     ];
 
+    // Tốc độ tối đa của muỗng mật & trần tốc độ tối đa của đàn ong (= 1.3x tốc độ muỗng)
+    var SPOON_MAX_SPEED = 450;
+    var BEE_MAX_SPEED = Math.round(SPOON_MAX_SPEED * 1.3); // 585 px/s
+
     function createStageBees(stageNum) {
-        var speedMul = 1 + Math.min(0.26, (stageNum - 1) * 0.04);
+        var speedMul = 1 + Math.min(0.22, (stageNum - 1) * 0.04);
         var half45 = Math.PI / 8; // Góc xòe tổng 45 độ (mỗi bên 22.5 độ)
         var specs = [
-            { slotIdx: 0, type: 'ong1', mode: 'patrol',  speed: 58, chaseSpeed: 124, senseRadius: 96,  coneLen: 108, phase: 0.2 },
-            { slotIdx: 1, type: 'ong3', mode: 'sweeper', speed: 54, chaseSpeed: 136, senseRadius: 110, coneLen: 116, phase: 1.0 },
-            { slotIdx: 2, type: 'ong1', mode: 'patrol',  speed: 58, chaseSpeed: 124, senseRadius: 96,  coneLen: 108, phase: 2.0 },
-            { slotIdx: 3, type: 'ong1', mode: 'patrol',  speed: 62, chaseSpeed: 126, senseRadius: 98,  coneLen: 110, phase: 3.1 },
-            { slotIdx: 4, type: 'ong2', mode: 'sleeper', speed: 44, chaseSpeed: 112, senseRadius: 84,  coneLen: 104, phase: 4.1 },
-            { slotIdx: 5, type: 'ong3', mode: 'sweeper', speed: 52, chaseSpeed: 134, senseRadius: 108, coneLen: 116, phase: 4.9 },
-            { slotIdx: 6, type: 'ong1', mode: 'patrol',  speed: 64, chaseSpeed: 126, senseRadius: 98,  coneLen: 108, phase: 5.5 },
-            { slotIdx: 7, type: 'ong3', mode: 'sweeper', speed: 56, chaseSpeed: 136, senseRadius: 110, coneLen: 116, phase: 0.8 }
+            { slotIdx: 0, type: 'ong1', mode: 'patrol',  speed: 78, chaseSpeed: 365, maxChase: 540, senseRadius: 96,  coneLen: 108, phase: 0.2 },
+            { slotIdx: 1, type: 'ong3', mode: 'sweeper', speed: 74, chaseSpeed: 410, maxChase: 585, senseRadius: 110, coneLen: 116, phase: 1.0 },
+            { slotIdx: 2, type: 'ong1', mode: 'patrol',  speed: 78, chaseSpeed: 365, maxChase: 540, senseRadius: 96,  coneLen: 108, phase: 2.0 },
+            { slotIdx: 3, type: 'ong1', mode: 'patrol',  speed: 82, chaseSpeed: 375, maxChase: 550, senseRadius: 98,  coneLen: 110, phase: 3.1 },
+            { slotIdx: 4, type: 'ong2', mode: 'sleeper', speed: 60, chaseSpeed: 330, maxChase: 495, senseRadius: 84,  coneLen: 104, phase: 4.1 },
+            { slotIdx: 5, type: 'ong3', mode: 'sweeper', speed: 72, chaseSpeed: 405, maxChase: 585, senseRadius: 108, coneLen: 116, phase: 4.9 },
+            { slotIdx: 6, type: 'ong1', mode: 'patrol',  speed: 84, chaseSpeed: 375, maxChase: 555, senseRadius: 98,  coneLen: 108, phase: 5.5 },
+            { slotIdx: 7, type: 'ong3', mode: 'sweeper', speed: 76, chaseSpeed: 415, maxChase: 585, senseRadius: 110, coneLen: 116, phase: 0.8 }
         ];
         return specs.map(function (sp, idx) {
             var sl = FORMATION_SLOTS[sp.slotIdx];
+            var baseChase = Math.min(BEE_MAX_SPEED, sp.chaseSpeed * speedMul);
+            var peakChase = Math.min(BEE_MAX_SPEED, sp.maxChase * speedMul);
             return {
                 id: idx,
                 slotIdx: sp.slotIdx,
                 type: sp.type,
                 mode: sp.mode,
-                speed: sp.speed * speedMul,
-                chaseSpeed: (sp.chaseSpeed + 38) * speedMul,
-                maxChaseSpeed: (sp.chaseSpeed + 105) * speedMul,
+                speed: Math.min(BEE_MAX_SPEED, sp.speed * speedMul),
+                chaseSpeed: baseChase,
+                maxChaseSpeed: Math.max(baseChase, peakChase),
                 senseRadius: sp.senseRadius + 14,
                 maxLeashDist: 215,
                 maxChaseDuration: 2.9,
@@ -591,6 +597,20 @@
             }, 820);
         }
 
+        function buildHoneyKemModalHtml(titleText, innerHtml, extraClass) {
+            return '<div class="modal-box shop-box kem-wood-modal honey-result-modal-box ' + (extraClass || '') + '">' +
+                '<div class="popup-ribbon"><span>' + titleText + '</span></div>' +
+                '<div class="popup-bg-3slice" aria-hidden="true">' +
+                    '<div class="p3-top"></div>' +
+                    '<div class="p3-mid"></div>' +
+                    '<div class="p3-bot"></div>' +
+                '</div>' +
+                '<div class="modal-content-wrap">' +
+                    '<div class="kw-modal-shell">' + innerHtml + '</div>' +
+                '</div>' +
+            '</div>';
+        }
+
         function showCaughtResultCard() {
             if (!resultLayerEl) return;
             var canRevive = !state.reviveUsed && typeof simulateWatchAd === 'function';
@@ -599,20 +619,21 @@
                 : '';
 
             resultLayerEl.style.display = 'flex';
-            resultLayerEl.innerHTML =
-                '<div class="honey-result-card">' +
-                    '<div class="honey-result-ribbon is-danger">ĐÀN ONG PHÁT HIỆN!</div>' +
+            resultLayerEl.innerHTML = buildHoneyKemModalHtml(
+                'ĐÀN ONG PHÁT HIỆN!',
+                '<div class="kw-summary-banner honey-result-info-card">' +
                     '<div class="honey-result-sub">' +
                         (canRevive
                             ? 'Suýt nữa là chạm tới tổ mật rồi! Bạn có muốn ngụy trang dưới tán lá để đi tiếp ngay tại chỗ không?'
                             : 'Đàn ong canh gác gắt quá! Hãy thử khéo léo lách qua lúc ong quay đi nhé!') +
                     '</div>' +
-                    '<div class="honey-result-actions">' +
-                        reviveBtnHtml +
-                        '<button class="modal-btn gem-btn kw-wide-action-btn" id="btn-honey-retry">Thử Lại Từ Đầu</button>' +
-                        '<button class="kw-subtle-link-btn" id="btn-honey-quit" type="button">Quay về bàn chơi</button>' +
-                    '</div>' +
-                '</div>';
+                '</div>' +
+                '<div class="honey-result-actions">' +
+                    reviveBtnHtml +
+                    '<button class="modal-btn gem-btn kw-wide-action-btn" id="btn-honey-retry">Thử Lại Từ Đầu</button>' +
+                    '<button class="kw-subtle-link-btn" id="btn-honey-quit" type="button">Quay về bàn chơi</button>' +
+                '</div>'
+            );
 
             if (typeof enhanceAll3sButtons === 'function') enhanceAll3sButtons(resultLayerEl);
 
@@ -659,7 +680,7 @@
         function grantHoneyRewards(multiplier) {
             var mul = multiplier || 1;
             var energyGain = 35 * mul;
-            var goldGain = 80 * mul;
+            var goldGain = 20 * mul;
             var gemGain = 3 * mul;
 
             if (typeof playerEnergy !== 'undefined') {
@@ -698,13 +719,13 @@
         function showWinResultCard() {
             if (!resultLayerEl) return;
             var baseEnergy = 35;
-            var baseGold = 80;
+            var baseGold = 20;
             var baseGem = 3;
 
             resultLayerEl.style.display = 'flex';
-            resultLayerEl.innerHTML =
-                '<div class="honey-result-card is-win">' +
-                    '<div class="honey-result-ribbon is-win">THU HOẠCH MẬT THÀNH CÔNG!</div>' +
+            resultLayerEl.innerHTML = buildHoneyKemModalHtml(
+                'THU HOẠCH MẬT ONG',
+                '<div class="kw-summary-banner honey-result-info-card is-win">' +
                     '<img src="' + SCENE_IMAGES_SRC.hive + '" class="honey-win-hive-img" alt="Tổ Mật">' +
                     '<div class="honey-result-sub">Tuyệt đỉnh! Bạn đã khéo léo vượt qua đội hình đàn ong và lấy trọn mật vàng óng!</div>' +
                     '<div class="honey-win-rewards">' +
@@ -712,13 +733,15 @@
                         '<div class="honey-win-rw-chip"><img src="assets/images_webp/ui/icon_glod.webp" alt=""><span>+' + baseGold.toLocaleString('vi-VN') + '</span></div>' +
                         '<div class="honey-win-rw-chip"><img src="assets/images_webp/ui/icon_ruby.webp" alt=""><span>+' + baseGem + '</span></div>' +
                     '</div>' +
-                    '<div class="honey-result-actions">' +
-                        (typeof simulateWatchAd === 'function'
-                            ? '<button class="modal-btn gem-btn kw-wide-action-btn" id="btn-honey-claim-x2">Xem Ads Nhận Nhân Đôi (×2)</button>'
-                            : '') +
-                        '<button class="modal-btn primary kw-wide-action-btn" id="btn-honey-claim-normal">Nhận Thưởng</button>' +
-                    '</div>' +
-                '</div>';
+                '</div>' +
+                '<div class="honey-result-actions">' +
+                    (typeof simulateWatchAd === 'function'
+                        ? '<button class="modal-btn gem-btn kw-wide-action-btn" id="btn-honey-claim-x2">Xem Ads Nhận Nhân Đôi (×2)</button>'
+                        : '') +
+                    '<button class="modal-btn primary kw-wide-action-btn" id="btn-honey-claim-normal">Nhận Thưởng</button>' +
+                '</div>',
+                'is-win'
+            );
 
             if (typeof enhanceAll3sButtons === 'function') enhanceAll3sButtons(resultLayerEl);
 
@@ -807,7 +830,7 @@
             var toTy = state.spoon.targetY - state.spoon.y;
             var toDist = Math.hypot(toTx, toTy);
             if (toDist > 0.2) {
-                var maxSpoonStep = (state.status === 'playing' ? 450 : 560) * dt;
+                var maxSpoonStep = (state.status === 'playing' ? SPOON_MAX_SPEED : 560) * dt;
                 var desiredStep = Math.min(toDist, toDist * Math.min(1, dt * 18), maxSpoonStep);
                 state.spoon.x += (toTx / toDist) * desiredStep;
                 state.spoon.y += (toTy / toDist) * desiredStep;
@@ -1014,14 +1037,19 @@
                         b.alertLevel = Math.min(b.alertLevel, 0.35);
                         pickOrganicWaypoint(b, slot);
                     } else {
-                        // Tăng tốc dần theo thời gian rượt đuổi (gia tốc mạnh lên tới maxChaseSpeed)
+                        // Tăng tốc dần theo thời gian rượt đuổi (gia tốc mạnh lên tới maxChaseSpeed, tối đa 1.3x tốc độ muỗng)
                         var ramp = clamp(b.chaseTimer / 0.85, 0, 1);
-                        var targetSpd = b.chaseSpeed + (b.maxChaseSpeed - b.chaseSpeed) * ramp;
+                        var targetSpd = Math.min(BEE_MAX_SPEED, b.chaseSpeed + (b.maxChaseSpeed - b.chaseSpeed) * ramp);
                         var desVx = (chaseDx / chaseDist) * targetSpd;
                         var desVy = (chaseDy / chaseDist) * targetSpd;
                         var chaseAccel = Math.min(1, dt * 6.5);
                         b.vx += (desVx - b.vx) * chaseAccel;
                         b.vy += (desVy - b.vy) * chaseAccel;
+                        var curChaseSpd = Math.hypot(b.vx, b.vy);
+                        if (curChaseSpd > BEE_MAX_SPEED) {
+                            b.vx = (b.vx / curChaseSpd) * BEE_MAX_SPEED;
+                            b.vy = (b.vy / curChaseSpd) * BEE_MAX_SPEED;
+                        }
                         b.x = clamp(b.x + b.vx * dt, 26, W - 26);
                         b.y = clamp(b.y + b.vy * dt + Math.cos(state.elapsed * 12 + b.phase) * 0.4, 185, 705);
 
@@ -1092,7 +1120,7 @@
                         var toWpX = b.wpX - b.x;
                         var toWpY = b.wpY - b.y;
                         var wpDist = Math.max(1, Math.hypot(toWpX, toWpY));
-                        var desiredSpeed = b.speed * b.speedFactor;
+                        var desiredSpeed = Math.min(BEE_MAX_SPEED, b.speed * b.speedFactor);
 
                         // Cộng thêm lực lượn cong ngang (curve) để đường bay mềm mại tự nhiên như ong thật
                         var nx = toWpX / wpDist;
