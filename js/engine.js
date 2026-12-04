@@ -596,22 +596,40 @@ function computeLineDeficits(board, activeOrders, levelCfg, includeAllOrders) {
     return primaryDeficits;
 }
 
-// Tính toán cấp độ rơi của vật phẩm từ thùng sinh đồ (Lv.1, Lv.2, Lv.3)
-// Kiểm tra xem máy phát genId có được kích hoạt chế độ sinh đồ cao cấp hay không:
-// - Cấp độ tài khoản người chơi >= 12 -> TẤT CẢ máy phát đều kích hoạt
-// - HOẶC trong nhóm nhiệm vụ đang mở có bất kỳ món nào >= Level 8 -> CHỈ máy phát chứa món đồ đó mới kích hoạt
-function isGeneratorHighLevelActive(genId, effLv) {
-    var pLv = Math.max(1, effLv || ((typeof SAVE !== 'undefined' && SAVE && typeof SAVE.playerLevel === 'number') ? SAVE.playerLevel : 1));
-
-    // 1. Cấp độ tài khoản người chơi >= 12: tất cả máy phát kích hoạt chế độ cao cấp
-    if (pLv >= 12) return true;
-
-    // 2. Kiểm tra nếu trong nhóm nhiệm vụ đang mở có món >= Level 8:
-    // CHỈ máy phát chứa món đồ đó mới kích hoạt
-    if (!genId || typeof SAVE === 'undefined' || !SAVE || !Array.isArray(SAVE.petOrderGroups)) {
-        return false;
+// Lấy cấp độ vật phẩm yêu cầu cao nhất đang hiển thị trên thanh nhiệm vụ cho 1 nhánh cụ thể (trả về 0 nếu không có đơn)
+function getLineActiveQuestMaxLevel(line, explicitOrders) {
+    if (!line) return 0;
+    var orders = (typeof getVisibleQuestBarOrders === 'function') ? getVisibleQuestBarOrders(explicitOrders) : [];
+    var maxLv = 0;
+    for (var i = 0; i < orders.length; i++) {
+        var o = orders[i];
+        if (!o || o.done || !o.id) continue;
+        var ln = (typeof itemLine === 'function') ? itemLine(o.id) : String(o.id).split('_lv')[0];
+        if (ln !== line) continue;
+        var lv = (typeof itemLevel === 'function') ? itemLevel(o.id) : (parseInt(String(o.id).split('_lv')[1], 10) || 1);
+        if (lv > maxLv) maxLv = lv;
     }
+    return maxLv;
+}
+window.getLineActiveQuestMaxLevel = getLineActiveQuestMaxLevel;
 
+// Kiểm tra xem máy phát genId có đang gánh nhiệm vụ cao cấp (>= Level 8) hay không
+// (CHỈ phụ thuộc vào cấp độ item yêu cầu trên thanh nhiệm vụ, KHÔNG phụ thuộc cấp độ tài khoản người chơi)
+function isGeneratorHighLevelActive(genId, effLv, explicitOrders) {
+    if (!genId) return false;
+    var dropCfg = (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.gameplay && GAME_CONFIG.gameplay.generatorDrops)
+        ? GAME_CONFIG.gameplay.generatorDrops
+        : null;
+    var minQuestLv = (dropCfg && dropCfg.highLevelQuestDrops && typeof dropCfg.highLevelQuestDrops.minQuestLevel === 'number')
+        ? dropCfg.highLevelQuestDrops.minQuestLevel
+        : 8;
+    return getGeneratorActiveQuestMaxLevel(genId, explicitOrders) >= minQuestLv;
+}
+window.isGeneratorHighLevelActive = isGeneratorHighLevelActive;
+
+// Kiểm tra cấp độ nhiệm vụ cao nhất đang hiển thị thuộc máy phát genId
+function getGeneratorActiveQuestMaxLevel(genId, explicitOrders) {
+    if (!genId) return 0;
     var genBranches = [];
     if (typeof GENERATOR_BRANCH_MAP !== 'undefined' && GENERATOR_BRANCH_MAP && GENERATOR_BRANCH_MAP[genId]) {
         genBranches = GENERATOR_BRANCH_MAP[genId];
@@ -627,180 +645,119 @@ function isGeneratorHighLevelActive(genId, effLv) {
     }
     if (!genBranches.length && typeof GENERATORS !== 'undefined' && Array.isArray(GENERATORS[genId])) {
         GENERATORS[genId].forEach(function (itId) {
-            var ln = (typeof itemLine === 'function') ? itemLine(itId) : itId.split('_lv')[0];
+            var ln = (typeof itemLine === 'function') ? itemLine(itId) : String(itId).split('_lv')[0];
             if (genBranches.indexOf(ln) === -1) genBranches.push(ln);
         });
     }
-
-    if (!genBranches.length) return false;
-
-    for (var gi = 0; gi < SAVE.petOrderGroups.length; gi++) {
-        var grp = SAVE.petOrderGroups[gi];
-        if (grp && Array.isArray(grp.orders)) {
-            for (var oi = 0; oi < grp.orders.length; oi++) {
-                var o = grp.orders[oi];
-                if (o && !o.done && o.id) {
-                    var lv = (typeof itemLevel === 'function') ? itemLevel(o.id) : (parseInt(String(o.id).split('_lv')[1], 10) || 1);
-                    var ln = (typeof itemLine === 'function') ? itemLine(o.id) : o.id.split('_lv')[0];
-                    if (lv >= 8 && genBranches.indexOf(ln) !== -1) {
-                        return true;
-                    }
-                }
-            }
-        }
-    }
-    return false;
-}
-window.isGeneratorHighLevelActive = isGeneratorHighLevelActive;
-
-// Kiểm tra cấp độ nhiệm vụ cao nhất đang mở thuộc máy phát genId (dùng để kích hoạt Chế độ Siêu Cấp Lv.11 - Lv.12)
-function getGeneratorActiveQuestMaxLevel(genId) {
-    if (!genId || typeof SAVE === 'undefined' || !SAVE || !Array.isArray(SAVE.petOrderGroups)) return 0;
-    var genBranches = [];
-    if (typeof GENERATOR_BRANCH_MAP !== 'undefined' && GENERATOR_BRANCH_MAP && GENERATOR_BRANCH_MAP[genId]) {
-        genBranches = GENERATOR_BRANCH_MAP[genId];
-    } else {
-        var defaultGenMap = {
-            'generator_cooler': ['ban', 'ghe', 'trai'],
-            'generator_backpack': ['an', 'qua', 'cafe'],
-            'generator_crate': ['congcu', 'antoan', 'tham'],
-            'generator_wood': ['bep', 'hoa'],
-            'generator_animal': ['thucung', 'cauca']
-        };
-        genBranches = defaultGenMap[genId] || [];
-    }
     if (!genBranches.length) return 0;
+
+    var orders = (typeof getVisibleQuestBarOrders === 'function') ? getVisibleQuestBarOrders(explicitOrders) : [];
     var maxLv = 0;
-    for (var gi = 0; gi < SAVE.petOrderGroups.length; gi++) {
-        var grp = SAVE.petOrderGroups[gi];
-        if (grp && Array.isArray(grp.orders)) {
-            for (var oi = 0; oi < grp.orders.length; oi++) {
-                var o = grp.orders[oi];
-                if (o && !o.done && o.id) {
-                    var lv = (typeof itemLevel === 'function') ? itemLevel(o.id) : (parseInt(String(o.id).split('_lv')[1], 10) || 1);
-                    var ln = (typeof itemLine === 'function') ? itemLine(o.id) : o.id.split('_lv')[0];
-                    if (genBranches.indexOf(ln) !== -1 && lv > maxLv) {
-                        maxLv = lv;
-                    }
-                }
-            }
+    for (var i = 0; i < orders.length; i++) {
+        var o = orders[i];
+        if (!o || o.done || !o.id) continue;
+        var lv = (typeof itemLevel === 'function') ? itemLevel(o.id) : (parseInt(String(o.id).split('_lv')[1], 10) || 1);
+        var ln = (typeof itemLine === 'function') ? itemLine(o.id) : String(o.id).split('_lv')[0];
+        if (genBranches.indexOf(ln) !== -1 && lv > maxLv) {
+            maxLv = lv;
         }
     }
     return maxLv;
 }
 window.getGeneratorActiveQuestMaxLevel = getGeneratorActiveQuestMaxLevel;
 
-// Tính toán cấp độ rơi của vật phẩm từ thùng sinh đồ (Lv.1 .. Lv.5)
-// Đọc trực tiếp từ cấu hình GAME_CONFIG.gameplay.generatorDrops:
-// - Nhiệm vụ đỉnh cao Lv.11-Lv.12 trên máy phát: Chế độ Siêu Cấp (pha Lv.5 + Lv.4 + Lv.3) giúp 1 đơn <= ~1 bình năng lượng
-// - Nhiệm vụ Lv.8-Lv.10 (chỉ máy phát chứa món đó) HOẶC cấp tài khoản >= 12: Cấp 4 = 50%, Cấp 3 = 30%, Cấp 2 = 20%
-// - Các cấp thường: tăng đều từ Lv.1 -> Lv.11, không bị tụt EV ở Lv.8
-function getGeneratorDropLevel(levelNum, genId) {
+// Bảng phân bổ xác suất cấp độ rơi CHỈ dựa trên cấp độ item yêu cầu (reqItemLv):
+// - reqItemLv <= 4 (hoặc không có đơn): 100% Lv.1
+// - reqItemLv === 5: 50% Lv.1, 50% Lv.2
+// - reqItemLv === 6: 25% Lv.1, 75% Lv.2
+// - reqItemLv === 7: 15% Lv.1, 60% Lv.2, 25% Lv.3
+// - reqItemLv 8..10: 20% Lv.2, 30% Lv.3, 50% Lv.4
+// - reqItemLv === 11: 30% Lv.3, 50% Lv.4, 20% Lv.5
+// - reqItemLv >= 12: 15% Lv.3, 45% Lv.4, 40% Lv.5
+function getDropDistributionForQuestLevel(reqItemLv) {
     var dropCfg = (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.gameplay && GAME_CONFIG.gameplay.generatorDrops)
         ? GAME_CONFIG.gameplay.generatorDrops
         : null;
+    var qLv = Math.max(0, parseInt(reqItemLv, 10) || 0);
 
-    var effLv = Math.max(1, levelNum || 1);
-
-    // Chế độ Siêu Cấp cho nhiệm vụ Lv.11 - Lv.12 (chỉ máy phát chứa món đó)
-    var qMaxLv = getGeneratorActiveQuestMaxLevel(genId);
     var capCfg = dropCfg && dropCfg.capstoneQuestDrops;
-    if (qMaxLv >= 12 && capCfg && capCfg.lv12) {
-        var c12 = capCfg.lv12;
-        var r12 = rand();
-        if (r12 < (c12.lv5 || 0)) return 5;
-        if (r12 < (c12.lv5 || 0) + (c12.lv4 || 0)) return 4;
-        if (r12 < (c12.lv5 || 0) + (c12.lv4 || 0) + (c12.lv3 || 0)) return 3;
-        return 2;
+    if (qLv >= 12 && capCfg && capCfg.lv12) {
+        return { lv1: capCfg.lv12.lv1 || 0, lv2: capCfg.lv12.lv2 || 0, lv3: capCfg.lv12.lv3 || 0, lv4: capCfg.lv12.lv4 || 0, lv5: capCfg.lv12.lv5 || 0 };
     }
-    if (qMaxLv === 11 && capCfg && capCfg.lv11) {
-        var c11 = capCfg.lv11;
-        var r11 = rand();
-        if (r11 < (c11.lv5 || 0)) return 5;
-        if (r11 < (c11.lv5 || 0) + (c11.lv4 || 0)) return 4;
-        if (r11 < (c11.lv5 || 0) + (c11.lv4 || 0) + (c11.lv3 || 0)) return 3;
-        return 2;
+    if (qLv === 11 && capCfg && capCfg.lv11) {
+        return { lv1: capCfg.lv11.lv1 || 0, lv2: capCfg.lv11.lv2 || 0, lv3: capCfg.lv11.lv3 || 0, lv4: capCfg.lv11.lv4 || 0, lv5: capCfg.lv11.lv5 || 0 };
     }
 
-    // Kích hoạt công thức sinh đồ cao cấp (Lv.8+ hoặc Player >= 12)
-    var isHighLv = isGeneratorHighLevelActive(genId, effLv);
-    if (isHighLv) {
-        var hlCfg = (dropCfg && dropCfg.highLevelQuestDrops) ? dropCfg.highLevelQuestDrops : { lv4: 0.50, lv3: 0.30, lv2: 0.20 };
-        var r = rand();
-        var p4 = (hlCfg.lv4 != null) ? hlCfg.lv4 : 0.50;
-        var p3 = (hlCfg.lv3 != null) ? hlCfg.lv3 : 0.30;
-        if (r < p4) return 4;
-        if (r < p4 + p3) return 3;
-        return 2;
+    var hlCfg = dropCfg && dropCfg.highLevelQuestDrops;
+    var hlMinLv = (hlCfg && typeof hlCfg.minQuestLevel === 'number') ? hlCfg.minQuestLevel : 8;
+    if (qLv >= hlMinLv && hlCfg) {
+        return { lv1: hlCfg.lv1 || 0, lv2: hlCfg.lv2 || 0, lv3: hlCfg.lv3 || 0, lv4: hlCfg.lv4 || 0, lv5: hlCfg.lv5 || 0 };
     }
 
-    var minTierLv = (dropCfg && dropCfg.minLevelForTierDrops != null) ? dropCfg.minLevelForTierDrops : 4;
-    var minLv3 = (dropCfg && dropCfg.minLevelForLv3Drops != null) ? dropCfg.minLevelForLv3Drops : 8;
-    if (effLv < minTierLv) return 1;
+    var tiers = (dropCfg && Array.isArray(dropCfg.questItemTiers) && dropCfg.questItemTiers.length)
+        ? dropCfg.questItemTiers
+        : [
+            { maxQuestLv: 4,  lv1: 1.00, lv2: 0.00, lv3: 0.00, lv4: 0.00, lv5: 0.00 },
+            { maxQuestLv: 5,  lv1: 0.50, lv2: 0.50, lv3: 0.00, lv4: 0.00, lv5: 0.00 },
+            { maxQuestLv: 6,  lv1: 0.25, lv2: 0.75, lv3: 0.00, lv4: 0.00, lv5: 0.00 },
+            { maxQuestLv: 7,  lv1: 0.15, lv2: 0.60, lv3: 0.25, lv4: 0.00, lv5: 0.00 },
+            { maxQuestLv: 10, lv1: 0.00, lv2: 0.20, lv3: 0.30, lv4: 0.50, lv5: 0.00 },
+            { maxQuestLv: 11, lv1: 0.00, lv2: 0.00, lv3: 0.30, lv4: 0.50, lv5: 0.20 },
+            { maxQuestLv: 99, lv1: 0.00, lv2: 0.00, lv3: 0.15, lv4: 0.45, lv5: 0.40 }
+        ];
 
-    var tiers = (dropCfg && dropCfg.tiers) || [
-        { maxLevel: 3,   lv1: 1.00, lv2: 0.00, lv3: 0.00, lv4: 0.00 },
-        { maxLevel: 5,   lv1: 0.50, lv2: 0.50, lv3: 0.00, lv4: 0.00 },
-        { maxLevel: 7,   lv1: 0.25, lv2: 0.75, lv3: 0.00, lv4: 0.00 },
-        { maxLevel: 9,   lv1: 0.15, lv2: 0.60, lv3: 0.25, lv4: 0.00 },
-        { maxLevel: 11,  lv1: 0.00, lv2: 0.50, lv3: 0.40, lv4: 0.10 },
-        { maxLevel: 99,  lv1: 0.00, lv2: 0.20, lv3: 0.30, lv4: 0.50 }
-    ];
+    var tier = tiers.find(function (t) { return qLv <= t.maxQuestLv; }) || tiers[tiers.length - 1];
+    return {
+        lv1: tier.lv1 || 0,
+        lv2: tier.lv2 || 0,
+        lv3: tier.lv3 || 0,
+        lv4: tier.lv4 || 0,
+        lv5: tier.lv5 || 0
+    };
+}
 
-    var tier = tiers.find(function (t) { return effLv <= t.maxLevel; }) || tiers[tiers.length - 1];
-    var lv4Prob = (effLv >= minLv3) ? (tier.lv4 || 0) : 0;
-    var lv3Prob = (effLv >= minLv3) ? (tier.lv3 || 0) : 0;
-    var lv2Prob = (effLv >= minTierLv) ? (tier.lv2 || 0) : 0;
+function getDropExpectedValueForQuestLevel(reqItemLv) {
+    var d = getDropDistributionForQuestLevel(reqItemLv);
+    var p5 = d.lv5 || 0;
+    var p4 = d.lv4 || 0;
+    var p3 = d.lv3 || 0;
+    var p2 = d.lv2 || 0;
+    var p1 = (d.lv1 != null) ? d.lv1 : Math.max(0, 1.0 - p2 - p3 - p4 - p5);
+    return Math.max(1.0, (p1 * 1) + (p2 * 2) + (p3 * 4) + (p4 * 8) + (p5 * 16));
+}
 
-    var rRand = rand();
-    if (lv4Prob > 0 && rRand < lv4Prob) return 4;
-    if (effLv >= minLv3 && rRand < lv4Prob + lv3Prob) return 3;
-    if (effLv >= minTierLv && rRand < lv4Prob + lv3Prob + lv2Prob) return 2;
+// Tính toán cấp độ rơi của vật phẩm từ thùng sinh đồ (Lv.1 .. Lv.5)
+// CHỈ phụ thuộc vào cấp độ item yêu cầu của nhánh / máy phát đó (không phụ thuộc cấp độ người chơi)
+function getGeneratorDropLevel(levelNum, genId, pickedLine, explicitOrders) {
+    var reqItemLv = 0;
+    if (pickedLine) {
+        reqItemLv = getLineActiveQuestMaxLevel(pickedLine, explicitOrders);
+    } else if (genId) {
+        reqItemLv = getGeneratorActiveQuestMaxLevel(genId, explicitOrders);
+    }
+    var d = getDropDistributionForQuestLevel(reqItemLv);
+    var r = rand();
+    var acc = d.lv5 || 0;
+    if (acc > 0 && r < acc) return 5;
+    acc += (d.lv4 || 0);
+    if (d.lv4 > 0 && r < acc) return 4;
+    acc += (d.lv3 || 0);
+    if (d.lv3 > 0 && r < acc) return 3;
+    acc += (d.lv2 || 0);
+    if (d.lv2 > 0 && r < acc) return 2;
     return 1;
 }
 
-// Giá trị kỳ vọng tương đương Lv.1 của 1 lần bấm sinh đồ theo cấp độ màn chơi:
+// Giá trị kỳ vọng tương đương Lv.1 của 1 lần bấm sinh đồ theo cấp độ item yêu cầu:
 // Lv.1 = 1 điểm, Lv.2 = 2 điểm, Lv.3 = 4 điểm, Lv.4 = 8 điểm, Lv.5 = 16 điểm
-function getGeneratorDropExpectedValue(levelNum, genId) {
-    var dropCfg = (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.gameplay && GAME_CONFIG.gameplay.generatorDrops)
-        ? GAME_CONFIG.gameplay.generatorDrops
-        : null;
-
-    var effLv = Math.max(1, levelNum || 1);
-    var qMaxLv = getGeneratorActiveQuestMaxLevel(genId);
-    var capCfg = dropCfg && dropCfg.capstoneQuestDrops;
-    if (qMaxLv >= 12 && capCfg && capCfg.lv12) {
-        var c12 = capCfg.lv12;
-        return ((c12.lv2 || 0) * 2) + ((c12.lv3 || 0) * 4) + ((c12.lv4 || 0) * 8) + ((c12.lv5 || 0) * 16);
+function getGeneratorDropExpectedValue(levelNum, genId, pickedLine, explicitOrders) {
+    var reqItemLv = 0;
+    if (pickedLine) {
+        reqItemLv = getLineActiveQuestMaxLevel(pickedLine, explicitOrders);
+    } else if (genId) {
+        reqItemLv = getGeneratorActiveQuestMaxLevel(genId, explicitOrders);
     }
-    if (qMaxLv === 11 && capCfg && capCfg.lv11) {
-        var c11 = capCfg.lv11;
-        return ((c11.lv2 || 0) * 2) + ((c11.lv3 || 0) * 4) + ((c11.lv4 || 0) * 8) + ((c11.lv5 || 0) * 16);
-    }
-    if (isGeneratorHighLevelActive(genId, effLv)) {
-        var hl = (dropCfg && dropCfg.highLevelQuestDrops) ? dropCfg.highLevelQuestDrops : { lv4: 0.50, lv3: 0.30, lv2: 0.20 };
-        return ((hl.lv2 || 0) * 2) + ((hl.lv3 || 0) * 4) + ((hl.lv4 || 0) * 8); // = 5.6 điểm kỳ vọng
-    }
-
-    var minTierLv = (dropCfg && dropCfg.minLevelForTierDrops != null) ? dropCfg.minLevelForTierDrops : 4;
-    var minLv3 = (dropCfg && dropCfg.minLevelForLv3Drops != null) ? dropCfg.minLevelForLv3Drops : 8;
-    if (effLv < minTierLv) return 1.0;
-
-    var tiers = (dropCfg && dropCfg.tiers) || [
-        { maxLevel: 3,   lv1: 1.00, lv2: 0.00, lv3: 0.00, lv4: 0.00 },
-        { maxLevel: 5,   lv1: 0.50, lv2: 0.50, lv3: 0.00, lv4: 0.00 },
-        { maxLevel: 7,   lv1: 0.25, lv2: 0.75, lv3: 0.00, lv4: 0.00 },
-        { maxLevel: 9,   lv1: 0.15, lv2: 0.60, lv3: 0.25, lv4: 0.00 },
-        { maxLevel: 11,  lv1: 0.00, lv2: 0.50, lv3: 0.40, lv4: 0.10 },
-        { maxLevel: 99,  lv1: 0.00, lv2: 0.20, lv3: 0.30, lv4: 0.50 }
-    ];
-
-    var tier = tiers.find(function (t) { return effLv <= t.maxLevel; }) || tiers[tiers.length - 1];
-    var p4 = (effLv >= minLv3) ? (tier.lv4 || 0) : 0;
-    var p3 = (effLv >= minLv3) ? (tier.lv3 != null ? tier.lv3 : 0.0) : 0.0;
-    var p2 = tier.lv2 != null ? tier.lv2 : 0.0;
-    var p1 = tier.lv1 != null ? tier.lv1 : Math.max(0, 1.0 - p2 - p3 - p4);
-    return Math.max(1.0, (p1 * 1) + (p2 * 2) + (p3 * 4) + (p4 * 8));
+    return getDropExpectedValueForQuestLevel(reqItemLv);
 }
 
 // Lấy danh sách các đơn hàng ĐANG HIỂN THỊ trên thanh nhiệm vụ (tối đa maxSimultaneousNpcs khay NPC)
@@ -1091,16 +1048,14 @@ function spawnItem(board, genId, activeOrders, levelCfg, opts) {
     } else {
         wasUnwanted = false;
     }
-    var pLv = (typeof SAVE !== 'undefined' && SAVE && typeof SAVE.playerLevel === 'number')
-        ? SAVE.playerLevel
-        : ((typeof currentLevel !== 'undefined' && currentLevel) ? currentLevel : ((levelCfg && (levelCfg.num || levelCfg.level)) || 1));
-    var minTierLv = (dropCfg && dropCfg.minLevelForTierDrops != null) ? dropCfg.minLevelForTierDrops : 4;
-    var dropLv = getGeneratorDropLevel(pLv, genId);
+    var reqItemLv = getLineActiveQuestMaxLevel(pickedLine, activeOrders);
+    var minTierQuestLv = (dropCfg && dropCfg.minQuestLevelForTierDrops != null) ? dropCfg.minQuestLevelForTierDrops : 5;
+    var dropLv = getGeneratorDropLevel(0, genId, pickedLine, activeOrders);
 
     // Khi bàn cờ sắp đầy (<= 6 ô trống), nếu nhánh vừa chọn đang có món lẻ hoặc nhện chờ ghép thì khớp đúng cấp đó để ghép ngay
-    // (nhưng chỉ cho phép sinh Lv.2 khi người chơi đã đạt tối thiểu Level 4 theo đúng luật minLevelForTierDrops)
+    // (chỉ cho phép sinh Lv.2 khi nhánh đó đang có nhiệm vụ yêu cầu >= minQuestLevelForTierDrops)
     if (smartAssist && empty.length <= 6) {
-        var maxAllowedAssistLv = (pLv >= minTierLv) ? 2 : 1;
+        var maxAllowedAssistLv = (reqItemLv >= minTierQuestLv) ? 2 : 1;
         if (webLowLvByLine[pickedLine] && webLowLvByLine[pickedLine] <= maxAllowedAssistLv) {
             dropLv = webLowLvByLine[pickedLine];
         } else if (oddLowLvByLine[pickedLine] && oddLowLvByLine[pickedLine] <= maxAllowedAssistLv) {
@@ -2972,11 +2927,8 @@ function getSlot1RestOrdersForLevel(lv) {
 }
 window.getSlot1RestOrdersForLevel = getSlot1RestOrdersForLevel;
 
-// Ước tính EV rơi đồ của một máy phát cho chính nhóm đơn hàng candidateIds (không làm bẩn SAVE)
+// Ước tính EV rơi đồ của một máy phát cho chính nhóm đơn hàng candidateIds (CHỈ phụ thuộc cấp độ item yêu cầu)
 function estimateOrderGenEVForSet(genId, playerLv, orderIds) {
-    var dropCfg = (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.gameplay && GAME_CONFIG.gameplay.generatorDrops)
-        ? GAME_CONFIG.gameplay.generatorDrops
-        : null;
     var genBranches = (typeof GENERATOR_BRANCH_MAP !== 'undefined' && GENERATOR_BRANCH_MAP && GENERATOR_BRANCH_MAP[genId])
         ? GENERATOR_BRANCH_MAP[genId]
         : [];
@@ -2985,50 +2937,19 @@ function estimateOrderGenEVForSet(genId, playerLv, orderIds) {
         for (var i = 0; i < orderIds.length; i++) {
             var oid = orderIds[i];
             if (!oid) continue;
-            var ln = (typeof itemLine === 'function') ? itemLine(oid) : oid.split('_lv')[0];
+            var ln = (typeof itemLine === 'function') ? itemLine(oid) : String(oid).split('_lv')[0];
             var lv = (typeof itemLevel === 'function') ? itemLevel(oid) : (parseInt(String(oid).split('_lv')[1], 10) || 1);
             if (genBranches.indexOf(ln) !== -1 && lv > maxQLv) {
                 maxQLv = lv;
             }
         }
     }
-    var capCfg = dropCfg && dropCfg.capstoneQuestDrops;
-    if (maxQLv >= 12 && capCfg && capCfg.lv12) {
-        var c12 = capCfg.lv12;
-        return ((c12.lv2 || 0) * 2) + ((c12.lv3 || 0) * 4) + ((c12.lv4 || 0) * 8) + ((c12.lv5 || 0) * 16);
-    }
-    if (maxQLv === 11 && capCfg && capCfg.lv11) {
-        var c11 = capCfg.lv11;
-        return ((c11.lv2 || 0) * 2) + ((c11.lv3 || 0) * 4) + ((c11.lv4 || 0) * 8) + ((c11.lv5 || 0) * 16);
-    }
-    if (maxQLv >= 8 || playerLv >= 12) {
-        var hl = (dropCfg && dropCfg.highLevelQuestDrops) ? dropCfg.highLevelQuestDrops : { lv4: 0.50, lv3: 0.30, lv2: 0.20 };
-        return ((hl.lv2 || 0) * 2) + ((hl.lv3 || 0) * 4) + ((hl.lv4 || 0) * 8);
-    }
-    var minTierLv = (dropCfg && dropCfg.minLevelForTierDrops != null) ? dropCfg.minLevelForTierDrops : 4;
-    var minLv3 = (dropCfg && dropCfg.minLevelForLv3Drops != null) ? dropCfg.minLevelForLv3Drops : 8;
-    if (playerLv < minTierLv) return 1.0;
-    var tiers = (dropCfg && dropCfg.tiers) || [
-        { maxLevel: 3,   lv1: 1.00, lv2: 0.00, lv3: 0.00, lv4: 0.00 },
-        { maxLevel: 5,   lv1: 0.50, lv2: 0.50, lv3: 0.00, lv4: 0.00 },
-        { maxLevel: 7,   lv1: 0.25, lv2: 0.75, lv3: 0.00, lv4: 0.00 },
-        { maxLevel: 9,   lv1: 0.15, lv2: 0.60, lv3: 0.25, lv4: 0.00 },
-        { maxLevel: 11,  lv1: 0.00, lv2: 0.50, lv3: 0.40, lv4: 0.10 },
-        { maxLevel: 99,  lv1: 0.00, lv2: 0.20, lv3: 0.30, lv4: 0.50 }
-    ];
-    var tier = tiers.find(function (t) { return playerLv <= t.maxLevel; }) || tiers[tiers.length - 1];
-    var p4 = (playerLv >= minLv3) ? (tier.lv4 || 0) : 0;
-    var p3 = (playerLv >= minLv3) ? (tier.lv3 || 0) : 0;
-    var p2 = tier.lv2 || 0;
-    var p1 = (tier.lv1 != null) ? tier.lv1 : Math.max(0, 1.0 - p2 - p3 - p4);
-    return Math.max(1.0, (p1 * 1) + (p2 * 2) + (p3 * 4) + (p4 * 8));
+    return getDropExpectedValueForQuestLevel(maxQLv);
 }
 
 function estimateSingleItemEnergy(itemId, playerLv, orderIds) {
-    var ln = (typeof itemLine === 'function') ? itemLine(itemId) : itemId.split('_lv')[0];
     var lv = (typeof itemLevel === 'function') ? itemLevel(itemId) : (parseInt(String(itemId).split('_lv')[1], 10) || 1);
-    var genId = (typeof getGeneratorForLine === 'function') ? getGeneratorForLine(ln) : 'generator_cooler';
-    var ev = estimateOrderGenEVForSet(genId, playerLv, orderIds);
+    var ev = getDropExpectedValueForQuestLevel(lv);
     return Math.max(1, Math.pow(2, lv - 1) / ev) * 1.35;
 }
 

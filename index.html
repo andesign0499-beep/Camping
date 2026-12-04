@@ -182,6 +182,11 @@
         <!-- HEADER DÙNG CHUNG CHO CẢ BÀN CHƠI & TRẠI CỦA TÔI -->
         <header id="game-header">
             <button id="btn-world-map" class="hud-icon-btn map-hud-btn profile-hud-btn" title="Hồ Sơ Trại Viên (Profile)" aria-label="Hồ Sơ Trại Viên">
+                <span class="ui-tray-3slice-bg" aria-hidden="true">
+                    <span class="ui-t3-left"></span>
+                    <span class="ui-t3-mid"></span>
+                    <span class="ui-t3-right"></span>
+                </span>
                 <img id="hud-player-avatar-img" class="hud-player-avatar-img" src="assets/images/avata/a01.jpg" alt="Ảnh đại diện">
                 <span id="current-lv-badge" class="lv-map-badge"><span class="lv-map-num">1</span></span>
             </button>
@@ -249,25 +254,31 @@
 
                     <!-- DẢI NGANG SÁT MÉP TRÊN BÀN CỜ: [Ô MÁY PHÁT CHỜ] + [NHIỆM VỤ 3d4h] + [CÁC NPC & KHAY ĐƠN CUỘN NGANG] -->
                     <div id="merge-order-strip" class="merge-order-strip">
-                        <div id="order-strip-left-dock" class="order-strip-left-dock">
-                            <!-- NÚT MINI-GAME LẤY MẬT ONG (1/5 VÉ) BÁM MÉP TRÁI PHÍA TRÊN DOCK -->
-                            <button id="btn-minigame-entry" class="minigame-entry-btn" type="button" title="Mini-game Lấy Mật Ong (1/5 vé)">
-                                <span class="minigame-entry-thumb-wrap">
-                                    <img src="assets/Minigame/matong/img_ve.png" class="minigame-entry-thumb" alt="Lấy Mật Ong">
-                                </span>
-                                <span id="minigame-ready-dot" class="ui-count-badge minigame-ready-dot" style="display:none;">!</span>
-                                <span class="ui-number-pill minigame-ticket-pill"><span id="minigame-ticket-label">1/5</span></span>
-                            </button>
-                            <div id="pending-gen-host" class="pending-gen-host"></div>
-                            <button id="btn-daily-pass" class="round-ui-btn order-strip-daily-round-btn" type="button" title="Lịch Điểm Danh 7 Ngày & Nhiệm Vụ Hàng Ngày">
-                                <span class="round-ui-bg" aria-hidden="true"></span>
-                                <img src="assets/images_webp/ui/icon_nhiemvu.webp?v=11.51" class="round-ui-icon daily-task-img" alt="Nhiệm vụ">
-                                <span id="daily-pass-badge" class="ui-count-badge" style="display:none;">0</span>
-                                <span class="ui-number-pill"><span id="daily-pass-timer-label">7d0h</span></span>
-                            </button>
-                        </div>
+                        <div id="merge-order-track" class="merge-order-track">
+                            <div id="order-strip-left-dock" class="order-strip-left-dock">
+                                <!-- NÚT MINI-GAME LẤY MẬT ONG (chỉ hiện khi đủ 5 vé) BÁM MÉP TRÁI PHÍA TRÊN DOCK -->
+                                <button id="btn-minigame-entry" class="minigame-entry-btn" type="button" style="display:none;" title="Mini-game Lấy Mật Ong (5 vé / lượt)">
+                                    <span class="minigame-entry-thumb-wrap">
+                                        <span class="ui-tray-3slice-bg" aria-hidden="true">
+                                            <span class="ui-t3-left"></span>
+                                            <span class="ui-t3-mid"></span>
+                                            <span class="ui-t3-right"></span>
+                                        </span>
+                                        <img src="assets/Minigame/matong/img_ve.png" class="minigame-entry-thumb" alt="Lấy Mật Ong">
+                                    </span>
+                                    <span class="ui-number-pill minigame-ticket-pill"><span id="minigame-ticket-label">5/5</span></span>
+                                </button>
+                                <div id="pending-gen-host" class="pending-gen-host"></div>
+                                <button id="btn-daily-pass" class="round-ui-btn order-strip-daily-round-btn" type="button" title="Lịch Điểm Danh 7 Ngày & Nhiệm Vụ Hàng Ngày">
+                                    <span class="round-ui-bg" aria-hidden="true"></span>
+                                    <img src="assets/images_webp/ui/icon_nhiemvu.webp?v=11.51" class="round-ui-icon daily-task-img" alt="Nhiệm vụ">
+                                    <span id="daily-pass-badge" class="ui-count-badge" style="display:none;">0</span>
+                                    <span class="ui-number-pill"><span id="daily-pass-timer-label">7d0h</span></span>
+                                </button>
+                            </div>
 
-                        <div id="orders-container" class="merge-orders-scroll"></div>
+                            <div id="orders-container" class="merge-orders-scroll"></div>
+                        </div>
                     </div>
                 </div>
             </div>

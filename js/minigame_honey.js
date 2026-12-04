@@ -74,15 +74,18 @@
     }
 
     function ensureSaveMinigameState() {
-        if (typeof SAVE === 'undefined' || !SAVE) return { honey: 1, honeyStage: 1 };
+        if (typeof SAVE === 'undefined' || !SAVE) return { honey: 1, honeyStage: 1, honeyWins: 0 };
         if (!SAVE.minigameTickets || typeof SAVE.minigameTickets !== 'object') {
-            SAVE.minigameTickets = { honey: 1, honeyStage: 1 };
+            SAVE.minigameTickets = { honey: 1, honeyStage: 1, honeyWins: 0 };
         }
         if (typeof SAVE.minigameTickets.honey !== 'number' || SAVE.minigameTickets.honey < 0) {
             SAVE.minigameTickets.honey = 1;
         }
         if (typeof SAVE.minigameTickets.honeyStage !== 'number' || SAVE.minigameTickets.honeyStage < 1) {
             SAVE.minigameTickets.honeyStage = 1;
+        }
+        if (typeof SAVE.minigameTickets.honeyWins !== 'number' || SAVE.minigameTickets.honeyWins < 0) {
+            SAVE.minigameTickets.honeyWins = Math.max(0, SAVE.minigameTickets.honeyStage - 1);
         }
         return SAVE.minigameTickets;
     }
@@ -96,32 +99,38 @@
         var lbl = document.getElementById('minigame-ticket-label');
         var btn = document.getElementById('btn-minigame-entry');
         var badge = document.getElementById('minigame-ready-dot');
+        var ready = st.honey >= TICKET_TARGET;
         if (lbl) {
             lbl.textContent = st.honey + '/' + TICKET_TARGET;
         }
         if (btn) {
-            var ready = st.honey >= TICKET_TARGET;
+            btn.style.display = ready ? 'flex' : 'none';
             btn.classList.toggle('is-ready', ready);
-            btn.title = ready
-                ? 'Đủ ' + st.honey + '/' + TICKET_TARGET + ' vé Mật Ong! Chạm để cùng Golden đi lấy mật ngay!'
-                : 'Mini-game Lấy Mật Ong (' + st.honey + '/' + TICKET_TARGET + ' vé): Hoàn thành đơn NPC để tích vé hoặc bấm để Chơi Thử!';
+            btn.title = 'Đủ ' + st.honey + '/' + TICKET_TARGET + ' vé Mật Ong! Chạm để cùng Golden đi lấy mật ngay!';
         }
         if (badge) {
-            badge.style.display = (st.honey >= TICKET_TARGET) ? 'flex' : 'none';
+            badge.style.display = 'none';
         }
     }
 
-    // Hiệu ứng tấm vé mật ong bay từ khay NPC vừa giao về thẳng nút Mini-game góc trái
+    // Hiệu ứng tấm vé mật ong bay từ khay NPC vừa giao về thẳng nút Mini-game góc trái (chỉ hiện nút khi đủ 5 vé)
     function awardTicketFromOrder(sourceEl, count) {
         var amt = (typeof count === 'number' && count > 0) ? count : 1;
         var st = ensureSaveMinigameState();
+        var prevTickets = st.honey;
         st.honey += amt;
         if (typeof saveGame === 'function') saveGame();
 
+        var isReadyNow = st.honey >= TICKET_TARGET;
         var targetBtn = document.getElementById('btn-minigame-entry');
-        if (!sourceEl || !targetBtn || (typeof window !== 'undefined' && window.autoBotRunning)) {
+        if (!isReadyNow || !sourceEl || !targetBtn || (typeof window !== 'undefined' && window.autoBotRunning)) {
             updateTicketHUD();
             return;
+        }
+
+        // Nếu vừa đạt mốc đủ 5 vé, bật hiển thị nút trước để tấm vé thứ 5 bay thẳng vào icon
+        if (prevTickets < TICKET_TARGET && isReadyNow) {
+            updateTicketHUD();
         }
 
         var sRect = sourceEl.getBoundingClientRect();
@@ -699,13 +708,18 @@
 
             if (state.useTickets) {
                 st.honeyStage = (st.honeyStage || 1) + 1;
+                st.honeyWins = (typeof st.honeyWins === 'number' ? st.honeyWins : 0) + 1;
             }
             if (typeof updateUIStats === 'function') updateUIStats();
             if (typeof saveGame === 'function') saveGame();
 
             closeHoneyMinigame();
+            updateTicketHUD();
 
-            var anchorEl = document.getElementById('btn-minigame-entry') || document.body;
+            var mgBtn = document.getElementById('btn-minigame-entry');
+            var anchorEl = (mgBtn && mgBtn.style.display !== 'none')
+                ? mgBtn
+                : (document.getElementById('btn-daily-pass') || document.getElementById('grid-board') || document.body);
             if (typeof spawnFlyingCurrency === 'function') {
                 spawnFlyingCurrency(anchorEl, 'energy', energyGain);
                 spawnFlyingCurrency(anchorEl, 'gold', Math.min(90, goldGain));
@@ -1667,6 +1681,15 @@
         close: closeHoneyMinigame,
         updateHUD: updateTicketHUD,
         awardTicketFromOrder: awardTicketFromOrder,
-        getTicketCount: getTicketCount
+        getTicketCount: getTicketCount,
+        getStats: function () {
+            var st = ensureSaveMinigameState();
+            return {
+                tickets: st.honey || 0,
+                target: TICKET_TARGET,
+                wins: typeof st.honeyWins === 'number' ? st.honeyWins : Math.max(0, (st.honeyStage || 1) - 1),
+                stage: st.honeyStage || 1
+            };
+        }
     };
 })();

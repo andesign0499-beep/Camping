@@ -1261,24 +1261,11 @@ function getChainGenerator(line) {
     };
 }
 
-// Thưởng khi mở khóa lần đầu trong Cẩm Nang: trả về { coins, gems } (đọc từ GAME_CONFIG.discoveryBook)
+// Thưởng khi mở khóa lần đầu trong Cẩm Nang: mỗi vật phẩm chỉ thưởng 1 Kim cương (không lẫn Vàng)
 function getBookReward(id) {
     var cfg = (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.discoveryBook) ? GAME_CONFIG.discoveryBook : null;
-    var lv = parseInt(String(id).split('_lv')[1], 10) || 1;
-    var mul = (cfg && typeof cfg.coinsMultiplier === 'number') ? cfg.coinsMultiplier : 25;
-    var gemMin = (cfg && typeof cfg.gemUnlockMinLevel === 'number') ? cfg.gemUnlockMinLevel : 5;
-    var gemAmt = (cfg && typeof cfg.gemsReward === 'number') ? cfg.gemsReward : 1;
-    var gemHighMin = (cfg && typeof cfg.gemsHighMinLevel === 'number') ? cfg.gemsHighMinLevel : 8;
-    var gemHighAmt = (cfg && typeof cfg.gemsHighReward === 'number') ? cfg.gemsHighReward : 2;
-    var gemCapMin = (cfg && typeof cfg.gemsCapstoneMinLevel === 'number') ? cfg.gemsCapstoneMinLevel : 10;
-    var gemCapAmt = (cfg && typeof cfg.gemsCapstoneReward === 'number') ? cfg.gemsCapstoneReward : 3;
-
-    var coins = lv * mul;
-    var gems = 0;
-    if (lv >= gemCapMin) gems = gemCapAmt;
-    else if (lv >= gemHighMin) gems = gemHighAmt;
-    else if (lv >= gemMin) gems = gemAmt;
-    return { coins: coins, gems: gems };
+    var gems = (cfg && typeof cfg.gemsReward === 'number') ? cfg.gemsReward : 1;
+    return { coins: 0, gems: gems };
 }
 
 function getChainBookReward(line) {

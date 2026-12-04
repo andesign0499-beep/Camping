@@ -700,32 +700,34 @@ var GAME_CONFIG = {
                 generator_wood:     { bep: 1, hoa: 0.45 },                 // Gốc Cây Thảo Mộc (Tự Sinh 0⚡): Lửa & Bếp (chính) + Hoa Rừng (phụ hiếm)
                 generator_animal:   { thucung: 1, cauca: 0.45 }            // Giỏ Thú Cưng: Đồ Chơi Thú Cưng (chính) + Câu Cá (phụ hiếm)
             },
-            minLevelForTierDrops: 4,    // Bắt đầu sinh đồ Lv.2 từ Level 4 (Level 1-3 sinh 100% đồ Lv.1)
-            minLevelForLv3Drops: 8,     // Từ Level 8 trở lên bắt đầu pha thêm đồ Lv.3 mượt mà (không bị tụt EV)
-            // Công thức đặc biệt: Khi người chơi làm nhiệm vụ với item từ Level 8 trở lên (chỉ áp dụng cho máy phát chứa món đó)
-            // HOẶC khi cấp độ tài khoản người chơi >= 12 (áp dụng cho tất cả máy phát):
-            // Tăng tỷ lệ rơi Cấp 4 = 50%, Cấp 3 = 30%, Cấp 2 = 20%, Cấp 1 = 0%
+            // Cơ chế cấp độ sinh đồ CHỈ phụ thuộc vào cấp độ vật phẩm đang yêu cầu trên thanh nhiệm vụ
+            // (không phụ thuộc cấp độ tài khoản người chơi để máy phát mới luôn sinh đủ từ Level 1):
+            // - Không có đơn / đơn yêu cầu <= Lv.4: 100% Lv.1
+            // - Đơn yêu cầu Lv.5: 50% Lv.1, 50% Lv.2
+            // - Đơn yêu cầu Lv.6: 25% Lv.1, 75% Lv.2
+            // - Đơn yêu cầu Lv.7: 15% Lv.1, 60% Lv.2, 25% Lv.3
+            // - Đơn yêu cầu Lv.8 - Lv.10: 20% Lv.2, 30% Lv.3, 50% Lv.4
+            // - Đơn yêu cầu Lv.11 - Lv.12: Chế độ Siêu Cấp (pha Lv.5 + Lv.4 + Lv.3)
+            minQuestLevelForTierDrops: 5,
             highLevelQuestDrops: {
                 minQuestLevel: 8,
-                minPlayerLevel: 12,
                 lv4: 0.50,
                 lv3: 0.30,
                 lv2: 0.20,
                 lv1: 0.00
             },
-            // Chế độ Siêu Cấp (Capstone Boost): Chỉ kích hoạt cho máy phát đang gánh nhiệm vụ đỉnh cao Lv.11 - Lv.12
-            // giúp món Lv.11-12 nằm trong ~1 bình năng lượng (165-260⚡) thay vì kéo dài 4-6 tiếng
             capstoneQuestDrops: {
-                lv11: { lv5: 0.20, lv4: 0.50, lv3: 0.30, lv2: 0.00 },
-                lv12: { lv5: 0.40, lv4: 0.45, lv3: 0.15, lv2: 0.00 }
+                lv11: { lv5: 0.20, lv4: 0.50, lv3: 0.30, lv2: 0.00, lv1: 0.00 },
+                lv12: { lv5: 0.40, lv4: 0.45, lv3: 0.15, lv2: 0.00, lv1: 0.00 }
             },
-            tiers: [
-                { maxLevel: 3,  lv1: 1.00, lv2: 0.00, lv3: 0.00, lv4: 0.00 }, // Level 1-3:  100% Cấp 1 (EV 1.00)
-                { maxLevel: 5,  lv1: 0.50, lv2: 0.50, lv3: 0.00, lv4: 0.00 }, // Level 4-5:  50% C1, 50% C2 (EV 1.50)
-                { maxLevel: 7,  lv1: 0.25, lv2: 0.75, lv3: 0.00, lv4: 0.00 }, // Level 6-7:  25% C1, 75% C2 (EV 1.75)
-                { maxLevel: 9,  lv1: 0.15, lv2: 0.60, lv3: 0.25, lv4: 0.00 }, // Level 8-9:  15% C1, 60% C2, 25% C3 (EV 2.35)
-                { maxLevel: 11, lv1: 0.00, lv2: 0.50, lv3: 0.40, lv4: 0.10 }, // Level 10-11: 50% C2, 40% C3, 10% C4 (EV 3.40)
-                { maxLevel: 99, lv1: 0.00, lv2: 0.20, lv3: 0.30, lv4: 0.50 }  // Level 12+:  50% C4, 30% C3, 20% C2 (EV 5.60)
+            questItemTiers: [
+                { maxQuestLv: 4,  lv1: 1.00, lv2: 0.00, lv3: 0.00, lv4: 0.00, lv5: 0.00 }, // Không có đơn hoặc <= Lv.4: 100% Cấp 1 (EV 1.00)
+                { maxQuestLv: 5,  lv1: 0.50, lv2: 0.50, lv3: 0.00, lv4: 0.00, lv5: 0.00 }, // Yêu cầu Lv.5:  50% C1, 50% C2 (EV 1.50)
+                { maxQuestLv: 6,  lv1: 0.25, lv2: 0.75, lv3: 0.00, lv4: 0.00, lv5: 0.00 }, // Yêu cầu Lv.6:  25% C1, 75% C2 (EV 1.75)
+                { maxQuestLv: 7,  lv1: 0.15, lv2: 0.60, lv3: 0.25, lv4: 0.00, lv5: 0.00 }, // Yêu cầu Lv.7:  15% C1, 60% C2, 25% C3 (EV 2.35)
+                { maxQuestLv: 10, lv1: 0.00, lv2: 0.20, lv3: 0.30, lv4: 0.50, lv5: 0.00 }, // Yêu cầu Lv.8-10: 20% C2, 30% C3, 50% C4 (EV 5.60)
+                { maxQuestLv: 11, lv1: 0.00, lv2: 0.00, lv3: 0.30, lv4: 0.50, lv5: 0.20 }, // Yêu cầu Lv.11: 30% C3, 50% C4, 20% C5 (EV 8.40)
+                { maxQuestLv: 99, lv1: 0.00, lv2: 0.00, lv3: 0.15, lv4: 0.45, lv5: 0.40 }  // Yêu cầu Lv.12+: 15% C3, 45% C4, 40% C5 (EV 10.60)
             ]
         },
 
@@ -795,15 +797,16 @@ var GAME_CONFIG = {
 
     // -------------------------------------------------------------------------
     // 9. THƯỞNG SỔ TAY CẨM NANG KHÁM PHÁ (DISCOVERY BOOK - 1.1)
+    // Mỗi vật phẩm khám phá lần đầu: chỉ thưởng 1 Kim cương (không lẫn Vàng)
     // -------------------------------------------------------------------------
     discoveryBook: {
-        coinsMultiplier: 1,
-        gemUnlockMinLevel: 5,
+        coinsMultiplier: 0,
+        gemUnlockMinLevel: 1,
         gemsReward: 1,
-        gemsHighMinLevel: 8,
-        gemsHighReward: 2,
-        gemsCapstoneMinLevel: 10,
-        gemsCapstoneReward: 3,
+        gemsHighMinLevel: 99,
+        gemsHighReward: 1,
+        gemsCapstoneMinLevel: 99,
+        gemsCapstoneReward: 1,
         chainCompletionReward: {
             energy: 30,
             gems: 5,

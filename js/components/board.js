@@ -1124,13 +1124,15 @@ function playCoinChime(stepIdx) {
 // Hiệu ứng mưa đồng Vàng (icon_glod.png), Kim Cương (icon_ruby.png) & Năng Lượng (icon_nangluong.png) kèm số tiền bay lần lượt lên thanh HUD
 var _activeFlyingCurrencyCount = 0;
 
-function spawnFlyingCurrency(sourceEl, type, amount) {
+function spawnFlyingCurrency(sourceEl, type, amount, opts) {
     if (!sourceEl || amount <= 0) return;
 
-    // Khi Bot tự chơi hoặc khi đang có quá nhiều đồng bay trên màn hình (> 6):
+    var directLift = !!(opts && opts.directLift);
+
+    // Khi Bot tự chơi hoặc khi đang có quá nhiều đồng bay trên màn hình (> 12):
     // Cập nhật UI ngay lập tức không tạo thêm DOM animation để duy trì ổn định 60 FPS
     var isBot = (typeof window !== 'undefined' && window.autoBotRunning);
-    if (isBot || _activeFlyingCurrencyCount >= 6) {
+    if (isBot || _activeFlyingCurrencyCount >= 12) {
         updateUIStats();
         return;
     }
@@ -1158,7 +1160,9 @@ function spawnFlyingCurrency(sourceEl, type, amount) {
     // Chùm đồng xu / năng lượng bung tỏa rồi hút cong về HUD kiểu Flambé
     var count = type === 'ruby'
         ? Math.min(Math.max(1, amount), 3)
-        : (type === 'energy' ? Math.min(Math.max(1, Math.ceil(amount / 8)), 4) : Math.min(Math.max(2, Math.round(amount / 15)), 4));
+        : (type === 'energy'
+            ? Math.min(Math.max(1, Math.ceil(amount / 8)), 4)
+            : (amount <= 1 ? 1 : Math.min(Math.max(2, Math.round(amount / 15)), 4)));
 
     var basePerPiece = Math.floor(amount / count);
     var remainder = amount - basePerPiece * count;
@@ -1168,15 +1172,15 @@ function spawnFlyingCurrency(sourceEl, type, amount) {
         if (pieceVal <= 0) pieceVal = 1;
 
         _activeFlyingCurrencyCount++;
-        setTimeout(() => {
+        let launchPiece = () => {
             let coin = document.createElement('img');
             coin.src = iconSrc;
             coin.className = 'flying-currency';
 
             let angle = (i / Math.max(1, count)) * Math.PI * 2 + (Math.random() - 0.5) * 0.5;
             let burstRadius = 18 + Math.random() * 12;
-            let burstX = Math.cos(angle) * burstRadius;
-            let burstY = Math.sin(angle) * burstRadius;
+            let burstX = directLift ? 0 : Math.cos(angle) * burstRadius;
+            let burstY = directLift ? -18 : Math.sin(angle) * burstRadius;
             let sx = startX;
             let sy = startY;
 
@@ -1187,7 +1191,7 @@ function spawnFlyingCurrency(sourceEl, type, amount) {
             // Tạo số tiền (+X) bay lên lần lượt theo từng đồng xu
             let numTag = document.createElement('div');
             numTag.textContent = '+' + pieceVal;
-            numTag.style.cssText = 'position:fixed;pointer-events:none;z-index:180001;font-family:"Baloo 2","Nunito",sans-serif;' +
+            numTag.style.cssText = 'position:fixed;pointer-events:none;z-index:270001;font-family:"Baloo 2","Nunito",sans-serif;' +
                 'font-weight:800;font-size:12px;line-height:16px;padding:0 4px;border-radius:4px;color:#fff;' +
                 'background:' + badgeColor + ';box-shadow:0 2px 4px rgba(0,0,0,0.3);' +
                 'left:' + (sx + burstX * 0.6) + 'px;top:' + (sy - 8) + 'px;';
@@ -1202,11 +1206,12 @@ function spawnFlyingCurrency(sourceEl, type, amount) {
 
             let dx = endX - sx;
             let dy = endY - sy;
-            let arcX = dx * 0.42 + (i % 2 === 0 ? -24 : 24);
+            let arcX = dx * 0.42 + (directLift ? 0 : (i % 2 === 0 ? -24 : 24));
             let arcY = dy * 0.38 - 28;
+            let startScale = directLift ? 0.86 : 0.45;
 
             safeAnimate(coin, [
-                { transform: 'translate(-50%, -50%) scale(0.45)', opacity: 1 },
+                { transform: 'translate(-50%, -50%) scale(' + startScale + ')', opacity: 1 },
                 { transform: 'translate(calc(-50% + ' + burstX + 'px), calc(-50% + ' + burstY + 'px)) scale(1.14)', opacity: 1, offset: 0.22 },
                 { transform: 'translate(calc(-50% + ' + arcX + 'px), calc(-50% + ' + arcY + 'px)) scale(1.06)', opacity: 1, offset: 0.56 },
                 { transform: 'translate(calc(-50% + ' + dx + 'px), calc(-50% + ' + dy + 'px)) scale(0.62)', opacity: 0 }
@@ -1222,7 +1227,13 @@ function spawnFlyingCurrency(sourceEl, type, amount) {
                     ], { duration: 150, easing: 'ease-out' });
                 }
             });
-        }, i * 55);
+        };
+
+        if (directLift && i === 0) {
+            launchPiece();
+        } else {
+            setTimeout(launchPiece, i * 55);
+        }
     }
 }
 
@@ -4059,41 +4070,85 @@ function computePetOrderGroupTotalGold(group) {
 }
 
 function initOrdersDragScroll() {
-    if (!ordersContainer || ordersContainer._dragScrollBound) return;
-    ordersContainer._dragScrollBound = true;
+    var scrollHost = document.getElementById('merge-order-strip') || ordersContainer;
+    var track = document.getElementById('merge-order-track');
+    if (!scrollHost) return;
+
+    if (scrollHost._clampOrderScroll) {
+        scrollHost._clampOrderScroll();
+        return;
+    }
+
+    var offsetX = 0;
     var isDown = false;
+    var activePointerId = null;
     var startX = 0;
-    var startScrollLeft = 0;
+    var startOffsetX = 0;
     var dragged = false;
 
-    ordersContainer.addEventListener('pointerdown', function (e) {
-        if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    function getMaxOffset() {
+        if (!track) return 0;
+        return Math.max(0, track.scrollWidth - scrollHost.clientWidth + 14);
+    }
+
+    function applyOffset(val) {
+        var maxOff = getMaxOffset();
+        offsetX = Math.max(0, Math.min(maxOff, val));
+        if (track) {
+            track.style.transform = offsetX > 0 ? ('translate3d(' + (-offsetX) + 'px, 0, 0)') : '';
+        }
+    }
+
+    scrollHost._clampOrderScroll = function () {
+        applyOffset(offsetX);
+    };
+
+    scrollHost.addEventListener('pointerdown', function (e) {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
         isDown = true;
+        activePointerId = e.pointerId;
         dragged = false;
         startX = e.clientX;
-        startScrollLeft = ordersContainer.scrollLeft;
+        startOffsetX = offsetX;
     });
 
     window.addEventListener('pointermove', function (e) {
-        if (!isDown) return;
+        if (!isDown || (activePointerId !== null && e.pointerId !== activePointerId)) return;
         var dx = e.clientX - startX;
         if (Math.abs(dx) > 6) dragged = true;
         if (dragged) {
-            ordersContainer.scrollLeft = startScrollLeft - dx;
+            applyOffset(startOffsetX - dx);
         }
     });
 
-    window.addEventListener('pointerup', function () {
-        if (!isDown) return;
+    function endDrag(e) {
+        if (!isDown || (activePointerId !== null && e && e.pointerId !== activePointerId)) return;
         isDown = false;
+        activePointerId = null;
         if (dragged) {
-            ordersContainer._suppressClickUntil = Date.now() + 180;
+            scrollHost._suppressClickUntil = Date.now() + 180;
             dragged = false;
         }
+    }
+
+    window.addEventListener('pointerup', endDrag);
+    window.addEventListener('pointercancel', endDrag);
+
+    scrollHost.addEventListener('wheel', function (e) {
+        var delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+        if (!delta) return;
+        var maxOff = getMaxOffset();
+        if (maxOff <= 0) return;
+        e.preventDefault();
+        applyOffset(offsetX + delta);
+    }, { passive: false });
+
+    window.addEventListener('resize', function () {
+        applyOffset(offsetX);
     });
 
-    ordersContainer.addEventListener('click', function (e) {
-        if (ordersContainer._suppressClickUntil && Date.now() < ordersContainer._suppressClickUntil) {
+    scrollHost.addEventListener('click', function (e) {
+        if (scrollHost._suppressClickUntil && Date.now() < scrollHost._suppressClickUntil) {
             e.stopPropagation();
             e.preventDefault();
         }
@@ -5229,31 +5284,7 @@ function handleGeneratorClick(gen, cellElement) {
             hideNpcBubble();
         }
     }
-    var now = Date.now();
-    var idx = parseInt(cellElement.dataset.index);
-    var windowMs = (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.gameplay && GAME_CONFIG.gameplay.generatorClickWindowMs)
-        ? GAME_CONFIG.gameplay.generatorClickWindowMs : 550;
-    var bulkClicksNeeded = (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.gameplay && GAME_CONFIG.gameplay.generatorBulkClicks)
-        ? GAME_CONFIG.gameplay.generatorBulkClicks : 6;
-
-    var isConsecutive = (now - lastGenClickTs < windowMs && lastGenCellIdx === idx);
-    lastGenClickTs = now;
-    lastGenCellIdx = idx;
-
-    if (isConsecutive) {
-        genClickStreak++;
-    } else {
-        genClickStreak = 1;
-    }
-
-    if (genClickStreak >= bulkClicksNeeded && !(typeof window !== 'undefined' && window.autoBotRunning)) {
-        genClickStreak = 0;
-        lastGenClickTs = 0;
-        lastGenCellIdx = -1;
-        bulkSpawnFromGenerator(gen, cellElement);
-    } else {
-        spawnFromGenerator(gen, cellElement);
-    }
+    spawnFromGenerator(gen, cellElement);
 }
 
 // ==========================================
@@ -6439,11 +6470,161 @@ function updatePlayerAvatarHUD() {
     }
     var btn = document.getElementById('btn-world-map');
     if (btn) {
-        var hasChest = getUnclaimedLevelChests().length > 0;
-        btn.classList.toggle('has-level-chest', hasChest);
+        btn.classList.remove('has-level-chest');
     }
 }
 window.updatePlayerAvatarHUD = updatePlayerAvatarHUD;
+
+function getHighestCampItemsByCategory() {
+    var categories = [
+        { key: 'tent',  line: 'trai',   label: 'Lều' },
+        { key: 'table', line: 'ban',    label: 'Bàn' },
+        { key: 'chair', line: 'ghe',    label: 'Ghế' },
+        { key: 'stove', line: 'bep',    label: 'Bếp' },
+        { key: 'lamp',  line: 'congcu', label: 'Đèn' }
+    ];
+    var bestByLine = {};
+    var khutraiMap = (typeof KHUTRAI_ITEMS !== 'undefined' && KHUTRAI_ITEMS) ? KHUTRAI_ITEMS : {};
+
+    function considerItemId(id, fallbackName) {
+        if (!id || typeof id !== 'string') return;
+        var parts = id.split('_lv');
+        if (parts.length < 2) return;
+        var ln = parts[0];
+        var lv = parseInt(parts[1], 10) || 1;
+        if (!bestByLine[ln] || lv > bestByLine[ln].level) {
+            var kInfo = khutraiMap[id];
+            var imgPath = (kInfo && kInfo.path)
+                ? kInfo.path
+                : ((typeof getItemImagePath === 'function') ? getItemImagePath(id) : ('assets/images_webp/items/' + id + '.webp'));
+            var name = (kInfo && kInfo.name)
+                ? kInfo.name
+                : (fallbackName || ((typeof getItemDisplayName === 'function') ? getItemDisplayName(id) : id));
+            bestByLine[ln] = { id: id, level: lv, name: name, img: imgPath };
+        }
+    }
+
+    if (typeof SAVE !== 'undefined' && SAVE) {
+        if (Array.isArray(SAVE.campItems)) {
+            SAVE.campItems.forEach(function (it) {
+                if (it && it.id) considerItemId(it.id, it.name);
+            });
+        }
+        if (SAVE.myCampEquipped && typeof SAVE.myCampEquipped === 'object') {
+            Object.keys(SAVE.myCampEquipped).forEach(function (slotKey) {
+                var val = SAVE.myCampEquipped[slotKey];
+                if (!val) return;
+                var id = (typeof val === 'object') ? val.id : val;
+                if (id) considerItemId(id);
+            });
+        }
+    }
+
+    return categories.map(function (cat) {
+        var best = bestByLine[cat.line] || null;
+        return {
+            key: cat.key,
+            label: cat.label,
+            item: best
+        };
+    });
+}
+
+function openAvatarPickerModal(onDone) {
+    var currentSavedAvatar = getSelectedPlayerAvatarImg();
+    var tempSelectedAvatar = currentSavedAvatar;
+
+    function buildAvatarGridHtml(selectedImg) {
+        return PROFILE_AVATARS.map(function (av) {
+            var isSel = (av.img === selectedImg);
+            return '<button type="button" class="profile-avatar-tile' + (isSel ? ' is-selected' : '') + '" data-avatar-img="' + av.img + '" title="' + av.name + '">' +
+                '<img src="' + av.img + '" alt="' + av.name + '" class="profile-avatar-tile-img">' +
+                (isSel ? '<img src="assets/images_webp/ui/icon_check.webp" class="profile-avatar-check" alt="✓">' : '') +
+            '</button>';
+        }).join('');
+    }
+
+    var html =
+        '<div class="profile-modal-wrap">' +
+            '<div class="profile-avatar-scroll">' +
+                '<div class="profile-avatar-grid" id="profile-avatar-grid">' +
+                    buildAvatarGridHtml(tempSelectedAvatar) +
+                '</div>' +
+            '</div>' +
+            '<div class="profile-divider" aria-hidden="true"></div>' +
+            '<div class="modal-buttons profile-bottom-btns">' +
+                '<button type="button" class="modal-btn gem-btn btn-profile-cancel" id="btn-avatar-picker-close">Đóng</button>' +
+                '<button type="button" class="modal-btn disabled-btn btn-profile-save" id="btn-avatar-picker-save" disabled>Lưu</button>' +
+            '</div>' +
+        '</div>';
+
+    var overlay = createModal(html, 'journey-modal-card profile-modal-card kem-wood-modal', 'CHỌN ẢNH ĐẠI DIỆN');
+    var gridEl = overlay.querySelector('#profile-avatar-grid');
+    var saveBtn = overlay.querySelector('#btn-avatar-picker-save');
+    var closeBtn = overlay.querySelector('#btn-avatar-picker-close');
+
+    function syncSaveButtonState() {
+        if (!saveBtn) return;
+        var hasChanged = (tempSelectedAvatar !== currentSavedAvatar);
+        saveBtn.disabled = !hasChanged;
+        saveBtn.classList.toggle('primary', hasChanged);
+        saveBtn.classList.toggle('disabled-btn', !hasChanged);
+    }
+    syncSaveButtonState();
+
+    function bindAvatarClicks() {
+        if (!gridEl) return;
+        gridEl.querySelectorAll('.profile-avatar-tile').forEach(function (tile) {
+            tile.onclick = function () {
+                var imgSrc = tile.getAttribute('data-avatar-img');
+                if (!imgSrc) return;
+                tempSelectedAvatar = imgSrc;
+                gridEl.innerHTML = buildAvatarGridHtml(tempSelectedAvatar);
+                bindAvatarClicks();
+                syncSaveButtonState();
+                if (typeof playSound === 'function') playSound('tap');
+            };
+        });
+    }
+    bindAvatarClicks();
+
+    function handleClosePicker(e) {
+        if (e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+        if (typeof playSound === 'function') playSound('tap');
+        closeModal();
+        if (typeof onDone === 'function') {
+            setTimeout(onDone, 0);
+        }
+    }
+
+    if (closeBtn) {
+        closeBtn.addEventListener('click', handleClosePicker);
+    }
+
+    if (saveBtn) {
+        saveBtn.addEventListener('click', function (e) {
+            if (e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+            if (tempSelectedAvatar === currentSavedAvatar) return;
+            if (typeof SAVE !== 'undefined' && SAVE) {
+                SAVE.playerAvatar = tempSelectedAvatar;
+                saveGame();
+            }
+            updatePlayerAvatarHUD();
+            if (typeof playSound === 'function') playSound('win');
+            showToast('Đã lưu ảnh đại diện!');
+            closeModal();
+            if (typeof onDone === 'function') {
+                setTimeout(onDone, 0);
+            }
+        });
+    }
+}
 
 function openCampJourneyModal(playerLevel, playerExp) {
     playerLevel = Math.max(1, parseInt(playerLevel || (SAVE && SAVE.playerLevel) || 1, 10));
@@ -6458,24 +6639,7 @@ function openCampJourneyModal(playerLevel, playerExp) {
     var lvGemsNormal = eCfg.levelUpGems || 2;
     var lvGemsMilestone = eCfg.levelUpGemsMilestone || 5;
 
-    var activePetId = (typeof SAVE !== 'undefined' && SAVE.activePet) ? SAVE.activePet : 'character01';
-    var npcCfg = (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.npcProfiles && GAME_CONFIG.npcProfiles[activePetId])
-        ? GAME_CONFIG.npcProfiles[activePetId]
-        : null;
-    var petName = (npcCfg && npcCfg.name) ? npcCfg.name : 'Golden';
-
     var currentSavedAvatar = getSelectedPlayerAvatarImg();
-    var tempSelectedAvatar = currentSavedAvatar;
-
-    function buildAvatarGridHtml(selectedImg) {
-        return PROFILE_AVATARS.map(function (av) {
-            var isSel = (av.img === selectedImg);
-            return '<button type="button" class="profile-avatar-tile' + (isSel ? ' is-selected' : '') + '" data-avatar-img="' + av.img + '" title="' + av.name + '">' +
-                '<img src="' + av.img + '" alt="' + av.name + '" class="profile-avatar-tile-img">' +
-                (isSel ? '<img src="assets/images_webp/ui/icon_check.webp" class="profile-avatar-check" alt="✓">' : '') +
-            '</button>';
-        }).join('');
-    }
 
     function renderChestState(overlayEl) {
         var chestBtn = overlayEl.querySelector('#profile-level-chest-btn');
@@ -6506,38 +6670,107 @@ function openCampJourneyModal(playerLevel, playerExp) {
         : ((typeof generatePlayerId === 'function') ? generatePlayerId() : 'CAMP-PLAYER');
     playerDisplayId = playerDisplayId.replace(/[<>&"]/g, '');
 
-    var html =
-        '<div class="profile-modal-wrap">' +
-            '<div class="profile-top-card">' +
-                '<div class="profile-preview-av-wrap">' +
-                    '<img id="profile-preview-avatar" src="' + tempSelectedAvatar + '" alt="Avatar" class="profile-preview-av-img">' +
+    // Thông tin Mini-game hiện có (Lấy Mật Ong)
+    var honeyStats = (typeof window.HONEY_MINIGAME !== 'undefined' && typeof window.HONEY_MINIGAME.getStats === 'function')
+        ? window.HONEY_MINIGAME.getStats()
+        : (function () {
+            var mt = (typeof SAVE !== 'undefined' && SAVE && SAVE.minigameTickets) ? SAVE.minigameTickets : {};
+            var stg = (typeof mt.honeyStage === 'number' && mt.honeyStage >= 1) ? mt.honeyStage : 1;
+            return {
+                tickets: (typeof mt.honey === 'number') ? mt.honey : 0,
+                target: 5,
+                wins: (typeof mt.honeyWins === 'number') ? mt.honeyWins : Math.max(0, stg - 1)
+            };
+        })();
+
+    var canPlayHoneyNow = honeyStats.tickets >= honeyStats.target;
+    var honeyPlayBtnCls = canPlayHoneyNow ? 'btn-3s btn-green size-28 profile-mg-play-btn' : 'btn-3s btn-blue size-28 profile-mg-play-btn';
+    var honeyPlayBtnLabel = canPlayHoneyNow ? 'Chơi ngay' : 'Chơi thử';
+
+    var minigamesHtml =
+        '<div class="profile-mg-list">' +
+            '<div class="profile-mg-row">' +
+                '<div class="profile-mg-thumb-wrap">' +
+                    '<img src="assets/Minigame/matong/img_ve.png" alt="Lấy Mật Ong" class="profile-mg-thumb">' +
                 '</div>' +
-                '<div class="profile-top-info">' +
-                    '<div class="profile-player-title">' + playerDisplayId + '</div>' +
-                    '<div class="profile-level-sub">Cấp Độ Hiện Tại: <b>Lv.' + playerLevel + '</b></div>' +
-                    '<div class="profile-exp-row">' +
-                        '<div class="dp-dt-bar is-full profile-exp-bar">' +
-                            '<div class="dp-dt-bar-fill" style="width:' + pct + '%;"></div>' +
-                            '<span class="dp-dt-bar-txt">' + playerExp.toLocaleString('vi-VN') + ' / ' + expNeeded.toLocaleString('vi-VN') + ' EXP (' + pct + '%)</span>' +
+                '<div class="profile-mg-info">' +
+                    '<div class="profile-mg-name">Lấy Mật Ong</div>' +
+                    '<div class="profile-mg-stats">' +
+                        '<span class="profile-mg-stat-pill">' +
+                            '<img src="assets/Minigame/matong/icon_nhiemvu.png" alt="" class="profile-mg-stat-icon">' +
+                            '<span><b>' + honeyStats.tickets + '/' + honeyStats.target + '</b></span>' +
+                        '</span>' +
+                        '<span class="profile-mg-stat-pill is-win">' +
+                            '<span>🏆 <b>' + honeyStats.wins + '</b></span>' +
+                        '</span>' +
+                    '</div>' +
+                '</div>' +
+                '<button type="button" class="' + honeyPlayBtnCls + '" id="btn-profile-honey-play">' + honeyPlayBtnLabel + '</button>' +
+            '</div>' +
+        '</div>';
+
+    // Thông tin Trại cao nhất (hiển thị các item người chơi đã có cao nhất kèm icon)
+    var highestCampSlots = getHighestCampItemsByCategory();
+    var campSlotsHtml = highestCampSlots.map(function (slot) {
+        if (slot.item) {
+            return '<div class="profile-camp-slot" title="' + slot.item.name + ' (Lv.' + slot.item.level + ')">' +
+                '<div class="profile-camp-slot-icon-box">' +
+                    '<img src="' + slot.item.img + '" alt="' + slot.item.name + '" class="profile-camp-slot-img">' +
+                    '<span class="profile-camp-slot-lv">Lv.' + slot.item.level + '</span>' +
+                '</div>' +
+                '<div class="profile-camp-slot-label">' + slot.label + '</div>' +
+            '</div>';
+        }
+        return '<div class="profile-camp-slot is-empty" title="' + slot.label + ' (Chưa sở hữu)">' +
+            '<div class="profile-camp-slot-icon-box">' +
+                '<span class="profile-camp-slot-q">?</span>' +
+            '</div>' +
+            '<div class="profile-camp-slot-label">' + slot.label + '</div>' +
+        '</div>';
+    }).join('');
+
+    var editPencilSvg =
+        '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+            '<path d="M12 20h9"></path>' +
+            '<path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"></path>' +
+        '</svg>';
+
+    var html =
+        '<div class="profile-modal-wrap profile-v2-wrap">' +
+            '<div class="profile-level-header">' +
+                '<div class="profile-level-body">' +
+                    '<button type="button" class="profile-preview-av-btn" id="btn-profile-edit-avatar" title="Đổi ảnh đại diện" aria-label="Đổi ảnh đại diện">' +
+                        '<span class="profile-preview-av-wrap">' +
+                            '<img id="profile-preview-avatar" src="' + currentSavedAvatar + '" alt="Avatar" class="profile-preview-av-img">' +
+                        '</span>' +
+                        '<span class="profile-av-edit-badge" aria-hidden="true">' + editPencilSvg + '</span>' +
+                    '</button>' +
+                    '<div class="profile-top-info">' +
+                        '<div class="profile-player-title">' + playerDisplayId + '</div>' +
+                        '<div class="profile-level-sub">Cấp Độ Hiện Tại: <b>Lv.' + playerLevel + '</b></div>' +
+                        '<div class="profile-exp-row">' +
+                            '<div class="dp-dt-bar is-full profile-exp-bar">' +
+                                '<div class="dp-dt-bar-fill" style="width:' + pct + '%;"></div>' +
+                                '<span class="dp-dt-bar-txt">' + playerExp.toLocaleString('vi-VN') + ' / ' + expNeeded.toLocaleString('vi-VN') + ' EXP (' + pct + '%)</span>' +
+                            '</div>' +
+                            '<button type="button" class="profile-chest-btn" id="profile-level-chest-btn" aria-label="Mở rương thưởng cấp độ">' +
+                                '<img id="profile-level-chest-img" src="assets/images_webp/ui/icon_ruongdong.webp" alt="Rương thưởng">' +
+                                '<span id="profile-level-chest-badge" class="profile-chest-badge" style="display:none;">0</span>' +
+                            '</button>' +
                         '</div>' +
-                        '<button type="button" class="profile-chest-btn" id="profile-level-chest-btn" aria-label="Mở rương thưởng cấp độ">' +
-                            '<img id="profile-level-chest-img" src="assets/images_webp/ui/icon_ruongdong.webp" alt="Rương thưởng">' +
-                            '<span id="profile-level-chest-badge" class="profile-chest-badge" style="display:none;">0</span>' +
-                        '</button>' +
                     '</div>' +
                 '</div>' +
             '</div>' +
-            '<div class="profile-picker-title">Chọn ảnh đại diện:</div>' +
-            '<div class="profile-divider" aria-hidden="true"></div>' +
-            '<div class="profile-avatar-scroll">' +
-                '<div class="profile-avatar-grid" id="profile-avatar-grid">' +
-                    buildAvatarGridHtml(tempSelectedAvatar) +
-                '</div>' +
+            '<div class="book-chain book-v2-chain profile-v2-section">' +
+                '<div class="book-v2-tab-header"><span class="book-v2-tab-title">Mini game</span></div>' +
+                minigamesHtml +
             '</div>' +
-            '<div class="profile-divider" aria-hidden="true"></div>' +
+            '<div class="book-chain book-v2-chain profile-v2-section">' +
+                '<div class="book-v2-tab-header"><span class="book-v2-tab-title">Trại của bạn</span></div>' +
+                '<div class="profile-camp-grid">' + campSlotsHtml + '</div>' +
+            '</div>' +
             '<div class="modal-buttons profile-bottom-btns">' +
-                '<button type="button" class="modal-btn gem-btn btn-profile-cancel" id="btn-profile-cancel">Đóng</button>' +
-                '<button type="button" class="modal-btn disabled-btn btn-profile-save" id="btn-profile-save" disabled>Lưu</button>' +
+                '<button type="button" class="modal-btn primary btn-profile-cancel" id="btn-profile-cancel">Đóng</button>' +
             '</div>' +
         '</div>';
 
@@ -6545,35 +6778,31 @@ function openCampJourneyModal(playerLevel, playerExp) {
 
     renderChestState(overlay);
 
-    var gridEl = overlay.querySelector('#profile-avatar-grid');
-    var previewImg = overlay.querySelector('#profile-preview-avatar');
-    var saveBtn = overlay.querySelector('#btn-profile-save');
-
-    function syncSaveButtonState() {
-        if (!saveBtn) return;
-        var hasChanged = (tempSelectedAvatar !== currentSavedAvatar);
-        saveBtn.disabled = !hasChanged;
-        saveBtn.classList.toggle('primary', hasChanged);
-        saveBtn.classList.toggle('disabled-btn', !hasChanged);
+    var editAvBtn = overlay.querySelector('#btn-profile-edit-avatar');
+    if (editAvBtn) {
+        editAvBtn.onclick = function (e) {
+            if (e) e.stopPropagation();
+            if (typeof playSound === 'function') playSound('tap');
+            openAvatarPickerModal(function () {
+                openCampJourneyModal(playerLevel, playerExp);
+            });
+        };
     }
-    syncSaveButtonState();
 
-    function bindAvatarClicks() {
-        if (!gridEl) return;
-        gridEl.querySelectorAll('.profile-avatar-tile').forEach(function (tile) {
-            tile.onclick = function () {
-                var imgSrc = tile.getAttribute('data-avatar-img');
-                if (!imgSrc) return;
-                tempSelectedAvatar = imgSrc;
-                if (previewImg) previewImg.src = imgSrc;
-                gridEl.innerHTML = buildAvatarGridHtml(tempSelectedAvatar);
-                bindAvatarClicks();
-                syncSaveButtonState();
-                if (typeof playSound === 'function') playSound('tap');
-            };
-        });
+    var honeyPlayBtn = overlay.querySelector('#btn-profile-honey-play');
+    if (honeyPlayBtn) {
+        honeyPlayBtn.onclick = function (e) {
+            if (e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+            if (typeof playSound === 'function') playSound('click');
+            closeModal();
+            if (typeof window.HONEY_MINIGAME !== 'undefined' && typeof window.HONEY_MINIGAME.open === 'function') {
+                window.HONEY_MINIGAME.open({ useTickets: canPlayHoneyNow });
+            }
+        };
     }
-    bindAvatarClicks();
 
     var chestBtn = overlay.querySelector('#profile-level-chest-btn');
     if (chestBtn) {
@@ -6621,20 +6850,6 @@ function openCampJourneyModal(playerLevel, playerExp) {
 
     var cancelBtn = overlay.querySelector('#btn-profile-cancel');
     if (cancelBtn) cancelBtn.onclick = closeModal;
-
-    if (saveBtn) {
-        saveBtn.onclick = function () {
-            if (tempSelectedAvatar === currentSavedAvatar) return;
-            if (typeof SAVE !== 'undefined' && SAVE) {
-                SAVE.playerAvatar = tempSelectedAvatar;
-                saveGame();
-            }
-            updatePlayerAvatarHUD();
-            if (typeof playSound === 'function') playSound('win');
-            showToast('Đã lưu ảnh đại diện!');
-            closeModal();
-        };
-    }
 }
 
 function initGame() {

@@ -549,17 +549,13 @@ var MYCAMP_CONFIG = {
     // -------------------------------------------------------------------------
     // V. CẤU HÌNH THƯỞNG VUỐT VE THÚ CƯNG (PET REWARD CONFIG)
     // -------------------------------------------------------------------------
-    // Chu kỳ 10 phút được chạm 1 lần. Khi hết 10 phút hiện đồng xu bé trên đầu thú cưng.
-    // Người chơi chạm & giữ từ 1s - 3s để nhận tiền thưởng bay ra tương ứng:
+    // Chu kỳ 10 phút hiện đồng xu trên đầu thú cưng.
+    // Người chơi vuốt ve: cứ mỗi 1 giây bay lên 1 đồng vàng, tối đa 3 đồng mỗi lần.
     petReward: {
         cooldownMinutes: 10,     // Chu kỳ hồi chiêu (10 phút)
-        minHoldSeconds: 1,       // Thời gian giữ tối thiểu để nhận vàng (1s)
-        maxHoldSeconds: 3,       // Thời gian giữ tối đa (3s = mốc cao nhất)
-        tiers: [
-            { seconds: 1, gold: 2 },     // 1s -> 2 Vàng
-            { seconds: 2, gold: 4 },     // 2s -> 4 Vàng
-            { seconds: 3, gold: 6 }      // 3s -> 6 Vàng (tối đa)
-        ]
+        intervalSeconds: 1,      // Mỗi 1 giây vuốt ve nhận 1 đồng vàng
+        maxCoinsPerCycle: 3,     // Tối đa 3 đồng vàng mỗi lần
+        coinValue: 1             // Giá trị mỗi đồng vàng
     },
 
     // -------------------------------------------------------------------------

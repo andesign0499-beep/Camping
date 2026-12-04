@@ -2021,7 +2021,7 @@ function grantBookSingleReward(id, sourceEl) {
     if (!SAVE.claimedBook) SAVE.claimedBook = {};
     if (SAVE.claimedBook[id]) return null;
 
-    var rw = (typeof getBookReward === 'function') ? getBookReward(id) : { coins: 25, gems: 0 };
+    var rw = (typeof getBookReward === 'function') ? getBookReward(id) : { coins: 0, gems: 1 };
     SAVE.claimedBook[id] = true;
 
     if (rw.coins > 0) {
@@ -2109,14 +2109,12 @@ function openDiscoveryBook(focusItemId, opts) {
             if (!isDisc) {
                 innerSlotHtml = '<span class="book-v2-q" aria-label="Chưa khám phá">?</span>';
             } else if (isClaimable) {
-                var rw = (typeof getBookReward === 'function') ? getBookReward(id) : { coins: lv, gems: 0 };
+                var rw = (typeof getBookReward === 'function') ? getBookReward(id) : { coins: 0, gems: 1 };
                 var rwImg = (rw.gems > 0) ? 'assets/images_webp/ui/icon_ruby.webp' : 'assets/images_webp/ui/icon_glod.webp';
-                var rwAmt = (rw.gems > 0) ? rw.gems : rw.coins;
                 innerSlotHtml =
                     '<div class="book-flip-inner">' +
                         '<div class="book-flip-face book-flip-front">' +
                             '<img src="' + rwImg + '" class="book-v2-rw-icon" alt="">' +
-                            '<span class="book-v2-rw-amt">+' + rwAmt + '</span>' +
                         '</div>' +
                         '<div class="book-flip-face book-flip-back">' +
                             '<img src="' + imgPath + '" class="book-v2-item-img" alt="' + id + '">' +
@@ -4239,28 +4237,36 @@ function startCampAnimators() {
                 // Cập nhật biểu tượng đồng xu bé trên đầu thú cưng (khi hết 10 phút)
                 var rwdCfg = (cfg && cfg.petReward) ? cfg.petReward : {
                     cooldownMinutes: 10,
-                    minHoldSeconds: 1,
-                    maxHoldSeconds: 3,
-                    tiers: [
-                        { seconds: 1, gold: 750 },
-                        { seconds: 2, gold: 1200 },
-                        { seconds: 3, gold: 2000 }
-                    ]
+                    intervalSeconds: 1,
+                    maxCoinsPerCycle: 3,
+                    coinValue: 1
                 };
                 var cooldownMs = (rwdCfg.cooldownMinutes || 10) * 60 * 1000;
+                var intervalMsPet = (rwdCfg.intervalSeconds || 1) * 1000;
+                var maxCoinsPerCycle = rwdCfg.maxCoinsPerCycle || 3;
+                var coinValue = rwdCfg.coinValue || 1;
+
+                function isPetRewardReady() {
+                    var lastClaim = (SAVE && SAVE.lastPetRewardTime) ? SAVE.lastPetRewardTime : 0;
+                    var elapsed = Date.now() - lastClaim;
+                    if (elapsed < cooldownMs) return false;
+                    var claimed = (SAVE && typeof SAVE.petCycleCoinsClaimed === 'number') ? SAVE.petCycleCoinsClaimed : 0;
+                    return claimed < maxCoinsPerCycle;
+                }
 
                 function updatePetReadyBadge() {
                     var badge = document.getElementById('mycamp-pet-ready-coin');
                     if (!badge) return;
-                    var lastClaim = (SAVE && SAVE.lastPetRewardTime) ? SAVE.lastPetRewardTime : 0;
-                    var elapsed = Date.now() - lastClaim;
-                    var isReady = elapsed >= cooldownMs;
-                    badge.style.display = isReady ? 'flex' : 'none';
+                    var ready = isPetRewardReady();
+                    badge.style.display = ready ? 'flex' : 'none';
+                    if (ready && !badge._respawning) {
+                        badge.style.opacity = '1';
+                    }
                 }
                 updatePetReadyBadge();
                 campAnimTimers['pet_cooldown'] = setInterval(updatePetReadyBadge, 2000);
 
-                // Tương tác chạm & giữ nhận tiền dựa trên thời gian chạm (1s: 750, 2s: 1200, 3s: 2000)
+                // Tương tác vuốt ve: không hiện hint chữ, cứ mỗi 1 giây bay 1 đồng vàng (tối đa 3 đồng / lần), sau đó hồi 10 phút
                 var container = document.getElementById(elemId);
                 if (container && !container._petHoldInit) {
                     container._petHoldInit = true;
@@ -4271,19 +4277,99 @@ function startCampAnimators() {
                         e.preventDefault();
                     });
 
-                    var holdStartTime = 0;
-                    var lastTierReported = 0;
+                    function stopPetHold() {
+                        petHoldState.isHolding = false;
+                        if (petHoldState.timer) {
+                            clearInterval(petHoldState.timer);
+                            petHoldState.timer = null;
+                        }
+                        if (container) {
+                            container.style.transform = '';
+                        }
+                    }
 
-                    function getRewardTier(sec) {
-                        if (sec >= 3.0) return { tier: 3, gold: 2000, isMax: true };
-                        if (sec >= 2.0) return { tier: 2, gold: 1200, isMax: false };
-                        if (sec >= 1.0) return { tier: 1, gold: 750, isMax: false };
-                        return { tier: 0, gold: 0, isMax: false };
+                    function dispenseOnePetCoin() {
+                        if (!isPetRewardReady()) {
+                            stopPetHold();
+                            return;
+                        }
+                        if (!SAVE) return;
+                        var claimed = (typeof SAVE.petCycleCoinsClaimed === 'number') ? SAVE.petCycleCoinsClaimed : 0;
+                        claimed += 1;
+
+                        if (typeof playerCoins !== 'undefined') playerCoins += coinValue;
+                        SAVE.coins = (SAVE.coins || 0) + coinValue;
+
+                        var isFinishedCycle = (claimed >= maxCoinsPerCycle);
+                        if (isFinishedCycle) {
+                            SAVE.petCycleCoinsClaimed = 0;
+                            SAVE.lastPetRewardTime = Date.now();
+                        } else {
+                            SAVE.petCycleCoinsClaimed = claimed;
+                        }
+
+                        if (typeof saveGame === 'function') saveGame();
+                        if (typeof updateUIStats === 'function') updateUIStats();
+                        if (typeof playSound === 'function') playSound(isFinishedCycle ? 'win' : 'coin');
+
+                        var badge = document.getElementById('mycamp-pet-ready-coin');
+                        var flyOrigin = (badge && badge.style.display !== 'none') ? badge : container;
+
+                        if (typeof spawnFlyingCurrency === 'function') {
+                            spawnFlyingCurrency(flyOrigin, 'gold', coinValue, { directLift: true });
+                        }
+
+                        if (badge) {
+                            if (isFinishedCycle) {
+                                badge._respawning = false;
+                                badge.style.opacity = '1';
+                                badge.style.display = 'none';
+                            } else {
+                                // Ẩn ngay đồng vừa bay đi, sau đó bật đồng tiếp theo thế chỗ vào đúng vị trí
+                                badge._respawning = true;
+                                badge.style.opacity = '0';
+                                setTimeout(function () {
+                                    var curBadge = document.getElementById('mycamp-pet-ready-coin');
+                                    if (!curBadge) return;
+                                    curBadge._respawning = false;
+                                    if (!isPetRewardReady()) {
+                                        curBadge.style.display = 'none';
+                                        curBadge.style.opacity = '1';
+                                        return;
+                                    }
+                                    curBadge.style.display = 'flex';
+                                    curBadge.style.opacity = '1';
+                                    var coinImg = curBadge.querySelector('.pet-ready-coin-img');
+                                    if (coinImg && coinImg.animate) {
+                                        coinImg.animate([
+                                            { transform: 'scale(0.15)', opacity: 0 },
+                                            { transform: 'scale(1.18)', opacity: 1, offset: 0.65 },
+                                            { transform: 'scale(1)', opacity: 1 }
+                                        ], { duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+                                    }
+                                }, 180);
+                            }
+                        }
+
+                        if (container) {
+                            container.style.transform = 'scale(' + (1.14 + claimed * 0.03) + ') translateY(-' + (6 + claimed * 1.5) + 'px)';
+                        }
+
+                        if (claimed === 1 && typeof recordDailyTaskProgress === 'function') {
+                            recordDailyTaskProgress('camp', 1);
+                        }
+
+                        if (isFinishedCycle) {
+                            updatePetReadyBadge();
+                            if (typeof window.updateMyCampNotifyBadge === 'function') window.updateMyCampNotifyBadge();
+                            stopPetHold();
+                        }
                     }
 
                     function onPetTouchDown(e) {
                         if (e.button !== undefined && e.button !== 0) return;
                         e.stopPropagation();
+                        if (petHoldState.isHolding) return;
 
                         // 1. Chuyển ngay sang động tác anim thứ 2 khi người chơi chạm vào
                         if (f2.length || sheet2) {
@@ -4309,133 +4395,40 @@ function startCampAnimators() {
 
                         container.style.transition = 'transform 0.15s cubic-bezier(0.18, 0.89, 0.32, 1.28)';
                         container.style.transform = 'scale(1.15) translateY(-6px)';
+                        if (typeof playSound === 'function') playSound('tap');
 
-                        var lastClaim = (SAVE && SAVE.lastPetRewardTime) ? SAVE.lastPetRewardTime : 0;
-                        var elapsed = Date.now() - lastClaim;
-                        var isReady = elapsed >= cooldownMs;
-
-                        if (!isReady) {
-                            // Chưa hết chu kỳ 10 phút: pet đổi tư thế, báo thời gian còn lại
-                            if (typeof playSound === 'function') playSound('tap');
-                            var remainMs = cooldownMs - elapsed;
-                            var remainMins = Math.floor(remainMs / 60000);
-                            var remainSecs = Math.floor((remainMs % 60000) / 1000);
-                            var timeStr = (remainMins > 0 ? remainMins + 'p ' : '') + remainSecs + 's';
-                            showPetFloatingToast(container, '⏳ Còn ' + timeStr + ' để nhận quà', false);
-
+                        if (!isPetRewardReady()) {
+                            // Đang trong thời gian hồi 10 phút: chỉ phản hồi hoạt ảnh, không hiện chữ
                             setTimeout(function () {
                                 if (container && !petHoldState.isHolding) container.style.transform = '';
                             }, 200);
                             return;
                         }
 
-                        // Đã hết 10 phút: Bắt đầu đếm thời gian giữ chạm để tính thưởng
+                        // Đang có vàng: cứ mỗi 1 giây vuốt ve bay ra 1 đồng vàng (tối đa 3 đồng)
                         petHoldState.isHolding = true;
-                        holdStartTime = Date.now();
-                        lastTierReported = 0;
-                        if (typeof playSound === 'function') playSound('tap');
-
-                        var indicator = document.getElementById('mycamp-pet-hold-indicator');
-                        if (indicator) {
-                            indicator.style.display = 'flex';
-                            indicator.className = 'pet-hold-indicator';
-                            indicator.innerHTML = 'Vuốt ve... 0.0s';
-                        }
-
                         if (petHoldState.timer) clearInterval(petHoldState.timer);
                         petHoldState.timer = setInterval(function () {
                             if (!petHoldState.isHolding) {
                                 clearInterval(petHoldState.timer);
+                                petHoldState.timer = null;
                                 return;
                             }
-
-                            var holdSec = (Date.now() - holdStartTime) / 1000;
-                            var info = getRewardTier(holdSec);
-
-                            if (indicator) {
-                                var dispSec = Math.min(holdSec, 3.0).toFixed(1) + 's';
-                                if (info.tier === 0) {
-                                    indicator.className = 'pet-hold-indicator';
-                                    indicator.innerHTML = 'Vuốt ve... ' + dispSec;
-                                } else if (info.isMax) {
-                                    indicator.className = 'pet-hold-indicator tier-max';
-                                    indicator.innerHTML = '🎉 ' + dispSec + ': +2.000 Vàng (Tối đa)';
-                                } else {
-                                    indicator.className = 'pet-hold-indicator tier-' + info.tier;
-                                    indicator.innerHTML = '✨ ' + dispSec + ': +' + info.gold.toLocaleString('vi-VN') + ' Vàng';
-                                }
-                            }
-
-                            if (info.tier > lastTierReported) {
-                                lastTierReported = info.tier;
-                                if (typeof playSound === 'function') playSound(info.isMax ? 'win' : 'coin');
-                                container.style.transform = 'scale(' + (1.14 + info.tier * 0.04) + ') translateY(-' + (6 + info.tier * 2) + 'px)';
-                            }
-
-                            // Đạt mốc tối đa 3s: Tự động trao thưởng ngay lập tức
-                            if (holdSec >= (rwdCfg.maxHoldSeconds || 3)) {
-                                finalizeHoldReward();
-                            }
-                        }, 60);
-                    }
-
-                    function finalizeHoldReward() {
-                        if (!petHoldState.isHolding) return;
-                        petHoldState.isHolding = false;
-                        if (petHoldState.timer) {
-                            clearInterval(petHoldState.timer);
-                            petHoldState.timer = null;
-                        }
-
-                        var holdSec = (Date.now() - holdStartTime) / 1000;
-                        var info = getRewardTier(holdSec);
-
-                        var indicator = document.getElementById('mycamp-pet-hold-indicator');
-                        if (indicator) indicator.style.display = 'none';
-
-                        if (container) {
-                            container.style.transform = '';
-                        }
-
-                        if (info.gold > 0) {
-                            // Nhận thưởng hợp lệ (>= 1s): Cộng tiền, lưu thời gian, bật tiền bay ra
-                            if (typeof playerCoins !== 'undefined') playerCoins += info.gold;
-                            SAVE.coins = (SAVE.coins || 0) + info.gold;
-                            SAVE.lastPetRewardTime = Date.now();
-
-                            if (typeof saveGame === 'function') saveGame();
-                            if (typeof updateUIStats === 'function') updateUIStats();
-                            if (typeof playSound === 'function') playSound('win');
-
-                            // Hiệu ứng tiền bay ra
-                            if (typeof spawnFlyingCurrency === 'function') {
-                                spawnFlyingCurrency(container, 'gold', Math.min(info.gold, 80));
-                            }
-
-                            // Hiện số tiền nhận được bay lên
-                            showPetFloatingToast(container, '+' + info.gold.toLocaleString('vi-VN') + ' Vàng', true);
-
-                            // Cập nhật ẩn đồng xu trên đầu thú cưng
-                            updatePetReadyBadge();
-                            if (typeof recordDailyTaskProgress === 'function') recordDailyTaskProgress('camp', 1);
-                            if (typeof window.updateMyCampNotifyBadge === 'function') window.updateMyCampNotifyBadge();
-                        } else {
-                            // Thả tay quá nhanh (< 1s): Không trừ lượt 10 phút, nhắc người chơi giữ lâu hơn
-                            showPetFloatingToast(container, 'Giữ từ 1s - 3s để nhận tới 2.000 Vàng!', false);
-                        }
+                            dispenseOnePetCoin();
+                        }, intervalMsPet);
                     }
 
                     container.addEventListener('mousedown', onPetTouchDown);
                     container.addEventListener('touchstart', onPetTouchDown, { passive: false });
 
                     window.addEventListener('mouseup', function () {
-                        if (petHoldState.isHolding) finalizeHoldReward();
+                        if (petHoldState.isHolding) stopPetHold();
                     });
                     window.addEventListener('touchend', function () {
-                        if (petHoldState.isHolding) finalizeHoldReward();
+                        if (petHoldState.isHolding) stopPetHold();
                     });
                     window.addEventListener('touchcancel', function () {
-                        if (petHoldState.isHolding) finalizeHoldReward();
+                        if (petHoldState.isHolding) stopPetHold();
                     });
                 }
             }
@@ -4736,8 +4729,6 @@ function renderMyCampScene() {
             }
             // Đồng xu bé trên đầu thú cưng (hiển thị khi hết chu kỳ 10 phút để người chơi biết chạm vào nhận tiền)
             html += '<div id="mycamp-pet-ready-coin" class="pet-ready-coin" style="display:none;"><img src="assets/images_webp/ui/icon_glod.webp" class="pet-ready-coin-img" alt="Vàng"></div>';
-            // Thanh trạng thái thời gian giữ chạm (vuốt ve)
-            html += '<div id="mycamp-pet-hold-indicator" class="pet-hold-indicator" style="display:none;"></div>';
             html += '</div>';
             return;
         }

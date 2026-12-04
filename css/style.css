@@ -2279,7 +2279,7 @@ body {
 /* ================== HIỆU ỨNG BAY VÀNG & KIM CƯƠNG LÊN THANH HUD ================== */
 .flying-currency {
     position: fixed;
-    z-index: 180000;
+    z-index: 270000;
     pointer-events: none;
     width: 28px;
     height: 28px;
@@ -6810,7 +6810,7 @@ button.hint-pulse {
 /* ĐỒNG XU BÉ TRÊN ĐẦU THÚ CƯNG (BÁO HIỆU ĐƯỢC CHẠM NHẬN TIỀN) */
 .pet-ready-coin {
     position: absolute;
-    top: -28px;
+    top: -20px;
     left: 50%;
     transform: translateX(-50%);
     width: 24px;
@@ -7951,11 +7951,15 @@ button.hint-pulse {
     left: auto !important;
     top: auto !important;
     transform: none !important;
-    width: 14px !important;
-    height: 14px !important;
+    width: 16px !important;
+    height: 16px !important;
     object-fit: contain;
     z-index: 5;
     filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.28));
+}
+
+.hud-icon-badge-wrap.energy-icon-wrapper .hud-add-btn {
+    right: 0px !important;
 }
 
 #game-header .hud-stat-banner:active .hud-add-btn {
@@ -8007,8 +8011,27 @@ button.hint-pulse {
     display: flex;
     flex-direction: row;
     align-items: flex-end;
+    padding: 0;
+    box-sizing: border-box;
+    overflow: visible !important;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: grab;
+}
+
+.merge-order-strip:active {
+    cursor: grabbing;
+}
+
+.merge-order-track {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-end;
     gap: 6px;
-    overflow: visible;
+    width: max-content;
+    overflow: visible !important;
+    will-change: transform;
 }
 
 .order-strip-left-dock {
@@ -8062,7 +8085,7 @@ button.hint-pulse {
     transform: translateY(-2px);
 }
 
-/* Vùng cuộn ngang chứa các NPC & khay đơn hàng nối tiếp nhau tràn sát mép phải */
+/* Danh sách NPC & khay đơn hàng nối tiếp nhau bên trong dải cuộn chung #merge-order-strip */
 #scene-right-column #orders-container.merge-orders-scroll,
 #orders-container.merge-orders-scroll {
     position: relative !important;
@@ -8071,7 +8094,9 @@ button.hint-pulse {
     top: auto !important;
     bottom: auto !important;
     transform: none !important;
-    flex: 1 1 auto;
+    flex: 0 0 auto !important;
+    width: max-content !important;
+    max-width: none !important;
     min-width: 0;
     max-height: none !important;
     display: flex !important;
@@ -8079,22 +8104,10 @@ button.hint-pulse {
     align-items: flex-end !important;
     justify-content: flex-start !important;
     gap: 7px !important;
-    padding: 6px 14px 0 0 !important;
+    padding: 6px 0 0 0 !important;
     margin: 0 !important;
     min-height: 0 !important;
-    overflow-x: auto !important;
-    overflow-y: visible !important;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-    cursor: grab;
-}
-
-#orders-container.merge-orders-scroll:active {
-    cursor: grabbing;
-}
-
-#orders-container.merge-orders-scroll::-webkit-scrollbar {
-    display: none;
+    overflow: visible !important;
 }
 
 #orders-container.merge-orders-scroll .pet-order-group {
@@ -8649,6 +8662,7 @@ button.hint-pulse {
         flex-direction: row !important;
         align-items: flex-end !important;
         justify-content: flex-start !important;
+        overflow: visible !important;
         pointer-events: none;
         z-index: 22 !important;
     }
@@ -8670,6 +8684,7 @@ button.hint-pulse {
         flex-direction: row !important;
         align-items: flex-end !important;
         justify-content: flex-start !important;
+        overflow: visible !important;
         pointer-events: none;
     }
 
@@ -8687,17 +8702,19 @@ button.hint-pulse {
         flex-direction: row !important;
         align-items: flex-end !important;
         justify-content: flex-start !important;
+        overflow: visible !important;
         pointer-events: auto;
         z-index: 22;
     }
 
     #scene-right-column #orders-container.merge-orders-scroll,
     #orders-container.merge-orders-scroll {
-        flex: 1 1 auto !important;
+        flex: 0 0 auto !important;
         min-width: 0 !important;
-        width: auto !important;
-        max-width: 100% !important;
+        width: max-content !important;
+        max-width: none !important;
         justify-content: flex-start !important;
+        overflow: visible !important;
         padding: 6px 0 0 0 !important;
     }
 
@@ -10746,25 +10763,61 @@ button.hint-pulse {
     transform: scale(0.91);
 }
 
+/* Nền 3-slice dùng chung theo mẫu khay item nhiệm vụ (bg_giao_left / center / right) */
+.ui-tray-3slice-bg {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: row;
+    pointer-events: none;
+    z-index: 1;
+}
+
+.ui-tray-3slice-bg .ui-t3-left {
+    height: 100%;
+    aspect-ratio: 43 / 175;
+    background: url('../assets/images_webp/ui/bg_giao_left.webp?v=11.51') left center / 100% 100% no-repeat;
+    flex-shrink: 0;
+}
+
+.ui-tray-3slice-bg .ui-t3-mid {
+    height: 100%;
+    flex: 1 1 auto;
+    min-width: 0;
+    margin-left: -1px;
+    margin-right: -1px;
+    background: url('../assets/images_webp/ui/bg_giao_center.webp?v=11.51') center / 100% 100% no-repeat;
+}
+
+.ui-tray-3slice-bg .ui-t3-right {
+    height: 100%;
+    aspect-ratio: 37 / 175;
+    background: url('../assets/images_webp/ui/bg_giao_right.webp?v=11.51') right center / 100% 100% no-repeat;
+    flex-shrink: 0;
+}
+
 .minigame-entry-thumb-wrap {
+    position: relative;
     width: 48px;
     height: 48px;
-    border-radius: 12px;
-    padding: 2px;
+    padding: 3px 3px 5px;
     box-sizing: border-box;
-    background: linear-gradient(180deg, #fffdf7 0%, #e7d4b5 100%);
-    border: 2px solid #c69c6d;
-    box-shadow: 0 3px 7px rgba(42, 24, 8, 0.28);
-    overflow: hidden;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.24));
+    overflow: visible;
     display: flex;
     align-items: center;
     justify-content: center;
 }
 
 .minigame-entry-thumb {
+    position: relative;
+    z-index: 2;
     width: 100%;
     height: 100%;
-    border-radius: 9px;
+    border-radius: 7px;
     object-fit: cover;
     display: block;
     pointer-events: none;
@@ -10796,8 +10849,9 @@ button.hint-pulse {
 }
 
 .minigame-entry-btn.is-ready .minigame-entry-thumb-wrap {
-    border-color: #ffb300;
-    box-shadow: 0 0 0 2px #fff59d, 0 0 14px rgba(255, 193, 7, 0.9);
+    border: none;
+    box-shadow: none;
+    filter: drop-shadow(0 0 8px rgba(255, 193, 7, 0.92));
     animation: minigameReadyPulse 1.2s ease-in-out infinite alternate;
 }
 
@@ -11858,28 +11912,27 @@ button.hint-pulse {
     color: #4f2f16;
 }
 /* ===== Avatar người chơi trên HUD (thay icon bản đồ) & Popup Profile ===== */
+.hud-icon-btn.profile-hud-btn {
+    padding: 3px 3px 5px;
+    box-sizing: border-box;
+}
 .profile-hud-btn .hud-player-avatar-img {
+    position: relative;
+    z-index: 2;
     width: 100%;
     height: 100%;
-    border-radius: 10px;
+    border-radius: 6px;
     object-fit: cover;
-    border: 2px solid #fff3d6;
-    box-shadow: 0 2px 5px rgba(61, 34, 27, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+    border: none;
+    box-shadow: none;
     box-sizing: border-box;
-    background: #f5e6cc;
+    background: transparent;
+}
+.profile-hud-btn .lv-map-badge {
+    z-index: 4;
 }
 .profile-hud-btn.has-level-chest::after {
-    content: '';
-    position: absolute;
-    top: -3px;
-    right: -3px;
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    background: #ff5252;
-    border: 1.5px solid #ffffff;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
-    pointer-events: none;
+    display: none !important;
 }
 .modal-box.journey-modal-card.profile-modal-card {
     height: auto !important;
@@ -11900,6 +11953,23 @@ button.hint-pulse {
     border: 1.5px solid #e2cbb0;
     box-shadow: 0 2px 6px rgba(72, 42, 14, 0.08);
 }
+.profile-preview-av-btn {
+    position: relative;
+    padding: 0;
+    margin: 0;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.14s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+.profile-preview-av-btn:active {
+    transform: scale(0.94);
+}
 .profile-preview-av-wrap {
     width: 64px;
     height: 64px;
@@ -11909,6 +11979,22 @@ button.hint-pulse {
     border: 2px solid #d7b78e;
     background: #f4e4cb;
     box-shadow: 0 2px 5px rgba(72, 42, 14, 0.14);
+    display: block;
+}
+.profile-av-edit-badge {
+    position: absolute;
+    right: 4px;
+    bottom: 4px;
+    width: 17px;
+    height: 17px;
+    background: transparent;
+    border: none;
+    color: #ffffff;
+    filter: drop-shadow(0 1px 2.5px rgba(0, 0, 0, 0.78));
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
 }
 .profile-preview-av-img {
     width: 100%;
@@ -11948,6 +12034,17 @@ button.hint-pulse {
 .profile-exp-bar {
     flex: 1 1 auto;
     min-width: 0;
+    height: 18px;
+}
+.profile-exp-bar .dp-dt-bar-txt {
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    line-height: 1;
+    padding-top: 1.5px;
+    box-sizing: border-box;
 }
 .profile-chest-btn {
     position: relative;
@@ -12059,11 +12156,165 @@ button.hint-pulse {
     pointer-events: none;
     filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.3));
 }
+.profile-section-block {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.profile-mg-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.profile-mg-card {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 9px 11px;
+    border-radius: 14px;
+    background: #fff9f0;
+    border: 1.5px solid #e2cbb0;
+    box-shadow: 0 2px 6px rgba(72, 42, 14, 0.08);
+    text-align: left;
+}
+.profile-mg-thumb-wrap {
+    width: 48px;
+    height: 48px;
+    border-radius: 11px;
+    overflow: hidden;
+    border: 2px solid #d7b78e;
+    background: #f4e4cb;
+    flex-shrink: 0;
+}
+.profile-mg-thumb {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+.profile-mg-info {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+.profile-mg-name {
+    font: 900 14.5px/1.15 'Baloo 2', 'Nunito', sans-serif;
+    color: #4a2810;
+}
+.profile-mg-stats {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+.profile-mg-stat-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #f5e6cf;
+    border: 1px solid #d9bc94;
+    font: 700 11.5px/1.25 'Nunito', sans-serif;
+    color: #5b371b;
+}
+.profile-mg-stat-pill.is-win {
+    background: #eef8df;
+    border-color: #b7d982;
+    color: #3a6912;
+}
+.profile-mg-stat-icon {
+    width: 14px;
+    height: 14px;
+    object-fit: contain;
+    flex-shrink: 0;
+}
+.profile-mg-play-btn {
+    flex-shrink: 0;
+    min-width: 78px !important;
+    height: 32px !important;
+    padding: 0 10px !important;
+}
+.profile-mg-play-btn .btn-3s-text {
+    font-size: 12px !important;
+    padding: 0 8px !important;
+}
+.profile-camp-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 7px;
+    width: 100%;
+    box-sizing: border-box;
+}
+.profile-camp-slot {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+}
+.profile-camp-slot-icon-box {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    border-radius: 12px;
+    background: #fff9f0;
+    border: 1.5px solid #dec3a1;
+    box-shadow: 0 2px 5px rgba(72, 42, 14, 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 5px;
+    box-sizing: border-box;
+}
+.profile-camp-slot.is-empty .profile-camp-slot-icon-box {
+    background: #f4eadc;
+    border-style: dashed;
+    border-color: #d3bda0;
+    box-shadow: none;
+}
+.profile-camp-slot-img {
+    width: 88%;
+    height: 88%;
+    object-fit: contain;
+    display: block;
+    filter: drop-shadow(0 2px 3px rgba(62, 34, 14, 0.2));
+}
+.profile-camp-slot-lv {
+    position: absolute;
+    right: 2px;
+    bottom: 2px;
+    padding: 1px 4px;
+    border-radius: 6px;
+    background: rgba(93, 52, 18, 0.88);
+    color: #fffaf0;
+    font: 800 9.5px/1.1 'Nunito', sans-serif;
+}
+.profile-camp-slot-q {
+    font: 900 18px/1 'Baloo 2', 'Nunito', sans-serif;
+    color: #bda384;
+}
+.profile-camp-slot-label {
+    font: 800 11px/1.15 'Nunito', sans-serif;
+    color: #6b4322;
+    text-align: center;
+    white-space: nowrap;
+}
 .profile-bottom-btns {
+    position: relative;
+    z-index: 6;
     display: flex;
     justify-content: center;
     gap: 14px;
     margin-top: 2px;
+    pointer-events: auto;
+}
+.profile-bottom-btns .modal-btn {
+    position: relative;
+    z-index: 7;
+    height: 44px;
+    pointer-events: auto;
 }
 .btn-profile-cancel {
     min-width: 118px;
@@ -12137,4 +12388,324 @@ button.hint-pulse {
 }
 @media (prefers-reduced-motion: reduce) {
     .profile-chest-btn.is-claimable img { animation: none; }
+}
+
+/* =============================================================================
+   HỆ THỐNG DESIGN TOKENS ĐỒNG NHẤT TOÀN BỘ POPUP (CHUẨN TƯƠNG PHẢN WCAG 2.1 AA/AAA)
+   - Phân tầng bề mặt 60-30-10 giữ bản sắc Kem - Gỗ ấm của game
+   - Văn bản chính >= 13:1 (AAA), Văn bản phụ >= 7:1 (AAA), Nhãn phụ >= 5.5:1 (AA+)
+   - Trạng thái ngữ nghĩa (Success / Warning / Danger / Info): Nền Tinted nhạt + Chữ Step 700 (>= 4.8:1 AA)
+   - Đồng nhất 2 font chuẩn: Baloo 2 (Tiêu đề / Tên thẻ / Nút) & Nunito (Nội dung / Mô tả / Cài đặt)
+   ============================================================================= */
+:root {
+    /* 1. Ground (60%) — Bề mặt phân tầng đồng nhất */
+    --popup-canvas: #F6E9D2;           /* Nền khung kem ấm gốc */
+    --popup-surface: #FAF2E3;          /* Bề mặt thẻ Card chuẩn thống nhất (giảm độ trắng 50%, hòa dịu với nền kem) */
+    --popup-surface-subtle: #F1E3CC;   /* Bề mặt phụ (ô trống, hộp gợi ý, dòng phụ bên trong thẻ) */
+    --popup-surface-slot: #F3E6D2;     /* Ô vật phẩm khóa / chưa sở hữu */
+    --popup-surface-accent: #FDF3D2;   /* Thẻ nhấn nhẹ (đang chọn / ưu đãi nổi bật — dịu mắt, tránh gắt vàng) */
+
+    /* 2. Structure (30%) — Viền & Văn bản đạt chuẩn WCAG 2.1 AA/AAA */
+    --popup-border-subtle: #DEC6A4;    /* Viền thẻ & khung nội dung */
+    --popup-border-strong: #C9A67B;    /* Viền tương tác / viền nhấn */
+    --popup-border-accent: #D99B38;    /* Viền thẻ đang chọn / nổi bật */
+    --popup-divider: linear-gradient(90deg, rgba(196, 138, 86, 0.14) 0%, #C48A56 50%, rgba(196, 138, 86, 0.14) 100%);
+    --popup-shadow-card: 0 2px 6px rgba(59, 33, 16, 0.08);
+
+    --popup-text-primary: #3B2110;     /* Tương phản ~13.9:1 trên #FFFBF4 (AAA) */
+    --popup-text-secondary: #5E3C24;   /* Tương phản ~8.5:1 trên #FFFBF4 (AAA) */
+    --popup-text-muted: #724F36;       /* Tương phản ~6.3:1 trên #FFFBF4 (AA+) */
+    --popup-text-heading: #6E3A18;     /* Tiêu đề mục trên nền kem (~7.1:1 AAA) */
+    --popup-text-placeholder: #856445; /* Dấu ? / icon trống (~4.6:1 AA trên #F7ECDC) */
+
+    /* 3. Signal (10%) — Màu ngữ nghĩa đạt WCAG 2.1 AA (>= 4.8:1) */
+    --popup-badge-bg: #7D4A1F;         /* Nhãn gỗ đậm (tương phản ~7.4:1 với chữ trắng AAA) */
+    --popup-badge-border: #5E3513;
+    --popup-badge-text: #FFFFFF;
+
+    --popup-status-success-bg: #ECFDF5;
+    --popup-status-success-border: #A7F3D0;
+    --popup-status-success-text: #047857;  /* Emerald 700 — 5.3:1 AA */
+
+    --popup-status-warning-bg: #FFFBEB;
+    --popup-status-warning-border: #FDE68A;
+    --popup-status-warning-text: #B45309;  /* Amber 700 — 4.9:1 AA */
+
+    --popup-status-danger-bg: #FEF2F2;
+    --popup-status-danger-border: #FECACA;
+    --popup-status-danger-text: #B91C1C;   /* Red 700 — 6.2:1 AA */
+
+    --popup-status-info-bg: #F0F9FF;
+    --popup-status-info-border: #BAE6FD;
+    --popup-status-info-text: #0369A1;     /* Sky 700 — 5.7:1 AA */
+
+    /* 4. Hệ thống Font & Bo góc đồng nhất */
+    --popup-font-display: 'Baloo 2', 'Nunito', sans-serif;
+    --popup-font-body: 'Nunito', sans-serif;
+    --popup-radius-card: 15px;
+    --popup-radius-inner: 12px;
+}
+
+@supports (color: oklch(0% 0 0)) {
+    :root {
+        --popup-surface: oklch(96.0% 0.022 82);
+        --popup-surface-subtle: oklch(91.8% 0.032 76);
+        --popup-text-primary: oklch(28.5% 0.056 54);
+        --popup-text-secondary: oklch(39.5% 0.062 55);
+        --popup-text-muted: oklch(46.5% 0.056 56);
+        --popup-status-success-text: oklch(50.8% 0.105 165.6);
+        --popup-status-warning-text: oklch(55.5% 0.146 49.0);
+        --popup-status-danger-text: oklch(50.5% 0.190 27.5);
+        --popup-status-info-text: oklch(50.0% 0.119 242.7);
+    }
+}
+
+/* 1. Đồng nhất Font gốc & Màu chữ chính trong mọi Popup */
+.modal-box.kem-wood-modal,
+.modal-box.profile-modal-card {
+    font-family: var(--popup-font-body);
+    color: var(--popup-text-primary);
+}
+
+/* 2. Đồng nhất Bề Mặt Thẻ (Surface Card) — Profile, Cài đặt, Cẩm nang, Shop, Đồ Cắm Trại, Kho Tạm */
+.kem-wood-modal .kw-summary-banner,
+.kem-wood-modal .kw-card-panel,
+.kem-wood-modal .profile-top-card,
+.kem-wood-modal .profile-mg-card,
+.kem-wood-modal .profile-camp-slot-icon-box,
+.kem-wood-modal .st-account-card,
+.kem-wood-modal .st-kem-group,
+.kem-wood-modal .book-chain.book-v2-chain,
+.kem-wood-modal .book-v2-chain,
+.kem-wood-modal .pet-card,
+.kem-wood-modal .location-card,
+.kem-wood-modal .camp-box .modal-sub,
+.kem-wood-modal .camp-auto-upgrade-bar,
+.kem-wood-modal .shop-card {
+    background: var(--popup-surface) !important;
+    border: 1.5px solid var(--popup-border-subtle) !important;
+    border-radius: var(--popup-radius-card) !important;
+    box-shadow: var(--popup-shadow-card) !important;
+    color: var(--popup-text-primary) !important;
+}
+
+.kem-wood-modal .profile-camp-slot-icon-box {
+    border-radius: 12px !important;
+}
+
+/* Thẻ nhấn nhẹ (Đang chọn / Ưu đãi nổi bật) — cùng họ bề mặt kem ấm dịu, không gắt vàng */
+.kem-wood-modal .shop-card.starter-card,
+.kem-wood-modal .shop-card.popular-card,
+.kem-wood-modal .shop-card.rescue-card,
+.kem-wood-modal .pet-card.is-active,
+.kem-wood-modal .location-card.is-active,
+.kem-wood-modal .location-card.is-active .loc-card-footer {
+    background: var(--popup-surface-accent) !important;
+    border-color: var(--popup-border-accent) !important;
+}
+
+/* Bề mặt phụ bên trong thẻ (dòng Cài đặt, chân thẻ Địa điểm, hộp Tip hướng dẫn, ô Khóa) */
+.kem-wood-modal .st-row,
+.kem-wood-modal .lang-dropdown-container,
+.kem-wood-modal .location-card .loc-card-footer,
+.kem-wood-modal .kw-tip-card,
+.kem-wood-modal .honey-intro-rule-tip,
+.kem-wood-modal .camp-info-bar {
+    background: var(--popup-surface-subtle) !important;
+    border: 1.5px solid var(--popup-border-subtle) !important;
+    border-radius: var(--popup-radius-inner) !important;
+    box-shadow: none !important;
+}
+
+.kem-wood-modal .kw-tip-card {
+    border-style: dashed !important;
+    border-color: var(--popup-border-strong) !important;
+}
+
+/* Ô trống / chưa mở khóa (Cẩm nang, Đồ Cắm Trại, Profile, Kho tạm) — đồng nhất màu & dấu ? đạt AA */
+.kem-wood-modal .book-v2-slot.locked,
+.kem-wood-modal .profile-camp-slot.is-empty .profile-camp-slot-icon-box,
+.kem-wood-modal .storage-grid-12 .storage-slot-card.is-empty,
+.kem-wood-modal .storage-grid-12 .storage-slot-card.is-locked-slot {
+    background: var(--popup-surface-slot) !important;
+    border-color: var(--popup-border-subtle) !important;
+}
+
+.kem-wood-modal .storage-grid-12 .storage-slot-card.is-next-unlock {
+    background: var(--popup-surface-accent) !important;
+    border-color: var(--popup-border-accent) !important;
+}
+
+.kem-wood-modal .book-v2-q,
+.kem-wood-modal .profile-camp-slot-q {
+    color: var(--popup-text-placeholder) !important;
+}
+
+/* 3. Đồng nhất Phân Cấp Chữ (Typography Hierarchy) */
+/* Tiêu đề mục & Tab tiêu đề chuỗi */
+.kem-wood-modal .profile-picker-title,
+.kem-wood-modal .book-v2-tab-title,
+.kem-wood-modal .kw-tip-title,
+.kem-wood-modal .honey-intro-rule-head {
+    font-family: var(--popup-font-display) !important;
+    font-weight: 800 !important;
+    color: var(--popup-text-heading) !important;
+}
+
+.kem-wood-modal .book-v2-tab-header {
+    background: var(--popup-surface) !important;
+    border-color: var(--popup-border-subtle) !important;
+}
+
+.kem-wood-modal .book-v2-tab-header::after {
+    background: var(--popup-surface) !important;
+}
+
+/* Bố cục popup PROFILE: phần Avatar/Level đặt trực tiếp trên nền kem, bên dưới là 2 vùng thẻ tab Mini game & Trại của bạn */
+.profile-v2-wrap {
+    gap: 6px;
+    padding-top: 4px;
+}
+
+.profile-level-header {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 2px 4px 4px;
+}
+
+.kem-wood-modal .book-chain.book-v2-chain.profile-v2-section {
+    margin-top: 22px !important;
+    margin-bottom: 4px !important;
+    padding: 11px 11px 10px !important;
+}
+
+.profile-level-body {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.profile-mg-row {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    text-align: left;
+}
+
+/* Tên thẻ, tiêu đề item, ID người chơi, dòng chính */
+.kem-wood-modal .profile-player-title,
+.kem-wood-modal .profile-mg-name,
+.kem-wood-modal .shop-card-title,
+.kem-wood-modal .pet-name,
+.kem-wood-modal .loc-card-title,
+.kem-wood-modal .honey-intro-title,
+.kem-wood-modal .st-account-id,
+.kem-wood-modal .book-head-banner,
+.kem-wood-modal .camp-box .modal-sub {
+    font-family: var(--popup-font-display) !important;
+    font-weight: 800 !important;
+    color: var(--popup-text-primary) !important;
+}
+
+/* Nhãn dòng cài đặt & mô tả nội dung */
+.kem-wood-modal .st-row-label,
+.kem-wood-modal .st-row-title,
+.kem-wood-modal .camp-auto-upgrade-label,
+.kem-wood-modal .profile-camp-slot-label {
+    font-family: var(--popup-font-body) !important;
+    font-weight: 800 !important;
+    color: var(--popup-text-primary) !important;
+}
+
+.kem-wood-modal .profile-level-sub,
+.kem-wood-modal .shop-card-desc,
+.kem-wood-modal .kw-tip-desc,
+.kem-wood-modal .honey-intro-sub,
+.kem-wood-modal .honey-intro-rule-tip,
+.kem-wood-modal .st-account-label,
+.kem-wood-modal .storage-unlock-title {
+    font-family: var(--popup-font-body) !important;
+    font-weight: 700 !important;
+    color: var(--popup-text-secondary) !important;
+}
+
+.kem-wood-modal .st-account-label {
+    color: var(--popup-text-muted) !important;
+}
+
+/* Đường phân cách thống nhất */
+.kem-wood-modal .profile-divider {
+    background: var(--popup-divider) !important;
+}
+
+/* 4. Đồng nhất Huy hiệu & Trạng Thái Ngữ Nghĩa (WCAG 2.1 AA >= 4.8:1) */
+.kem-wood-modal .shop-badge,
+.kem-wood-modal .shop-badge.kw-badge-wood {
+    background: var(--popup-badge-bg) !important;
+    border: 1px solid var(--popup-badge-border) !important;
+    color: var(--popup-badge-text) !important;
+    font-family: var(--popup-font-display) !important;
+    font-weight: 800 !important;
+}
+
+/* Trạng thái Thành công / Đang dùng (Emerald 700 trên nền Emerald 50 hoặc bề mặt sáng) */
+.kem-wood-modal .profile-mg-stat-pill.is-win {
+    background: var(--popup-status-success-bg) !important;
+    border-color: var(--popup-status-success-border) !important;
+    color: var(--popup-status-success-text) !important;
+}
+
+.kem-wood-modal .loc-card-status,
+.kem-wood-modal .pet-status-active,
+.kem-wood-modal .pet-card.is-active .pet-price {
+    font-family: var(--popup-font-body) !important;
+    font-weight: 800 !important;
+    color: var(--popup-status-success-text) !important;
+}
+
+/* Giá tiền / Kim cương (Amber 700 — tương phản 4.9:1+ AA) */
+.kem-wood-modal .pet-price,
+.kem-wood-modal .loc-card-price {
+    font-family: var(--popup-font-display) !important;
+    font-weight: 800 !important;
+    color: var(--popup-status-warning-text) !important;
+}
+
+/* Nút Đổi ID / Thông tin phụ (Sky 700 trên nền Sky 50 — 5.7:1 AA) */
+.kem-wood-modal .st-id-edit-btn {
+    background: var(--popup-status-info-bg) !important;
+    border-color: var(--popup-status-info-border) !important;
+    color: var(--popup-status-info-text) !important;
+    font-family: var(--popup-font-body) !important;
+    font-weight: 800 !important;
+}
+
+.kem-wood-modal .st-id-copy-btn {
+    background: var(--popup-surface-subtle) !important;
+    border-color: var(--popup-border-strong) !important;
+    color: var(--popup-text-primary) !important;
+    font-family: var(--popup-font-body) !important;
+    font-weight: 800 !important;
+}
+
+/* Pill thống kê & giá nhỏ đồng nhất */
+.kem-wood-modal .profile-mg-stat-pill,
+.kem-wood-modal .lucky-reward-pill,
+.kem-wood-modal .camp-v2-price-pill {
+    background: var(--popup-surface-subtle) !important;
+    border-color: var(--popup-border-strong) !important;
+    color: var(--popup-text-primary) !important;
+}
+
+.kem-wood-modal .camp-v2-price-pill {
+    background: var(--popup-surface) !important;
+    font-family: var(--popup-font-display) !important;
+}
+
+/* Nhãn cấp độ tối trên ô đồ trại (đạt AAA) */
+.kem-wood-modal .profile-camp-slot-lv {
+    background: var(--popup-text-primary) !important;
+    color: #FFFFFF !important;
+    font-family: var(--popup-font-display) !important;
 }
