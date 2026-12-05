@@ -2502,23 +2502,38 @@ body {
 
 .popup-ribbon {
     position: absolute;
-    top: 0;
+    top: -22px;
     left: 50%;
-    transform: translate(-50%, -46%);
-    width: min(82%, 280px);
-    height: 56px;
-    background: url('../assets/images_webp/ui/bg_header.webp') center / 100% 100% no-repeat;
+    transform: translate(-50%, -32%);
+    width: min(92%, 356px);
+    height: auto;
+    aspect-ratio: 823 / 198;
+    background: url('../assets/images_webp/ui/bg_header_co.webp') center / 100% 100% no-repeat;
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #fffef0;
-    font-family: 'Baloo 2', sans-serif;
-    font-size: 1.1875rem;
+    padding: 26px 34px 4px;
+    box-sizing: border-box;
+    color: #ffffff;
+    font-family: 'Baloo 2', 'Nunito', sans-serif;
+    font-size: 1.25rem;
     font-weight: 800;
-    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.45);
-    letter-spacing: 0.5px;
+    line-height: 1.25;
+    text-align: center;
+    -webkit-text-stroke: 4px rgba(0, 0, 0, 0.24);
+    paint-order: stroke fill;
+    text-shadow: 0 2px 3px rgba(26, 58, 10, 0.45);
+    letter-spacing: 0.4px;
     z-index: 20;
     pointer-events: none;
+}
+
+.popup-ribbon span {
+    display: block;
+    max-width: 100%;
+    padding: 3px 4px;
+    white-space: nowrap;
+    overflow: visible;
 }
 
 .popup-close {
