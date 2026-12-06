@@ -78,18 +78,18 @@ var GAME_CONFIG = {
         totalCells: 63,
         layoutVersion: 11,
 
-        // A. VỊ TRÍ MÁY PHÁT MỞ SẴN BAN ĐẦU (CHỈ DUY NHẤT XE KÉO CẮM TRẠI Ở Ô 24 - HÀNG 3 CỘT 3)
-        // Mở sẵn ngay đầu game, sinh nhánh: Bàn ('ban'), Ghế ('ghe'), Lều ('trai')
+        // A. VỊ TRÍ MÁY PHÁT MỞ SẴN BAN ĐẦU (NEO Ở GÓC TRÊN-TRÁI VÙNG MỞ — Ô 16 HÀNG 2 CỘT 2)
+        // Bảo toàn trọn vẹn lõi trung tâm liền mạch (8 ô trống) cho các chuỗi gộp liên hoàn!
         generators: [
-            { cell: 24, id: 'generator_cooler', name: 'Xe Kéo Cắm Trại (Mở sẵn ở ô 24)' }
+            { cell: 16, id: 'generator_cooler', name: 'Xe Kéo Cắm Trại (Neo góc trên-trái vùng mở ô 16)' }
         ],
 
-        // B. LỘ TRÌNH MỞ KHÓA 5 MÁY PHÁT THEO CẤP ĐỘ NGƯỜI CHƠI (LEVEL UNLOCK DOCK)
+        // B. LỘ TRÌNH MỞ KHÓA 5 MÁY PHÁT THEO CẤP ĐỘ NGƯỜI CHƠI (QUY TẮC 5 MÁY PHÁT TỐI ƯU TRÊN LƯỚI 63 Ô)
         // - Level 1..3  : Xe Kéo Dã Ngoại ('generator_cooler') -> Bàn, Ghế, Lều
-        // - Đạt Level 4 : Giỏ Picnic ('generator_backpack') -> Đồ ăn, Cà phê + Nhánh phụ hiếm Trái cây ('qua')
-        // - Đạt Level 5 : Gốc Cây Thảo Mộc ('generator_wood' - NGUỒN TỰ SINH 0⚡) -> Tự nhả Lửa & Bếp ('bep') + Hoa rừng ('hoa') vào 8 ô trống xung quanh!
-        // - Đạt Level 7 : Ba Lô Sinh Tồn ('generator_crate') -> Đèn/Công cụ, An toàn + Nhánh phụ hiếm Chỗ ngủ ('tham')
-        // - Đạt Level 13: Giỏ Đồ Chơi Thú Cưng ('generator_animal') -> Đồ chơi thú cưng + Nhánh phụ hiếm Câu cá ('cauca')
+        // - Đạt Level 4 : Giỏ Picnic ('generator_backpack') -> Đồ ăn, Cà phê + Nhánh phụ hiếm Trái cây ('qua', mở trễ)
+        // - Đạt Level 5 : Gốc Cây Thảo Mộc ('generator_wood' - NGUỒN TỰ SINH 0⚡) -> Tự nhả Lửa & Bếp ('bep') + Hoa rừng ('hoa', mở trễ)
+        // - Đạt Level 7 : Ba Lô Sinh Tồn ('generator_crate') -> Đèn/Công cụ, An toàn + Nhánh phụ hiếm Chỗ ngủ ('tham', mở trễ)
+        // - Đạt Level 13: Giỏ Đồ Chơi Thú Cưng ('generator_animal') -> Đồ chơi thú cưng + Nhánh phụ hiếm Câu cá ('cauca', mở trễ)
         generatorUnlockLevels: {
             generator_cooler: 1,
             generator_backpack: 4,
@@ -99,53 +99,58 @@ var GAME_CONFIG = {
         },
         hiddenGenerators: [],
 
-        // C. CÁC Ô TRỐNG ITEM BAN ĐẦU (5 Ô TRỐNG CÂN ĐỐI Ở TÂM: 23, 25, 30, 31, 32)
+        // C. CÁC Ô TRỐNG ITEM BAN ĐẦU (8 Ô TRỐNG LIỀN MẠCH Ở LÕI TRUNG TÂM: 23, 24, 25, 30, 31, 32, 37, 38)
         freeItems: [],
 
-        // D. VÒNG MẠNG NHỆN ĐỐI XỨNG BAO QUANH VÙNG TÂM (10 Ô NHỆN CẤP 1-2 THUỘC NHÁNH XE KÉO)
-        // Tạo thành khung bát giác cân đối ở giữa bàn 7x9 (Hàng 2: 16..18, Hàng 3-4: 22,26,29,33, Hàng 5: 37..39)
+        // D. VÒNG KHÓA MỀM PHỦ CÁT / MẠNG NHỆN (20 Ô GỘP ĐỂ MỞ — GIẢI PHÓNG NHANH LÊN 28-40+ Ô TRỐNG)
         webItems: [
-            { cell: 16, id: 'trai_lv1', name: 'Cọc Cắm Trại dính nhện (Lv.1)' },
+            { cell: 9,  id: 'trai_lv2', name: 'Cọc Cắm Trại phủ cát (Lv.2)' },
+            { cell: 10, id: 'ban_lv2',  name: 'Bàn Xếp phủ cát (Lv.2)' },
+            { cell: 11, id: 'ghe_lv2',  name: 'Ghế Xếp phủ cát (Lv.2)' },
+            { cell: 15, id: 'trai_lv1', name: 'Cọc Cắm Trại dính nhện (Lv.1)' },
             { cell: 17, id: 'ban_lv1',  name: 'Bàn Xếp dính nhện (Lv.1)' },
             { cell: 18, id: 'ghe_lv1',  name: 'Ghế Xếp dính nhện (Lv.1)' },
+            { cell: 19, id: 'trai_lv2', name: 'Cọc Cắm Trại phủ cát (Lv.2)' },
             { cell: 22, id: 'ban_lv1',  name: 'Bàn Xếp dính nhện (Lv.1)' },
             { cell: 26, id: 'ghe_lv1',  name: 'Ghế Xếp dính nhện (Lv.1)' },
             { cell: 29, id: 'trai_lv1', name: 'Cọc Cắm Trại dính nhện (Lv.1)' },
             { cell: 33, id: 'ban_lv1',  name: 'Bàn Xếp dính nhện (Lv.1)' },
-            { cell: 37, id: 'ghe_lv2',  name: 'Ghế Xếp dính nhện (Lv.2)' },
-            { cell: 38, id: 'trai_lv2', name: 'Cọc Cắm Trại dính nhện (Lv.2)' },
-            { cell: 39, id: 'ban_lv2',  name: 'Bàn Xếp dính nhện (Lv.2)' }
+            { cell: 36, id: 'ghe_lv2',  name: 'Ghế Xếp phủ cát (Lv.2)' },
+            { cell: 39, id: 'trai_lv2', name: 'Cọc Cắm Trại phủ cát (Lv.2)' },
+            { cell: 40, id: 'ban_lv2',  name: 'Bàn Xếp phủ cát (Lv.2)' },
+            { cell: 43, id: 'ghe_lv2',  name: 'Ghế Xếp phủ cát (Lv.2)' },
+            { cell: 44, id: 'trai_lv3', name: 'Khung Lều phủ cát (Lv.3)' },
+            { cell: 45, id: 'ban_lv3',  name: 'Bàn Trà phủ cát (Lv.3)' },
+            { cell: 46, id: 'ghe_lv3',  name: 'Ghế Xếp Màu Cát phủ cát (Lv.3)' },
+            { cell: 47, id: 'trai_lv2', name: 'Cọc Cắm Trại phủ cát (Lv.2)' },
+            { cell: 52, id: 'ban_lv3',  name: 'Bàn Trà phủ cát (Lv.3)' }
         ],
 
-        // E. DANH SÁCH 47 Ô ĐÁ KHỞI ĐẦU ĐỐI XỨNG TRÁI-PHẢI (BAO GỒM ĐÁ THƯỜNG VÀ ĐÁ KHÓA THEO LEVEL)
+        // E. DANH SÁCH 34 Ô ĐÁ VIỀN NGOÀI (THU GỌN KHÓA CỨNG VỀ CÁC CẠNH & GÓC NGOÀI)
         rocks: [
             0, 1, 2, 3, 4, 5, 6,
-            7, 8, 9, 10, 11, 12, 13,
-            14, 15, 19, 20,
+            7, 8, 12, 13,
+            14, 20,
             21, 27,
             28, 34,
-            35, 36, 40, 41,
-            42, 43, 44, 45, 46, 47, 48,
-            49, 50, 51, 52, 53, 54, 55,
+            35, 41,
+            42, 48,
+            49, 50, 51, 53, 54, 55,
             56, 57, 58, 59, 60, 61, 62
         ],
 
-        // F. DANH SÁCH Ô ĐÁ CÓ BIỂU TƯỢNG KHÓA (board_cell_rock_lock.png) THEO LEVEL NGƯỜI CHƠI
-        // Đã đổi chỗ 4 cặp ô khóa ↔ ô đất theo đúng hướng mũi tên đỏ (8↔2, 19↔11, 50↔44, 54↔60)
+        // F. Ô ĐÁ KHÓA CỨNG THEO LEVEL (THU GỌN VỀ 4 GÓC & 2 VIỀN NGOÀI ĐỂ BÀN SỚM RỘNG THOÁNG)
         lockedRocks: {
-            // Mở khóa ở Level 3
-            15: 3, 11: 3, 36: 3, 40: 3,
-            // Mở khóa ở Level 5 (4 ô viền trái giữa)
-            14: 5, 21: 5, 28: 5, 35: 5,
-            // Mở khóa ở Level 7 (6 ô viền phải giữa & 2 ô đệm dưới)
-            20: 7, 27: 7, 34: 7, 41: 7, 43: 7, 47: 7,
-            // Mở khóa ở Level 11 (góc dưới trái & phải, đã đổi 50↔44 và 54↔60)
-            42: 11, 44: 11, 49: 11, 56: 11, 57: 11,
-            48: 11, 55: 11, 60: 11, 61: 11, 62: 11,
-            // Mở khóa ở Level 15 (góc trên trái, đã đổi 8↔2)
-            0: 15, 1: 15, 2: 15, 7: 15,
-            // Mở khóa ở Level 18 (góc trên phải)
-            5: 18, 6: 18, 12: 18, 13: 18
+            // Mở khóa ở Level 3 (viền trái)
+            14: 3, 21: 3, 28: 3, 35: 3,
+            // Mở khóa ở Level 5 (viền phải)
+            20: 5, 27: 5, 34: 5, 41: 5,
+            // Mở khóa ở Level 8 (góc dưới trái & phải)
+            42: 8, 49: 8, 56: 8, 57: 8,
+            48: 8, 55: 8, 61: 8, 62: 8,
+            // Mở khóa ở Level 12 (góc trên trái & phải)
+            0: 12, 1: 12, 7: 12,
+            5: 12, 6: 12, 13: 12
         }
     },
 
@@ -172,9 +177,9 @@ var GAME_CONFIG = {
         liveRescueFillThreshold: 0.90
     },
 
-    // Cấu hình số lượng NPC xuất hiện cùng lúc và nối liền nhau trên bàn chơi
+    // Cấu hình số lượng NPC xuất hiện cùng lúc (Chuẩn 4 khe Travel Town: 1 Rất Dễ xả ô + 2 Trung Bình + 1 Khó neo dài hạn)
     multiNpcOrders: {
-        maxSimultaneousNpcs: 3,             // Tối đa 3 NPC đặt đơn nối liền nhau cùng lúc trên bàn chơi
+        maxSimultaneousNpcs: 4,             // Tối đa 4 khe nhiệm vụ chính (+ tối đa 1 Auto-Order độc lập)
         unlockScheduleByLevel: {
             'character01': 1,               // Chương 1: Golden (Mặc định từ Level 1)
             'character04': 2,               // Chương 2: Poodle (Xuất hiện cùng Golden từ Level 2 hoặc sau 2 đơn đầu)
@@ -182,6 +187,13 @@ var GAME_CONFIG = {
             'character10': 7,               // Chương 4: Ba Tư (Tham gia từ Level 7 khi mở Ba Lô Sinh Tồn)
             'character07': 10,              // Chương 5: Mèo Anh (Tham gia từ Level 10 khi mở Gốc Cây Thảo Mộc)
             'character06': 13               // Chương 6: Xiêm (Tham gia từ Level 13 khi mở Giỏ Thú Cưng & Câu Cá)
+        },
+        orderTiering: {
+            enabled: true,
+            easyFlushMaxLevel: 4,           // Luôn giữ tối thiểu 1 khe Rất Dễ (Lv.2-4) xả ô nhanh khi có >= 2 khe
+            maxHardAnchors: 1,              // Khóa trần tối đa 1 khe Khó (Lv.8+) cùng lúc chống đóng băng hàng đợi
+            autoSortReadyLeft: true,        // Tự động đẩy đơn đã sẵn sàng giao & Auto-Order về sát mép trái
+            introStepsPerNewGen: 4          // Chuỗi 4 đơn Nhập Môn cố định (Lv.2 -> Lv.5 + thưởng năng lượng) cho mỗi máy phát mới
         },
         happyOrderBonusChance: 0.35         // Tỷ lệ đơn hàng Hào Phóng thưởng thêm Năng lượng / Xu
     },
@@ -569,7 +581,7 @@ var GAME_CONFIG = {
             presetName: 'bright_kalimba',
             masterVolume: 1.15,
             bgmVolume: 0.14,
-            preferredBgmIndex: 0,        // Mặc định chọn bài đang có trong assets/music/ (Ukulele_Suoi_Nang.mp3) lặp liền mạch
+            preferredBgmIndex: 0,        // Mặc định chọn bài đang có trong assets/music/ (Morning_Light_on_Pine.mp3) lặp liền mạch
             pitchSemitoneOffset: 0,      // Cho phép nâng/hạ cao độ toàn bộ game (-12 đến +24 bán cung)
             brightnessHighShelfDb: 5.5,  // Độ sáng Treble vừa vặn giúp tiếng Kalimba trong trẻo mà không bị chói gắt
             sparkleBellMix: 0.30,        // Độ ngân phím đàn Kalimba mộc sáng
@@ -653,6 +665,19 @@ var GAME_CONFIG = {
                 gain: 0.10,
                 shimmerRatio: 2.3,
                 filterCutoff: 5200
+            },
+            // 8. Tiếng trang bị vật phẩm mới trong Trại của bạn: tiếng đặt gỗ ấm + hợp âm Kalimba sáng lung linh (G5 -> B5 -> D6 -> G6)
+            camp_equip: {
+                thockStart: 240,
+                thockEnd: 460,
+                thockDuration: 0.038,
+                thockGain: 0.14,
+                notes: [783.99, 987.77, 1174.66, 1567.98],
+                gap: 0.046,
+                duration: 0.135,
+                finalDuration: 0.23,
+                gain: 0.15,
+                filterCutoff: 5000
             }
         },
 
@@ -663,9 +688,34 @@ var GAME_CONFIG = {
             prioritizeQuestBranches: true,
             equalBranchDistribution: true,
             smartPairAssist: true,
-            rareSideDropChance: 0.16,        // 16% cơ hội nổ kèm Nhánh Phụ Hiếm khi bấm máy phát phục vụ Nhánh Chính
-            rareQuestDropShare: 0.36,        // Khi có đơn yêu cầu Nhánh Phụ Hiếm: 36% Nhánh Phụ Hiếm + 64% Nhánh Chính cùng máy
+            rareSideDropChance: 0.09,        // 9% (Vùng vàng 5–12% chuẩn Merge Mansion / Gossip Harbor chống rác chuỗi phụ)
+            rareQuestDropShare: 0.30,        // Khi có đơn yêu cầu Nhánh Phụ Hiếm: 30% Nhánh Phụ Hiếm + 70% Nhánh Chính cùng máy
             rareOrderBonusMultiplier: 1.40,  // Thưởng Vàng & EXP đơn hàng cao hơn +40% cho Nhánh Phụ Hiếm
+            // Trì hoãn mở khóa chuỗi phụ (Staggered Secondary Unlock): chỉ mở chuỗi phụ sau khi máy phát hoàn tất Intro hoặc mở khóa Lv.4 nhánh chính
+            staggeredSecondaryUnlock: {
+                enabled: true,
+                minPrimaryDiscoveredLevel: 4
+            },
+            // Cơ chế Nghỉ / Hồi Phục Máy Phát sau số lượt bấm nhất định (giữ nguyên máy phát tự nâng bậc theo item yêu cầu, không cần ghép máy phát)
+            // - Chỉ kích hoạt khi trên bàn có >= 2 máy phát hoạt động để không bao giờ gây tắc nghẽn ở FTUE (Lv.1-3)
+            // - Tự động tăng dung lượng lượt bấm (+50% ở đơn Lv.8+, +100% ở đơn Lv.11+) chống nút thắt Weakest-Link
+            // - Tạm dừng hồi chiêu khi máy phát đang cất trong Kho Đồ Tạm (chuẩn Merge Mansion)
+            generatorRest: {
+                enabled: true,
+                minUnlockedGeneratorsForRest: 2,
+                pauseInStorage: true,
+                highQuestChargeBonus: {
+                    lv8: 1.5,
+                    lv11: 2.0
+                },
+                generators: {
+                    generator_cooler:   { maxCharges: 24, cooldownSec: 45, skipGemCost: 2 },
+                    generator_backpack: { maxCharges: 22, cooldownSec: 50, skipGemCost: 2 },
+                    generator_crate:    { maxCharges: 20, cooldownSec: 55, skipGemCost: 3 },
+                    generator_wood:     { maxCharges: 16, cooldownSec: 45, skipGemCost: 2 },
+                    generator_animal:   { maxCharges: 20, cooldownSec: 55, skipGemCost: 3 }
+                }
+            },
             // 4 Nhánh Phụ Hiếm (8-9 cấp) tương ứng với 4 máy phát: Trái Cây (Giỏ Picnic), Hoa Rừng (Gốc Cây), Chỗ Ngủ (Ba Lô), Câu Cá (Giỏ Thú Cưng)
             rareSecondaryLines: {
                 qua: true,
@@ -685,13 +735,17 @@ var GAME_CONFIG = {
                     allowEnergyTapFallback: true
                 }
             },
-            // Cấu hình Đơn Hàng Tự Động (Auto-Orders: tự bật khay thu mua giá cao ngay khi bàn chơi có món Max-Level)
+            // Cấu hình Đơn Hàng Tự Động (Auto-Orders: van xả xác định 100% cho mọi món Max-Level, tối đa 1 đơn cùng lúc, không cộng vé mini-game)
             autoOrders: {
-                hoa_lv8:   { coins: 24, energy: 16, tickets: 1, title: 'Đơn Tự Động · Hoa Thảo Nguyên' },
-                qua_lv9:   { coins: 28, energy: 18, tickets: 1, title: 'Đơn Tự Động · Giỏ Trái Cây Quý' },
-                tham_lv9:  { coins: 30, energy: 18, tickets: 1, title: 'Đơn Tự Động · Giường Chăn Bông' },
-                cauca_lv8: { coins: 26, energy: 18, tickets: 1, title: 'Đơn Tự Động · Kayak Thám Hiểm' },
-                bep_lv12:  { coins: 45, energy: 30, tickets: 1, title: 'Đơn Tự Động · Đại Bếp BBQ Inox' }
+                hoa_lv8:     { coins: 24, energy: 16, tickets: 0, title: 'Đơn Tự Động · Hoa Thảo Nguyên' },
+                qua_lv9:     { coins: 28, energy: 18, tickets: 0, title: 'Đơn Tự Động · Giỏ Trái Cây Quý' },
+                tham_lv9:    { coins: 30, energy: 18, tickets: 0, title: 'Đơn Tự Động · Giường Chăn Bông' },
+                cauca_lv8:   { coins: 26, energy: 18, tickets: 0, title: 'Đơn Tự Động · Kayak Thám Hiểm' },
+                bep_lv12:    { coins: 45, energy: 30, tickets: 0, title: 'Đơn Tự Động · Đại Bếp BBQ Inox' },
+                an_lv12:     { coins: 45, energy: 28, tickets: 0, title: 'Đơn Tự Động · Đại Tiệc Cắm Trại' },
+                cafe_lv10:   { coins: 34, energy: 22, tickets: 0, title: 'Đơn Tự Động · Quầy Bar Cà Phê' },
+                antoan_lv10: { coins: 34, energy: 22, tickets: 0, title: 'Đơn Tự Động · Trạm Cứu Hộ Dã Ngoại' },
+                thucung_lv11:{ coins: 40, energy: 25, tickets: 0, title: 'Đơn Tự Động · Lều Vui Chơi Thú Cưng' }
             },
             branchWeights: {
                 generator_cooler:   { ban: 1, ghe: 1, trai: 1 },           // Xe Kéo: Bàn, Ghế, Lều
@@ -860,18 +914,20 @@ var GAME_CONFIG = {
     // Ô 1..4: Miễn phí | Ô 5..6: Vàng | Ô 7..8: Xem Ads tích lũy | Ô 9..12: Kim Cương
     // -------------------------------------------------------------------------
     storage: {
-        defaultCap: 4,
-        maxCap: 12,
+        defaultCap: 6,
+        maxCap: 16,
         allowStashSecondaryGenerators: true,
         slotUnlocks: {
-            5:  { type: 'coin', cost: 40 },
-            6:  { type: 'coin', cost: 90 },
-            7:  { type: 'ad',   adsRequired: 2 },
-            8:  { type: 'ad',   adsRequired: 3 },
-            9:  { type: 'gem',  cost: 15 },
-            10: { type: 'gem',  cost: 25 },
-            11: { type: 'gem',  cost: 35 },
-            12: { type: 'gem',  cost: 50 }
+            7:  { type: 'coin', cost: 40 },
+            8:  { type: 'coin', cost: 80 },
+            9:  { type: 'ad',   adsRequired: 2 },
+            10: { type: 'ad',   adsRequired: 3 },
+            11: { type: 'gem',  cost: 12 },
+            12: { type: 'gem',  cost: 18 },
+            13: { type: 'gem',  cost: 25 },
+            14: { type: 'gem',  cost: 35 },
+            15: { type: 'gem',  cost: 45 },
+            16: { type: 'gem',  cost: 55 }
         }
     },
 

@@ -716,11 +716,11 @@ body {
     z-index: 1;
     width: 100%;
     max-width: 100%;
-    font-family: 'Baloo 2', 'Nunito', -apple-system, sans-serif;
+    font-family: 'Nunito', -apple-system, sans-serif;
     font-size: 8pt !important;
-    line-height: 10.5pt !important;
-    font-weight: 800;
-    color: #4a2c11;
+    line-height: 11pt !important;
+    font-weight: 600;
+    color: #5c3e29;
     word-break: break-word;
     overflow-wrap: anywhere;
     white-space: normal;
@@ -2412,7 +2412,7 @@ body {
     position: relative;
     width: var(--modal-w);
     max-width: 440px;
-    max-height: min(750px, 88dvh);
+    max-height: min(75dvh, 750px);
     background: transparent;
     border: none;
     display: flex;
@@ -2428,7 +2428,7 @@ body {
 .modal-box.camp-box,
 .modal-box.google-auth-box,
 .modal-box.settings-popup-box {
-    height: min(750px, 88dvh);
+    height: min(75dvh, 750px);
 }
 
 .modal-box.map-popup-box,
@@ -2436,7 +2436,7 @@ body {
 .modal-box.win-box,
 .modal-box.lucky-drop-box {
     height: auto;
-    max-height: min(750px, 88dvh);
+    max-height: min(75dvh, 750px);
 }
 
 .popup-bg-3slice {
@@ -2502,7 +2502,7 @@ body {
 
 .popup-ribbon {
     position: absolute;
-    top: -22px;
+    top: -26px;
     left: 50%;
     transform: translate(-50%, -32%);
     width: min(92%, 356px);
@@ -2542,26 +2542,26 @@ body {
 
 .popup-sub,
 .modal-sub {
-    font-family: 'Baloo 2', 'Nunito', -apple-system, sans-serif;
-    font-size: 0.90625rem;
-    line-height: 1.25rem;
-    font-weight: 800;
-    color: #6d4520;
+    font-family: 'Nunito', -apple-system, sans-serif;
+    font-size: 0.875rem;
+    line-height: 1.35rem;
+    font-weight: 600;
+    color: #765740;
     margin: 0.875rem 0 0.75rem 0;
     text-align: center;
 }
 
 .popup-sub b,
 .modal-sub b {
-    color: #4a2810;
-    font-weight: 800;
+    color: #533622;
+    font-weight: 700;
 }
 
 .modal-sub small {
     display: inline-block;
     font-size: 0.75rem;
-    font-weight: 700;
-    color: #8d5e32;
+    font-weight: 500;
+    color: #826651;
     margin-top: 0.125rem;
 }
 
@@ -3718,7 +3718,8 @@ button.hint-pulse {
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
     border: 1px solid rgba(255, 235, 205, 0.22);
-    font-weight: 800;
+    font-family: 'Nunito', sans-serif;
+    font-weight: 600;
     font-size: 0.8125rem;
     line-height: 1.25;
     padding: 7px 18px;
@@ -5536,18 +5537,18 @@ button.hint-pulse {
 
 .st-id-label {
     font-size: 0.6563rem;
-    font-weight: 800;
-    color: #8d7054;
-    letter-spacing: 0.5px;
+    font-weight: 600;
+    color: #826651;
+    letter-spacing: 0.4px;
     text-transform: uppercase;
 }
 
 .st-id-val {
     font-family: 'Baloo 2', 'Nunito', monospace;
-    font-size: 1.0625rem;
-    font-weight: 900;
-    color: #4e342e;
-    letter-spacing: 1px;
+    font-size: 1.02rem;
+    font-weight: 700;
+    color: #533622;
+    letter-spacing: 0.6px;
 }
 
 .st-id-btn-group {
@@ -5560,13 +5561,13 @@ button.hint-pulse {
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    background: #e3f2fd;
-    border: 1.5px solid #90caf9;
+    background: #eef6fb;
+    border: 1.5px solid #bdddf0;
     border-radius: 12px;
     padding: 5px 10px;
-    color: #0d47a1;
+    color: #2a6d99;
     font-size: 0.75rem;
-    font-weight: 800;
+    font-weight: 600;
     cursor: pointer;
     transition: all 0.12s ease;
     user-select: none;
@@ -5575,20 +5576,20 @@ button.hint-pulse {
 
 .st-edit-id-btn:active {
     transform: scale(0.94);
-    background: #bbdefb;
+    background: #d9edf8;
 }
 
 .st-copy-btn {
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    background: #fbf5ee;
+    background: #f5ebdc;
     border: 1.5px solid #d7c0a3;
     border-radius: 12px;
     padding: 5px 10px;
-    color: #6d4c2b;
+    color: #765740;
     font-size: 0.75rem;
-    font-weight: 800;
+    font-weight: 600;
     cursor: pointer;
     transition: all 0.12s ease;
     user-select: none;
@@ -5769,9 +5770,9 @@ button.hint-pulse {
 }
 
 .st-google-name {
-    font-weight: 900;
+    font-weight: 700;
     font-size: 0.875rem;
-    color: #3e2723;
+    color: #533622;
     white-space: nowrap !important;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -5779,7 +5780,8 @@ button.hint-pulse {
 
 .st-google-email {
     font-size: 0.7188rem;
-    color: #795548;
+    font-weight: 500;
+    color: #826651;
     white-space: nowrap !important;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -5787,8 +5789,8 @@ button.hint-pulse {
 
 .st-google-status {
     font-size: 0.6563rem;
-    font-weight: 800;
-    color: #2e7d32;
+    font-weight: 600;
+    color: #2e7a4b;
     margin-top: 1px;
 }
 
@@ -5804,9 +5806,9 @@ button.hint-pulse {
     border: 1.5px solid #d7c0a3;
     border-radius: 10px;
     background: #fbf5ee;
-    color: #5d4037;
+    color: #765740;
     font-size: 0.6875rem;
-    font-weight: 800;
+    font-weight: 600;
     padding: 6px 2px;
     cursor: pointer;
     text-align: center;
@@ -5821,15 +5823,15 @@ button.hint-pulse {
 }
 
 .st-cloud-act-btn.sync {
-    background: #e8f5e9;
-    border-color: #a5d6a7;
-    color: #1b5e20;
+    background: #eef8f2;
+    border-color: #b5dfc6;
+    color: #2e7a4b;
 }
 
 .st-cloud-act-btn.load {
-    background: #e3f2fd;
-    border-color: #90caf9;
-    color: #0d47a1;
+    background: #eef6fb;
+    border-color: #bdddf0;
+    color: #2a6d99;
 }
 
 .st-cloud-act-btn.logout {
@@ -7429,8 +7431,8 @@ button.hint-pulse {
 .modal-box.journey-modal-card {
     position: relative;
     max-width: 382px;
-    height: min(710px, 88dvh) !important;
-    max-height: 89dvh;
+    height: min(75dvh, 750px) !important;
+    max-height: min(75dvh, 750px);
     display: flex;
     flex-direction: column;
 }
@@ -7983,14 +7985,14 @@ button.hint-pulse {
 
 #game-header .hud-stat-val {
     font-family: 'Baloo 2', 'Nunito', sans-serif !important;
-    font-weight: 800 !important;
+    font-weight: 700 !important;
     font-size: 13.5px !important;
     line-height: 1 !important;
-    color: #4c2411 !important;
+    color: #533622 !important;
     padding: 0 !important;
     width: 100%;
     text-align: center;
-    letter-spacing: -0.2px;
+    letter-spacing: -0.1px;
 }
 
 .top-header-spacer {
@@ -8214,12 +8216,12 @@ button.hint-pulse {
 }
 
 .pet-group-reward-pill .reward-pill-val {
-    font-family: 'Baloo 2', 'Nunito', sans-serif;
+    font-family: 'Nunito', sans-serif;
     font-size: 11.5px;
-    font-weight: 800;
+    font-weight: 700;
     line-height: 1;
     color: #ffffff;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
 }
 
 .pet-group-reward-pill img {
@@ -8525,8 +8527,8 @@ button.hint-pulse {
 .board-info-title {
     font-family: 'Baloo 2', 'Nunito', sans-serif;
     font-size: 13.5px;
-    font-weight: 800;
-    color: #3b2213;
+    font-weight: 700;
+    color: #533622;
     line-height: 1.15;
     white-space: nowrap;
     overflow: hidden;
@@ -8580,9 +8582,9 @@ button.hint-pulse {
 .board-info-desc {
     font-family: 'Nunito', sans-serif;
     font-size: 11px;
-    font-weight: 700;
-    color: #4f321d;
-    line-height: 1.15;
+    font-weight: 500;
+    color: #7c604a;
+    line-height: 1.25;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -8989,8 +8991,8 @@ button.hint-pulse {
 .modal-box.daily-pass-box {
     position: relative;
     max-width: 382px;
-    height: min(710px, 88dvh) !important;
-    max-height: 89dvh;
+    height: min(75dvh, 750px) !important;
+    max-height: min(75dvh, 750px);
 }
 
 .modal-box.daily-pass-box .modal-content-wrap {
@@ -9566,17 +9568,17 @@ button.hint-pulse {
 
 .dp-dt-head-title {
     font-family: 'Baloo 2', 'Nunito', sans-serif;
-    font-size: 16px;
-    font-weight: 800;
-    color: #3e2211;
-    line-height: 1.1;
+    font-size: 15.5px;
+    font-weight: 700;
+    color: #533622;
+    line-height: 1.15;
 }
 
 .dp-dt-reset-pill {
     font-family: 'Nunito', sans-serif;
     font-size: 11px;
-    font-weight: 800;
-    color: #8a4b1f;
+    font-weight: 600;
+    color: #826651;
     background: #ead2b2;
     border-radius: 999px;
     padding: 3px 10px;
@@ -9611,11 +9613,11 @@ button.hint-pulse {
 }
 
 .dp-dt-title {
-    font-family: 'Baloo 2', 'Nunito', sans-serif;
-    font-size: 13px;
-    font-weight: 800;
-    color: #3b2110;
-    line-height: 1.2;
+    font-family: 'Nunito', sans-serif;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #533622;
+    line-height: 1.25;
 }
 
 .dp-dt-bar {
@@ -9652,10 +9654,10 @@ button.hint-pulse {
     display: flex;
     align-items: center;
     justify-content: center;
-    font-family: 'Baloo 2', 'Nunito', sans-serif;
+    font-family: 'Nunito', sans-serif;
     font-size: 10.5px;
-    font-weight: 800;
-    color: #241206;
+    font-weight: 700;
+    color: #533622;
     line-height: 1;
 }
 
@@ -9679,10 +9681,10 @@ button.hint-pulse {
     display: inline-flex;
     align-items: center;
     gap: 2px;
-    font-family: 'Baloo 2', 'Nunito', sans-serif;
-    font-size: 12.5px;
-    font-weight: 800;
-    color: #3b2110;
+    font-family: 'Nunito', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    color: #6b4426;
     line-height: 1;
     white-space: nowrap;
 }
@@ -9698,9 +9700,9 @@ button.hint-pulse {
     height: 26px;
     padding: 0 11px;
     border-radius: 999px;
-    font-family: 'Baloo 2', 'Nunito', sans-serif;
-    font-size: 12px;
-    font-weight: 800;
+    font-family: 'Nunito', sans-serif;
+    font-size: 11.5px;
+    font-weight: 700;
     line-height: 1;
     display: inline-flex;
     align-items: center;
@@ -9764,8 +9766,8 @@ button.hint-pulse {
 .dp-dt-chest-title {
     font-family: 'Baloo 2', 'Nunito', sans-serif;
     font-size: 13px;
-    font-weight: 800;
-    color: #3b2110;
+    font-weight: 700;
+    color: #533622;
     line-height: 1.15;
 }
 
@@ -9864,7 +9866,7 @@ button.hint-pulse {
 .modal-box.kem-wood-modal {
     position: relative;
     max-width: 392px;
-    max-height: 89dvh;
+    max-height: min(75dvh, 750px) !important;
     display: flex;
     flex-direction: column;
 }
@@ -9872,7 +9874,7 @@ button.hint-pulse {
 .modal-box.kem-wood-modal.book-box,
 .modal-box.kem-wood-modal.camp-box,
 .modal-box.kem-wood-modal.settings-popup-box {
-    height: min(718px, 88dvh) !important;
+    height: min(75dvh, 750px) !important;
 }
 
 .modal-box.kem-wood-modal.shop-box,
@@ -9881,7 +9883,7 @@ button.hint-pulse {
 .modal-box.kem-wood-modal.item-info-popup-box,
 .modal-box.kem-wood-modal.lucky-box {
     height: auto !important;
-    max-height: min(710px, 88dvh) !important;
+    max-height: min(75dvh, 750px) !important;
 }
 
 .modal-box.kem-wood-modal .modal-content-wrap {
@@ -10989,6 +10991,195 @@ button.hint-pulse {
     padding: 8px 10px;
 }
 
+/* Popup Poster HONEY SNEAK trước khi vào mini-game */
+.modal-box.honey-sneak-poster-modal {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    width: auto !important;
+    max-width: min(88vw, 356px) !important;
+    max-height: min(80dvh, 640px) !important;
+    overflow: visible !important;
+}
+
+.modal-box.honey-sneak-poster-modal .popup-bg-3slice,
+.modal-box.honey-sneak-poster-modal .popup-ribbon {
+    display: none !important;
+}
+
+.modal-box.honey-sneak-poster-modal .modal-content-wrap {
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    max-height: none !important;
+}
+
+.honey-poster-card {
+    position: relative;
+    display: inline-block;
+    width: min(86vw, 344px);
+    max-height: min(76dvh, 580px);
+    line-height: 0;
+    margin-top: 28px;
+}
+
+.honey-poster-bg-frame {
+    position: relative;
+    border-radius: 32px;
+    overflow: hidden;
+    border: 3px solid #f4bc43;
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45), inset 0 0 0 1.5px rgba(255, 244, 196, 0.4);
+    animation: honeyPosterBgIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.honey-poster-bg {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: min(76dvh, 580px);
+    object-fit: cover;
+    user-select: none;
+    pointer-events: none;
+}
+
+.honey-poster-logo {
+    position: absolute;
+    top: -52px;
+    left: 50%;
+    width: 61%;
+    max-width: 213px;
+    height: auto;
+    z-index: 4;
+    pointer-events: none;
+    user-select: none;
+    filter: drop-shadow(0 6px 12px rgba(48, 24, 6, 0.45));
+    transform-origin: center bottom;
+    animation:
+        honeyLogoDropIn 0.52s cubic-bezier(0.34, 1.56, 0.64, 1) 0.18s both,
+        honeyLogoBounce 2.5s ease-in-out 0.72s infinite;
+}
+
+.honey-poster-bees-canvas {
+    position: absolute;
+    left: -24px;
+    top: -68px;
+    width: calc(100% + 48px);
+    height: calc(100% + 80px);
+    z-index: 5;
+    pointer-events: none;
+}
+
+@keyframes honeyPosterBgIn {
+    0% {
+        opacity: 0;
+        transform: scale(0.86) translateY(14px);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
+@keyframes honeyLogoDropIn {
+    0% {
+        opacity: 0;
+        transform: translateX(-50%) translateY(-28px) scale(0.55);
+    }
+    70% {
+        opacity: 1;
+        transform: translateX(-50%) translateY(4px) scale(1.06);
+    }
+    100% {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0) scale(1);
+    }
+}
+
+@keyframes honeyLogoBounce {
+    0%, 100% {
+        transform: translateX(-50%) scale(1, 1);
+    }
+    25% {
+        transform: translateX(-50%) scale(1.03, 0.96);
+    }
+    55% {
+        transform: translateX(-50%) scale(0.985, 1.045);
+    }
+    80% {
+        transform: translateX(-50%) scale(1.012, 0.988);
+    }
+}
+
+.honey-poster-overlay-ui {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 6;
+    padding: 0 22px 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    line-height: normal;
+    animation: honeyPosterUiIn 0.36s ease-out 0.30s both;
+}
+
+@keyframes honeyPosterUiIn {
+    0% {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.honey-poster-play-btn {
+    min-width: 158px !important;
+    height: 44px !important;
+    padding: 0 26px !important;
+    font-family: 'Baloo 2', 'Nunito', sans-serif !important;
+    font-size: 19px !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.2px;
+    border-radius: 14px !important;
+    box-shadow: 0 5px 14px rgba(0, 0, 0, 0.32) !important;
+}
+
+.honey-poster-stats {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 4px;
+}
+
+.honey-poster-stat {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #f4f7ee;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+}
+
+.honey-poster-stat-val {
+    font-weight: 700;
+    color: #ffffff;
+}
+
+.honey-poster-stat-icon {
+    width: 17px;
+    height: 17px;
+    object-fit: contain;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
+}
+
 /* MÀN HÌNH CHƠI MINI-GAME LẤY MẬT ONG TOÀN MÀN HÌNH */
 .honey-mg-overlay {
     position: fixed;
@@ -11080,30 +11271,55 @@ button.hint-pulse {
     transform: scale(0.93);
 }
 
-.honey-mg-hud-pill {
+.honey-mg-timer-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 3px;
+}
+
+.honey-mg-timer-pill {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
     height: 34px;
     padding: 0 12px;
     border-radius: 999px;
-    background: rgba(249, 239, 223, 0.92);
-    border: 1.5px solid #c59b6d;
-    box-shadow: 0 2px 6px rgba(42, 24, 8, 0.22);
+    background: rgba(62, 34, 17, 0.80);
+    border: 1.5px solid #f4bc43;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
     font-family: 'Baloo 2', 'Nunito', sans-serif;
-    font-size: 12.5px;
+    font-size: 14px;
     font-weight: 800;
-    color: #3e2211;
+    color: #fffef5;
+    font-variant-numeric: tabular-nums;
 }
 
-.honey-mg-hud-pill img {
-    width: 18px;
-    height: 20px;
-    object-fit: contain;
+.honey-mg-timer-pill.is-urgent {
+    background: rgba(185, 28, 28, 0.90);
+    border-color: #fecaca;
+    color: #ffffff;
+    animation: honeyTimerUrgent 0.7s ease-in-out infinite;
 }
 
-.honey-mg-hud-sep {
-    color: #b58451;
+@keyframes honeyTimerUrgent {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.06); }
+}
+
+.honey-mg-timer-icon {
+    font-size: 13px;
+    line-height: 1;
+}
+
+.honey-mg-best-txt {
+    font-family: 'Nunito', sans-serif;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.94);
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7), 0 0 2px rgba(0, 0, 0, 0.45);
+    padding-right: 4px;
+    font-variant-numeric: tabular-nums;
 }
 
 .honey-mg-guide-banner {
@@ -11131,6 +11347,26 @@ button.hint-pulse {
 .honey-mg-guide-banner.is-faded {
     opacity: 0;
     transform: translateX(-50%) translateY(8px);
+}
+
+.honey-mg-footer-tip {
+    position: absolute;
+    bottom: max(14px, env(safe-area-inset-bottom, 0px));
+    left: 50%;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: 92%;
+    background: transparent;
+    border: none;
+    color: rgba(255, 255, 255, 0.95);
+    font-family: 'Nunito', sans-serif;
+    font-size: 12.5px;
+    font-weight: 600;
+    text-align: center;
+    line-height: 1.3;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65), 0 0 2px rgba(0, 0, 0, 0.45);
+    pointer-events: none;
+    z-index: 8;
 }
 
 /* Màn hình Thắng / Bị Phát Hiện ngay trên sân khấu Mini-game (Chuẩn Kem-Gỗ) */
@@ -11951,7 +12187,7 @@ button.hint-pulse {
 }
 .modal-box.journey-modal-card.profile-modal-card {
     height: auto !important;
-    max-height: min(680px, 88dvh) !important;
+    max-height: min(75dvh, 750px) !important;
 }
 .profile-modal-wrap {
     display: flex;
@@ -12027,16 +12263,16 @@ button.hint-pulse {
     text-align: left;
 }
 .profile-player-title {
-    font: 900 16px/1.15 'Baloo 2', 'Nunito', sans-serif;
-    color: #3e2211;
-    letter-spacing: 0.25px;
+    font: 700 16px/1.15 'Baloo 2', 'Nunito', sans-serif;
+    color: #533622;
+    letter-spacing: 0.15px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 .profile-level-sub {
-    font: 700 12.5px/1.2 'Nunito', sans-serif;
-    color: #6d4c33;
+    font: 500 12.5px/1.25 'Nunito', sans-serif;
+    color: #765740;
     margin-bottom: 3px;
 }
 .profile-exp-row {
@@ -12215,8 +12451,8 @@ button.hint-pulse {
     gap: 5px;
 }
 .profile-mg-name {
-    font: 900 14.5px/1.15 'Baloo 2', 'Nunito', sans-serif;
-    color: #4a2810;
+    font: 700 14.5px/1.15 'Baloo 2', 'Nunito', sans-serif;
+    color: #533622;
 }
 .profile-mg-stats {
     display: flex;
@@ -12232,13 +12468,13 @@ button.hint-pulse {
     border-radius: 999px;
     background: #f5e6cf;
     border: 1px solid #d9bc94;
-    font: 700 11.5px/1.25 'Nunito', sans-serif;
-    color: #5b371b;
+    font: 600 11.5px/1.25 'Nunito', sans-serif;
+    color: #765740;
 }
 .profile-mg-stat-pill.is-win {
-    background: #eef8df;
-    border-color: #b7d982;
-    color: #3a6912;
+    background: #eef8f2;
+    border-color: #b5dfc6;
+    color: #2e7a4b;
 }
 .profile-mg-stat-icon {
     width: 14px;
@@ -12427,36 +12663,40 @@ button.hint-pulse {
     --popup-divider: linear-gradient(90deg, rgba(196, 138, 86, 0.14) 0%, #C48A56 50%, rgba(196, 138, 86, 0.14) 100%);
     --popup-shadow-card: 0 2px 6px rgba(59, 33, 16, 0.08);
 
-    --popup-text-primary: #3B2110;     /* Tương phản ~13.9:1 trên #FFFBF4 (AAA) */
-    --popup-text-secondary: #5E3C24;   /* Tương phản ~8.5:1 trên #FFFBF4 (AAA) */
-    --popup-text-muted: #724F36;       /* Tương phản ~6.3:1 trên #FFFBF4 (AA+) */
-    --popup-text-heading: #6E3A18;     /* Tiêu đề mục trên nền kem (~7.1:1 AAA) */
-    --popup-text-placeholder: #856445; /* Dấu ? / icon trống (~4.6:1 AA trên #F7ECDC) */
+    --popup-text-primary: #533622;     /* Nâu cacao ấm dịu cho tiêu đề thẻ & dữ liệu chính (~9.8:1 AAA trên #FAF2E3) */
+    --popup-text-secondary: #765740;   /* Nâu trung tính dịu cho nhãn phụ & nội dung chính (~5.9:1 AA+) */
+    --popup-text-muted: #826651;       /* Nâu xám nhẹ cho mô tả, gợi ý, meta (~4.76:1 AA) */
+    --popup-text-heading: #6B4426;     /* Nâu hạt dẻ ấm cho tiêu đề mục (~7.6:1 AAA) */
+    --popup-text-placeholder: #997E67; /* Dấu ? / icon trống nhẹ mắt */
 
-    /* 3. Signal (10%) — Màu ngữ nghĩa đạt WCAG 2.1 AA (>= 4.8:1) */
-    --popup-badge-bg: #7D4A1F;         /* Nhãn gỗ đậm (tương phản ~7.4:1 với chữ trắng AAA) */
-    --popup-badge-border: #5E3513;
+    /* 3. Signal (10%) — Màu ngữ nghĩa dịu mắt, đạt WCAG 2.1 AA */
+    --popup-badge-bg: #845429;         /* Nhãn gỗ ấm vừa phải */
+    --popup-badge-border: #68401D;
     --popup-badge-text: #FFFFFF;
 
-    --popup-status-success-bg: #ECFDF5;
-    --popup-status-success-border: #A7F3D0;
-    --popup-status-success-text: #047857;  /* Emerald 700 — 5.3:1 AA */
+    --popup-status-success-bg: #EEF8F2;
+    --popup-status-success-border: #B5DFC6;
+    --popup-status-success-text: #2E7A4B;  /* Xanh rừng dịu — 4.72:1 AA */
 
-    --popup-status-warning-bg: #FFFBEB;
-    --popup-status-warning-border: #FDE68A;
-    --popup-status-warning-text: #B45309;  /* Amber 700 — 4.9:1 AA */
+    --popup-status-warning-bg: #FDF7EC;
+    --popup-status-warning-border: #F2D8A7;
+    --popup-status-warning-text: #9C5918;  /* Vàng mật ong trầm — 4.90:1 AA */
 
-    --popup-status-danger-bg: #FEF2F2;
-    --popup-status-danger-border: #FECACA;
-    --popup-status-danger-text: #B91C1C;   /* Red 700 — 6.2:1 AA */
+    --popup-status-danger-bg: #FDF1F0;
+    --popup-status-danger-border: #F2C4C0;
+    --popup-status-danger-text: #B83B35;   /* Đỏ đất dịu — 5.10:1 AA */
 
-    --popup-status-info-bg: #F0F9FF;
-    --popup-status-info-border: #BAE6FD;
-    --popup-status-info-text: #0369A1;     /* Sky 700 — 5.7:1 AA */
+    --popup-status-info-bg: #EEF6FB;
+    --popup-status-info-border: #BDDDF0;
+    --popup-status-info-text: #2A6D99;     /* Xanh hồ dịu — 5.05:1 AA */
 
-    /* 4. Hệ thống Font & Bo góc đồng nhất */
+    /* 4. Hệ thống Font, Độ Đậm Phân Tầng & Bo góc đồng nhất */
     --popup-font-display: 'Baloo 2', 'Nunito', sans-serif;
     --popup-font-body: 'Nunito', sans-serif;
+    --fw-display: 700;
+    --fw-heading: 700;
+    --fw-label: 600;
+    --fw-body: 500;
     --popup-radius-card: 15px;
     --popup-radius-inner: 12px;
 }
@@ -12465,13 +12705,14 @@ button.hint-pulse {
     :root {
         --popup-surface: oklch(96.0% 0.022 82);
         --popup-surface-subtle: oklch(91.8% 0.032 76);
-        --popup-text-primary: oklch(28.5% 0.056 54);
-        --popup-text-secondary: oklch(39.5% 0.062 55);
-        --popup-text-muted: oklch(46.5% 0.056 56);
-        --popup-status-success-text: oklch(50.8% 0.105 165.6);
-        --popup-status-warning-text: oklch(55.5% 0.146 49.0);
-        --popup-status-danger-text: oklch(50.5% 0.190 27.5);
-        --popup-status-info-text: oklch(50.0% 0.119 242.7);
+        --popup-text-primary: oklch(36.2% 0.052 54);
+        --popup-text-heading: oklch(42.5% 0.062 55);
+        --popup-text-secondary: oklch(48.0% 0.048 56);
+        --popup-text-muted: oklch(53.0% 0.042 58);
+        --popup-status-success-text: oklch(51.5% 0.095 152);
+        --popup-status-warning-text: oklch(52.5% 0.115 58);
+        --popup-status-danger-text: oklch(50.5% 0.145 26);
+        --popup-status-info-text: oklch(50.5% 0.095 238);
     }
 }
 
@@ -12556,14 +12797,14 @@ button.hint-pulse {
     color: var(--popup-text-placeholder) !important;
 }
 
-/* 3. Đồng nhất Phân Cấp Chữ (Typography Hierarchy) */
-/* Tiêu đề mục & Tab tiêu đề chuỗi */
+/* 3. Đồng nhất Phân Cấp Chữ 4 Tầng (Display 700-800 / Heading 700 / Label 600 / Body-Meta 500) */
+/* Tầng 2a: Tiêu đề mục & Tab tiêu đề chuỗi — vừa mắt, không quá nặng */
 .kem-wood-modal .profile-picker-title,
 .kem-wood-modal .book-v2-tab-title,
 .kem-wood-modal .kw-tip-title,
 .kem-wood-modal .honey-intro-rule-head {
     font-family: var(--popup-font-display) !important;
-    font-weight: 800 !important;
+    font-weight: var(--fw-heading) !important;
     color: var(--popup-text-heading) !important;
 }
 
@@ -12608,7 +12849,7 @@ button.hint-pulse {
     text-align: left;
 }
 
-/* Tên thẻ, tiêu đề item, ID người chơi, dòng chính */
+/* Tầng 2b: Tên thẻ, tiêu đề item, ID người chơi — dùng font-weight 700 gọn gàng thay vì 800-900 */
 .kem-wood-modal .profile-player-title,
 .kem-wood-modal .profile-mg-name,
 .kem-wood-modal .shop-card-title,
@@ -12617,36 +12858,85 @@ button.hint-pulse {
 .kem-wood-modal .honey-intro-title,
 .kem-wood-modal .st-account-id,
 .kem-wood-modal .book-head-banner,
-.kem-wood-modal .camp-box .modal-sub {
+.kem-wood-modal .dp-dt-head-title,
+.kem-wood-modal .dp-dt-title,
+.kem-wood-modal .dp-dt-chest-title,
+.kem-wood-modal .storage-head-title,
+.kem-wood-modal .gen-rest-title,
+.kem-wood-modal .camp-info-name {
     font-family: var(--popup-font-display) !important;
-    font-weight: 800 !important;
+    font-weight: var(--fw-heading) !important;
     color: var(--popup-text-primary) !important;
 }
 
-/* Nhãn dòng cài đặt & mô tả nội dung */
+.kem-wood-modal .camp-box .modal-sub,
+.kem-wood-modal .modal-sub {
+    font-family: var(--popup-font-body) !important;
+    font-weight: var(--fw-label) !important;
+    color: var(--popup-text-secondary) !important;
+}
+
+/* Tầng 3: Nhãn cài đặt, nhãn ô vật phẩm, số liệu phụ — SemiBold (600) rõ nét mà thoáng mắt */
 .kem-wood-modal .st-row-label,
 .kem-wood-modal .st-row-title,
+.kem-wood-modal .st-label,
 .kem-wood-modal .camp-auto-upgrade-label,
-.kem-wood-modal .profile-camp-slot-label {
+.kem-wood-modal .profile-camp-slot-label,
+.kem-wood-modal .dp-dt-rw-pair,
+.kem-wood-modal .dp-dt-bar-txt,
+.kem-wood-modal .book-chain-title,
+.kem-wood-modal .book-chain-count,
+.kem-wood-modal .book-lv,
+.kem-wood-modal .book-top-claim-text,
+.kem-wood-modal .storage-buy-title,
+.kem-wood-modal .gen-rest-countdown-lbl {
     font-family: var(--popup-font-body) !important;
-    font-weight: 800 !important;
+    font-weight: var(--fw-label) !important;
     color: var(--popup-text-primary) !important;
 }
 
+.kem-wood-modal .profile-camp-slot-label,
+.kem-wood-modal .book-chain-count,
+.kem-wood-modal .book-lv,
+.kem-wood-modal .dp-dt-bar-txt,
+.kem-wood-modal .gen-rest-countdown-lbl {
+    color: var(--popup-text-secondary) !important;
+}
+
+/* Tầng 4: Mô tả, phụ đề, gợi ý, meta — Medium (500) nhẹ nhàng, tạo khoảng thở rõ rệt với tiêu đề */
 .kem-wood-modal .profile-level-sub,
 .kem-wood-modal .shop-card-desc,
 .kem-wood-modal .kw-tip-desc,
 .kem-wood-modal .honey-intro-sub,
 .kem-wood-modal .honey-intro-rule-tip,
+.kem-wood-modal .honey-result-sub,
+.kem-wood-modal .storage-head-desc,
+.kem-wood-modal .storage-max-note,
+.kem-wood-modal .storage-unlock-title,
+.kem-wood-modal .gen-rest-sub,
 .kem-wood-modal .st-account-label,
-.kem-wood-modal .storage-unlock-title {
+.kem-wood-modal .st-id-label,
+.kem-wood-modal .st-google-subtext,
+.kem-wood-modal .st-google-email,
+.kem-wood-modal .camp-info-placeholder,
+.kem-wood-modal .dp-dt-reset-pill {
     font-family: var(--popup-font-body) !important;
-    font-weight: 700 !important;
+    font-weight: var(--fw-body) !important;
+    color: var(--popup-text-muted) !important;
+    line-height: 1.42;
+}
+
+.kem-wood-modal .profile-level-sub,
+.kem-wood-modal .honey-result-sub,
+.kem-wood-modal .gen-rest-sub {
     color: var(--popup-text-secondary) !important;
 }
 
-.kem-wood-modal .st-account-label {
-    color: var(--popup-text-muted) !important;
+.kem-wood-modal .profile-level-sub b,
+.kem-wood-modal .honey-result-sub b,
+.kem-wood-modal .modal-sub b {
+    font-weight: 700 !important;
+    color: var(--popup-text-primary) !important;
 }
 
 /* Đường phân cách thống nhất */
@@ -12654,17 +12944,17 @@ button.hint-pulse {
     background: var(--popup-divider) !important;
 }
 
-/* 4. Đồng nhất Huy hiệu & Trạng Thái Ngữ Nghĩa (WCAG 2.1 AA >= 4.8:1) */
+/* 4. Đồng nhất Huy hiệu & Trạng Thái Ngữ Nghĩa (WCAG 2.1 AA, tông dịu ấm) */
 .kem-wood-modal .shop-badge,
 .kem-wood-modal .shop-badge.kw-badge-wood {
     background: var(--popup-badge-bg) !important;
     border: 1px solid var(--popup-badge-border) !important;
     color: var(--popup-badge-text) !important;
-    font-family: var(--popup-font-display) !important;
-    font-weight: 800 !important;
+    font-family: var(--popup-font-body) !important;
+    font-weight: 700 !important;
 }
 
-/* Trạng thái Thành công / Đang dùng (Emerald 700 trên nền Emerald 50 hoặc bề mặt sáng) */
+/* Trạng thái Thành công / Đang dùng */
 .kem-wood-modal .profile-mg-stat-pill.is-win {
     background: var(--popup-status-success-bg) !important;
     border-color: var(--popup-status-success-border) !important;
@@ -12673,35 +12963,39 @@ button.hint-pulse {
 
 .kem-wood-modal .loc-card-status,
 .kem-wood-modal .pet-status-active,
-.kem-wood-modal .pet-card.is-active .pet-price {
+.kem-wood-modal .pet-card.is-active .pet-price,
+.kem-wood-modal .book-chain-claimed-tag,
+.kem-wood-modal .dp-dt-btn.is-done {
     font-family: var(--popup-font-body) !important;
-    font-weight: 800 !important;
+    font-weight: var(--fw-label) !important;
     color: var(--popup-status-success-text) !important;
 }
 
-/* Giá tiền / Kim cương (Amber 700 — tương phản 4.9:1+ AA) */
+/* Giá tiền / Kim cương (Mật ong trầm dịu mắt) */
 .kem-wood-modal .pet-price,
-.kem-wood-modal .loc-card-price {
+.kem-wood-modal .loc-card-price,
+.kem-wood-modal .gen-rest-countdown-val {
     font-family: var(--popup-font-display) !important;
-    font-weight: 800 !important;
+    font-weight: var(--fw-heading) !important;
     color: var(--popup-status-warning-text) !important;
 }
 
-/* Nút Đổi ID / Thông tin phụ (Sky 700 trên nền Sky 50 — 5.7:1 AA) */
+/* Nút Đổi ID / Sao chép / Nút phụ dạng pill */
 .kem-wood-modal .st-id-edit-btn {
     background: var(--popup-status-info-bg) !important;
     border-color: var(--popup-status-info-border) !important;
     color: var(--popup-status-info-text) !important;
     font-family: var(--popup-font-body) !important;
-    font-weight: 800 !important;
+    font-weight: var(--fw-label) !important;
 }
 
-.kem-wood-modal .st-id-copy-btn {
+.kem-wood-modal .st-id-copy-btn,
+.kem-wood-modal .st-copy-btn {
     background: var(--popup-surface-subtle) !important;
     border-color: var(--popup-border-strong) !important;
-    color: var(--popup-text-primary) !important;
+    color: var(--popup-text-secondary) !important;
     font-family: var(--popup-font-body) !important;
-    font-weight: 800 !important;
+    font-weight: var(--fw-label) !important;
 }
 
 /* Pill thống kê & giá nhỏ đồng nhất */
@@ -12710,17 +13004,209 @@ button.hint-pulse {
 .kem-wood-modal .camp-v2-price-pill {
     background: var(--popup-surface-subtle) !important;
     border-color: var(--popup-border-strong) !important;
-    color: var(--popup-text-primary) !important;
+    color: var(--popup-text-secondary) !important;
+    font-weight: var(--fw-label) !important;
 }
 
 .kem-wood-modal .camp-v2-price-pill {
     background: var(--popup-surface) !important;
-    font-family: var(--popup-font-display) !important;
+    font-family: var(--popup-font-body) !important;
+    font-weight: 700 !important;
+    color: var(--popup-text-primary) !important;
 }
 
-/* Nhãn cấp độ tối trên ô đồ trại (đạt AAA) */
+/* Nhãn cấp độ tối trên ô đồ trại */
 .kem-wood-modal .profile-camp-slot-lv {
-    background: var(--popup-text-primary) !important;
+    background: rgba(83, 54, 34, 0.88) !important;
     color: #FFFFFF !important;
-    font-family: var(--popup-font-display) !important;
+    font-family: var(--popup-font-body) !important;
+    font-weight: 700 !important;
+}
+
+/* =============================================================================
+   HỆ THỐNG NGHỈ / HỒI PHỤC MÁY PHÁT (GENERATOR CHARGE & REST) + HÀO QUANG KHO
+   ============================================================================= */
+.cell.is-gen-resting img.item-img {
+    filter: grayscale(0.45) brightness(0.76);
+    transition: filter 0.2s ease;
+}
+
+.gen-rest-overlay {
+    position: absolute;
+    right: 2px;
+    bottom: 2px;
+    z-index: 9;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+}
+
+.gen-rest-ring {
+    width: 16px;
+    height: 16px;
+    padding: 0;
+    border-radius: 50%;
+    background: conic-gradient(#43c653 calc(var(--rest-prog, 0) * 1%), rgba(42, 24, 12, 0.72) 0);
+    border: 1px solid rgba(255, 255, 255, 0.78);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.42);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    overflow: hidden;
+    transition: background 0.3s linear;
+}
+
+.gen-rest-clock-inner {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: transparent;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    filter: drop-shadow(0 0.5px 1px rgba(0, 0, 0, 0.65));
+}
+
+.gen-rest-clock-inner svg {
+    width: 11px;
+    height: 11px;
+}
+
+.gen-low-charge-pill {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    min-width: 15px;
+    height: 15px;
+    padding: 0 3px;
+    border-radius: 999px;
+    background: rgba(180, 83, 9, 0.92);
+    border: 1px solid #fffbeb;
+    color: #ffffff;
+    font-family: var(--popup-font-display, 'Baloo 2', 'Nunito', sans-serif);
+    font-size: 9.5px;
+    font-weight: 800;
+    line-height: 13px;
+    text-align: center;
+    z-index: 8;
+    pointer-events: none;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+/* Popup Máy Phát Đang Nghỉ (Kem - Gỗ đồng nhất Design Tokens) */
+.gen-rest-banner {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    text-align: left;
+}
+
+.gen-rest-hero-box {
+    width: 58px;
+    height: 58px;
+    border-radius: 13px;
+    background: var(--popup-surface-subtle, #F1E3CC);
+    border: 1.5px solid var(--popup-border-strong, #C9A67B);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    padding: 5px;
+    box-sizing: border-box;
+}
+
+.gen-rest-hero-img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 2px 4px rgba(59, 33, 16, 0.22));
+}
+
+.gen-rest-meta {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.gen-rest-title {
+    font-family: var(--popup-font-display, 'Baloo 2', 'Nunito', sans-serif);
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--popup-text-primary, #533622);
+    line-height: 1.15;
+}
+
+.gen-rest-sub {
+    font-family: var(--popup-font-body, 'Nunito', sans-serif);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--popup-text-secondary, #765740);
+    line-height: 1.4;
+}
+
+.gen-rest-progress-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding: 10px 12px !important;
+}
+
+.gen-rest-countdown-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.gen-rest-countdown-lbl {
+    font-family: var(--popup-font-body, 'Nunito', sans-serif);
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--popup-text-secondary, #765740);
+}
+
+.gen-rest-countdown-val {
+    font-family: var(--popup-font-display, 'Baloo 2', 'Nunito', sans-serif);
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--popup-status-warning-text, #9C5918);
+}
+
+.gen-rest-modal-bar {
+    height: 12px !important;
+}
+
+.gen-rest-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    margin-top: 2px;
+}
+
+/* Hào quang viền trắng tạm thời khi lấy đồ từ Kho ra bàn chơi (chuẩn Merge Mansion) */
+.cell.storage-return-glow {
+    box-shadow: inset 0 0 0 2.5px #ffffff, 0 0 12px 3px rgba(255, 255, 255, 0.92) !important;
+    animation: storageReturnPulse 0.95s ease-out;
+    z-index: 12;
+}
+
+@keyframes storageReturnPulse {
+    0%   { transform: scale(0.9); box-shadow: inset 0 0 0 3px #ffffff, 0 0 18px 5px rgba(255, 255, 255, 0.98); }
+    45%  { transform: scale(1.06); box-shadow: inset 0 0 0 2.5px #ffffff, 0 0 14px 4px rgba(255, 255, 255, 0.85); }
+    100% { transform: scale(1); box-shadow: inset 0 0 0 0 rgba(255, 255, 255, 0), 0 0 0 0 rgba(255, 255, 255, 0); }
+}
+
+/* Nổi bật nhẹ cho thẻ Đơn Tự Động (Auto-Order) xả Max-Level */
+.pet-order-group.is-auto-order .pet-group-tray {
+    filter: drop-shadow(0 0 6px rgba(255, 193, 7, 0.65));
+}
+
+.pet-group-reward-pill.pet-group-energy-pill {
+    background: rgba(15, 76, 42, 0.82);
 }

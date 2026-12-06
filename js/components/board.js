@@ -409,7 +409,7 @@ var playFluteNote = playKalimbaPluck;
 // Không bao giờ bị ngắt quãng giữa các vòng lặp hoặc khi chuyển bài
 // ==========================================
 var BGM_PLAYLIST = [
-    'assets/music/Ukulele_Suoi_Nang.mp3'
+    'assets/music/Morning_Light_on_Pine.mp3'
 ];
 var bgmAudioElement = null;
 var currentBgmIndex = -1;
@@ -805,7 +805,7 @@ function playSound(type, itemId) {
                 playKalimbaPluck(1174.66, now + 0.026, 0.085, 0.10, 0.90, { filterCutoff: 4600, harmonic2Gain: 0.30 });
                 triggerVibrate(12);
             }
-        } else if (type === 'move' || type === 'tap') {
+        } else if (type === 'move' || type === 'tap' || type === 'click') {
             // Tiếng chạm / đặt đồ sang ô trống theo âm sắc Kalimba Sáng Trong (520Hz -> 840Hz, 24ms)
             var mvCfg = sfxCfg.move || {};
             playTransientSweep(mvCfg.fStart || 520, mvCfg.fEnd || 840, mvCfg.duration || 0.024, mvCfg.gain || 0.05, 'sine', mvCfg.filterCutoff || 3400, 0);
@@ -894,6 +894,49 @@ function playSound(type, itemId) {
             playKalimbaPluck(783.99, now + 0.025, 0.105, 0.12, 0.88, { filterCutoff: 4600, harmonic2Gain: 0.30 });
             playKalimbaPluck(1046.50, now + 0.055, 0.115, 0.12, 0.90, { filterCutoff: 4800, harmonic2Gain: 0.28 });
             triggerVibrate([18, 25]);
+        } else if (type === 'camp_equip') {
+            // Tiếng trang bị vật phẩm mới trong Trại của bạn: tiếng đặt đồ gỗ ấm + hợp âm Kalimba lung linh (G5 -> B5 -> D6 -> G6)
+            var ceCfg = sfxCfg.camp_equip || {};
+            var seqStep = (typeof itemId === 'number' && isFinite(itemId)) ? Math.max(0, Math.min(4, Math.floor(itemId))) : 0;
+            var seqPitchMul = Math.pow(2, seqStep / 12);
+            var ceCut = ceCfg.filterCutoff || 5000;
+            var ceGain = ceCfg.gain || 0.15;
+            var ceGap = ceCfg.gap || 0.046;
+            var ceDur = ceCfg.duration || 0.135;
+            var ceFinalDur = ceCfg.finalDuration || 0.23;
+            var ceNotes = (Array.isArray(ceCfg.notes) && ceCfg.notes.length > 0)
+                ? ceCfg.notes
+                : [783.99, 987.77, 1174.66, 1567.98];
+
+            // Lớp 1: Tiếng đặt vật phẩm gỗ ấm xuống bãi trại
+            playTransientSweep(
+                (ceCfg.thockStart || 240) * seqPitchMul,
+                (ceCfg.thockEnd || 460) * seqPitchMul,
+                ceCfg.thockDuration || 0.038,
+                ceCfg.thockGain || 0.14,
+                'triangle',
+                2400,
+                0
+            );
+            // Lớp 2: Chuỗi phím Kalimba sáng trong vút lên tạo cảm giác trang bị mới rực rỡ
+            ceNotes.forEach(function (freq, idx) {
+                var isLast = (idx === ceNotes.length - 1);
+                var noteDur = isLast ? ceFinalDur : ceDur;
+                var noteGain = isLast ? (ceGain * 1.08) : (ceGain * (0.90 + idx * 0.04));
+                playKalimbaPluck(freq * seqPitchMul, now + 0.018 + idx * ceGap, noteDur, noteGain, isLast ? 0.94 : 0.90, {
+                    filterCutoff: ceCut,
+                    harmonic2Gain: isLast ? 0.34 : 0.28
+                });
+            });
+            // Lớp 3: Nốt lấp lánh quãng 8 nhẹ ở cuối
+            var lastFreq = ceNotes[ceNotes.length - 1] || 1567.98;
+            playKalimbaPluck(lastFreq * 1.5 * seqPitchMul, now + 0.018 + (ceNotes.length - 1) * ceGap + 0.032, 0.16, ceGain * 0.42, 0.95, {
+                filterCutoff: 5600,
+                harmonic2Gain: 0.22
+            });
+            triggerVibrate([14, 24, 18]);
+        } else if (type === 'coin') {
+            playCoinChime(typeof itemId === 'number' ? itemId : 0);
         } else if (type === 'win') {
             // Khúc nhạc Kalimba Sáng Trong hoàn thành đơn hàng / thắng màn tươi vui (C5 -> E5 -> G5 -> C6 -> E6)
             var winNotes = [523.25, 659.25, 783.99, 1046.50, 1318.51];
@@ -953,7 +996,15 @@ function cleanOrphanedFx() {
         var strays = document.querySelectorAll('body > div');
         strays.forEach(function (d) {
             if (!d) return;
-            if (d.id === 'game-app' || d.id === 'modal-overlay' || d.id === 'star-chest-opening-overlay' || d.classList.contains('modal-overlay')) return;
+            if (
+                d.id === 'game-app' ||
+                d.id === 'modal-overlay' ||
+                d.id === 'star-chest-opening-overlay' ||
+                d.id === 'honey-minigame-overlay' ||
+                d.classList.contains('modal-overlay') ||
+                d.classList.contains('honey-mg-overlay') ||
+                d.classList.contains('win-modal-overlay')
+            ) return;
             // Xóa các giao diện test nếu setting đang tắt
             if (d.id === 'dev-floating-btn' || d.id === 'dev-floating-status' || d.id === 'dev-test-modal-overlay') {
                 if (!(typeof SAVE !== 'undefined' && SAVE && SAVE.settings && SAVE.settings.showTestTool)) {
@@ -2576,7 +2627,10 @@ function persistCurrentBoardState() {
                     rockLayer: c.rockLayer,
                     isGeneratorRock: !!c.isGeneratorRock,
                     autoCharges: (typeof c.autoCharges === 'number') ? c.autoCharges : undefined,
-                    autoLastTickAt: c.autoLastTickAt || undefined
+                    autoLastTickAt: c.autoLastTickAt || undefined,
+                    chargesLeft: (typeof c.chargesLeft === 'number') ? c.chargesLeft : undefined,
+                    restUntil: c.restUntil || undefined,
+                    restTotalMs: c.restTotalMs || undefined
                 } : makeEmptyCell();
             }),
             activeOrders: (currentOrders || []).map(function (o) {
@@ -2761,7 +2815,10 @@ function loadLevel(lvNum, options) {
                 rockLayer: c.rockLayer,
                 isGeneratorRock: !!c.isGeneratorRock,
                 autoCharges: (typeof c.autoCharges === 'number') ? c.autoCharges : undefined,
-                autoLastTickAt: c.autoLastTickAt || undefined
+                autoLastTickAt: c.autoLastTickAt || undefined,
+                chargesLeft: (typeof c.chargesLeft === 'number') ? c.chargesLeft : undefined,
+                restUntil: c.restUntil || undefined,
+                restTotalMs: c.restTotalMs || undefined
             };
         });
 
@@ -3220,48 +3277,92 @@ function renderBoard() {
             var oldNeedPin = cell.querySelector('.board-item-need-pin');
             if (oldNeedPin) oldNeedPin.remove();
 
-            // Máy sinh đồ (ngôi sao lấp lánh & huy hiệu năng lượng / thanh sạc Nguồn Tự Sinh 0⚡)
+            // Máy sinh đồ (ngôi sao lấp lánh, huy hiệu năng lượng, thanh sạc Tự Sinh 0⚡ & lớp Nghỉ / Hồi Phục)
             var star1 = cell.querySelector('.sparkle-star');
             var energyBadge = cell.querySelector('.generator-energy-badge');
             var autoWrap = cell.querySelector('.auto-gen-status-wrap');
+            var restWrap = cell.querySelector('.gen-rest-overlay');
+            var lowChargePill = cell.querySelector('.gen-low-charge-pill');
             var isPassiveAuto = isGen && typeof isAutoGenerator === 'function' && isAutoGenerator(itemData.id);
+            var restState = (isGen && !isLocked && typeof getGeneratorRestState === 'function')
+                ? getGeneratorRestState(itemData, boardData)
+                : { isResting: false, chargesLeft: 99, maxCharges: 99, remainingMs: 0, pct: 100 };
+            var isRestingNow = !!restState.isResting;
+            var restEnabledNow = isGen && !isLocked && typeof isGeneratorRestEnabledForBoard === 'function' && isGeneratorRestEnabledForBoard(boardData);
+
+            cell.classList.toggle('is-gen-resting', isRestingNow);
 
             if (isGen && !isLocked) {
-                if (!star1) {
-                    for (var s = 0; s < 3; s++) {
-                        var star = document.createElement('div');
-                        star.className = 'sparkle-star star-' + (s + 1);
-                        cell.appendChild(star);
-                    }
-                }
-                if (isPassiveAuto) {
+                if (isRestingNow) {
+                    if (star1) cell.querySelectorAll('.sparkle-star').forEach(function (stEl) { stEl.remove(); });
                     if (energyBadge) energyBadge.remove();
-                    if (!autoWrap) {
-                        autoWrap = document.createElement('div');
-                        autoWrap.className = 'auto-gen-status-wrap';
-                        autoWrap.innerHTML = '<div class="auto-gen-bar"><div class="auto-gen-bar-fill"></div></div>';
-                        cell.appendChild(autoWrap);
-                    }
-                    updateSingleAutoGenCellUI(cell, itemData, i);
-                } else {
                     if (autoWrap) autoWrap.remove();
-                    if (!energyBadge) {
-                        energyBadge = document.createElement('img');
-                        energyBadge.src = 'assets/images_webp/board/icon_nangluong_tao.webp';
-                        energyBadge.className = 'generator-energy-badge';
-                        energyBadge.alt = 'Năng lượng';
-                        cell.appendChild(energyBadge);
+                    if (lowChargePill) lowChargePill.remove();
+                    if (!restWrap) {
+                        restWrap = document.createElement('div');
+                        restWrap.className = 'gen-rest-overlay';
+                        restWrap.innerHTML =
+                            '<div class="gen-rest-ring" style="--rest-prog:0">' +
+                                '<span class="gen-rest-clock-inner">' +
+                                    '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+                                        '<circle cx="12" cy="12" r="9"></circle>' +
+                                        '<polyline points="12 7 12 12 15.5 14"></polyline>' +
+                                    '</svg>' +
+                                '</span>' +
+                            '</div>';
+                        cell.appendChild(restWrap);
                     }
-                    if (isDoneLevel) {
-                        if (energyBadge.style.opacity !== '0.25') {
-                            energyBadge.style.opacity = '0.25';
-                            energyBadge.style.animation = 'none';
+                    updateSingleGenRestCellUI(cell, itemData);
+                } else {
+                    if (restWrap) restWrap.remove();
+                    if (!star1) {
+                        for (var s = 0; s < 3; s++) {
+                            var star = document.createElement('div');
+                            star.className = 'sparkle-star star-' + (s + 1);
+                            cell.appendChild(star);
                         }
+                    }
+                    if (isPassiveAuto) {
+                        if (energyBadge) energyBadge.remove();
+                        if (!autoWrap) {
+                            autoWrap = document.createElement('div');
+                            autoWrap.className = 'auto-gen-status-wrap';
+                            autoWrap.innerHTML = '<div class="auto-gen-bar"><div class="auto-gen-bar-fill"></div></div>';
+                            cell.appendChild(autoWrap);
+                        }
+                        updateSingleAutoGenCellUI(cell, itemData, i);
                     } else {
-                        if (energyBadge.style.opacity === '0.25') {
-                            energyBadge.style.opacity = '';
-                            energyBadge.style.animation = '';
+                        if (autoWrap) autoWrap.remove();
+                        if (!energyBadge) {
+                            energyBadge = document.createElement('img');
+                            energyBadge.src = 'assets/images_webp/board/icon_nangluong_tao.webp';
+                            energyBadge.className = 'generator-energy-badge';
+                            energyBadge.alt = 'Năng lượng';
+                            cell.appendChild(energyBadge);
                         }
+                        if (isDoneLevel) {
+                            if (energyBadge.style.opacity !== '0.25') {
+                                energyBadge.style.opacity = '0.25';
+                                energyBadge.style.animation = 'none';
+                            }
+                        } else {
+                            if (energyBadge.style.opacity === '0.25') {
+                                energyBadge.style.opacity = '';
+                                energyBadge.style.animation = '';
+                            }
+                        }
+                    }
+
+                    // Hiển thị chấm báo số lượt còn lại nhẹ khi máy sắp vào nhịp nghỉ (<= 4 lượt)
+                    if (restEnabledNow && !isPassiveAuto && restState.chargesLeft > 0 && restState.chargesLeft <= 4) {
+                        if (!lowChargePill) {
+                            lowChargePill = document.createElement('span');
+                            lowChargePill.className = 'gen-low-charge-pill';
+                            cell.appendChild(lowChargePill);
+                        }
+                        lowChargePill.textContent = String(restState.chargesLeft);
+                    } else if (lowChargePill) {
+                        lowChargePill.remove();
                     }
                 }
             } else {
@@ -3273,6 +3374,12 @@ function renderBoard() {
                 }
                 if (autoWrap) {
                     autoWrap.remove();
+                }
+                if (restWrap) {
+                    restWrap.remove();
+                }
+                if (lowChargePill) {
+                    lowChargePill.remove();
                 }
             }
         }
@@ -3873,8 +3980,8 @@ function deliverPetOrderGroup(groupIdx) {
             recordDailyTaskProgress('order', 1);
         }
 
-        // Nếu là Đơn Tự Động (Auto-Order), cộng thẳng Năng lượng thưởng nóng!
-        var autoBonusEnergy = (group.isAutoOrder && typeof group.bonusEnergy === 'number') ? group.bonusEnergy : 0;
+        // Nếu là Đơn Tự Động (Auto-Order) hoặc Đơn Nhập Môn máy phát mới (Intro Order), cộng thẳng Năng lượng thưởng nóng!
+        var autoBonusEnergy = ((group.isAutoOrder || group.isNewGenIntroGroup) && typeof group.bonusEnergy === 'number') ? group.bonusEnergy : 0;
         if (autoBonusEnergy > 0) {
             playerEnergy = Math.min(getEnergyOverflowCap(), playerEnergy + autoBonusEnergy);
             if (typeof SAVE !== 'undefined' && SAVE) SAVE.energy = playerEnergy;
@@ -3882,7 +3989,7 @@ function deliverPetOrderGroup(groupIdx) {
 
         // Nếu là Đơn Hào Phóng (Happy Order / Mèo Anh), thưởng thêm 1 viên Năng lượng hoặc Xu lên ô trống (nếu bàn đầy thì đẩy vào Khay Thưởng Tạm!)
         var happyBonusLabel = autoBonusEnergy > 0 ? (' | +' + autoBonusEnergy + ' ⚡') : '';
-        if (!group.isAutoOrder && isHappyGroup && typeof getEmptyIndexes === 'function' && boardData) {
+        if (!group.isAutoOrder && !group.isNewGenIntroGroup && isHappyGroup && typeof getEmptyIndexes === 'function' && boardData) {
             var freeCells = getEmptyIndexes(boardData);
             var rewardDropId = (Math.random() < 0.6) ? 'board_energy_lv2' : 'board_coin_lv2';
             if (freeCells.length > 0) {
@@ -3895,17 +4002,20 @@ function deliverPetOrderGroup(groupIdx) {
             }
         }
 
+        // Chuẩn Gossip Harbor: Đơn Tự Động (Auto-Order) xả Max-Level lấy Vàng & Năng lượng nhưng KHÔNG thưởng vé mini-game để tránh farm vé vô hạn
+        var awardMiniTicket = !group.isAutoOrder;
+
         if (trayEl) {
             spawnFlyingCurrency(trayEl, 'gold', totalGold);
             if (autoBonusEnergy > 0) {
                 spawnFlyingCurrency(trayEl, 'energy', autoBonusEnergy);
             }
-            if (typeof window.HONEY_MINIGAME !== 'undefined' && typeof window.HONEY_MINIGAME.awardTicketFromOrder === 'function') {
+            if (awardMiniTicket && typeof window.HONEY_MINIGAME !== 'undefined' && typeof window.HONEY_MINIGAME.awardTicketFromOrder === 'function') {
                 window.HONEY_MINIGAME.awardTicketFromOrder(trayEl, 1);
             }
             triggerParticleBurst(trayEl, ['#2ecc71', '#a8e6cf', '#ffd54f', '#ffffff']);
             showFloatingBadge(trayEl, 'Trọn bộ! +' + totalGold + ' 🪙 | +' + totalExp + ' XP | +' + earnedStars + ' ⭐' + happyBonusLabel, '#2e7d32');
-        } else if (typeof window.HONEY_MINIGAME !== 'undefined' && typeof window.HONEY_MINIGAME.awardTicketFromOrder === 'function') {
+        } else if (awardMiniTicket && typeof window.HONEY_MINIGAME !== 'undefined' && typeof window.HONEY_MINIGAME.awardTicketFromOrder === 'function') {
             window.HONEY_MINIGAME.awardTicketFromOrder(null, 1);
         }
 
@@ -4102,6 +4212,9 @@ function initOrdersDragScroll() {
     scrollHost._clampOrderScroll = function () {
         applyOffset(offsetX);
     };
+    scrollHost._resetOrderScroll = function () {
+        applyOffset(0);
+    };
 
     scrollHost.addEventListener('pointerdown', function (e) {
         if (e.pointerType === 'mouse' && e.button !== 0) return;
@@ -4186,11 +4299,66 @@ function renderOrders() {
         });
     }
 
-    // Hiển thị các nhiệm vụ của các NPC cùng lúc và nối liền nhau trên bàn chơi (tối đa 3 nhóm NPC đồng thời)
+    // Hiển thị các nhiệm vụ của các NPC cùng lúc và nối liền nhau trên bàn chơi (chuẩn 4 khe chính + tối đa 1 Auto-Order)
     var maxVisibleGroups = (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.multiNpcOrders && typeof GAME_CONFIG.multiNpcOrders.maxSimultaneousNpcs === 'number')
         ? GAME_CONFIG.multiNpcOrders.maxSimultaneousNpcs
-        : 3;
-    var visibleGroups = groups.slice(0, maxVisibleGroups);
+        : 4;
+    var hasAutoInGroups = groups.some(function (g) { return g && g.isAutoOrder; });
+    var effectiveVisibleLimit = hasAutoInGroups ? (maxVisibleGroups + 1) : maxVisibleGroups;
+
+    // ƯU TIÊN ĐẨY THẺ SẴN SÀNG GIAO (ALL READY) & AUTO-ORDER SANG SÁT MÉP TRÁI (Chuẩn Travel Town / Gossip Harbor)
+    var autoSortEnabled = !(typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.multiNpcOrders && GAME_CONFIG.multiNpcOrders.orderTiering && GAME_CONFIG.multiNpcOrders.orderTiering.autoSortReadyLeft === false);
+    if (autoSortEnabled && groups.length > 1) {
+        var scoreAvail = Object.assign({}, availableBoardItems);
+        var scored = groups.map(function (g, origIdx) {
+            var total = (g && Array.isArray(g.orders)) ? g.orders.length : 0;
+            var readyCnt = 0;
+            if (total > 0) {
+                var localAvail = Object.assign({}, scoreAvail);
+                g.orders.forEach(function (o) {
+                    if (!o) return;
+                    if (o.stashed) {
+                        readyCnt++;
+                    } else if (localAvail[o.id] && localAvail[o.id] > 0) {
+                        readyCnt++;
+                        localAvail[o.id]--;
+                    }
+                });
+            }
+            var isAllReady = (total > 0 && readyCnt === total);
+            var rank = isAllReady
+                ? (g.isAutoOrder ? 0 : 1)
+                : (g.isAutoOrder ? 2 : (readyCnt > 0 ? 3 : 4));
+            var ratio = total > 0 ? (readyCnt / total) : 0;
+            return { grp: g, origIdx: origIdx, rank: rank, ratio: ratio, isAllReady: isAllReady };
+        });
+
+        var orderChanged = false;
+        var sorted = scored.slice().sort(function (a, b) {
+            if (a.rank !== b.rank) return a.rank - b.rank;
+            if (a.ratio !== b.ratio) return b.ratio - a.ratio;
+            return a.origIdx - b.origIdx;
+        });
+        for (var siCheck = 0; siCheck < sorted.length; siCheck++) {
+            if (sorted[siCheck].origIdx !== siCheck) {
+                orderChanged = true;
+                break;
+            }
+        }
+        if (orderChanged && SAVE && Array.isArray(SAVE.petOrderGroups)) {
+            SAVE.petOrderGroups = sorted.map(function (x) { return x.grp; });
+            groups = SAVE.petOrderGroups;
+            // Nếu có đơn vừa nhảy lên đầu vì đã sẵn sàng giao, kéo dải đơn về sát trái để người chơi bấm Giao ngay!
+            if (sorted[0] && sorted[0].isAllReady) {
+                var stripEl = document.getElementById('merge-order-strip');
+                if (stripEl && typeof stripEl._resetOrderScroll === 'function') {
+                    stripEl._resetOrderScroll();
+                }
+            }
+        }
+    }
+
+    var visibleGroups = groups.slice(0, effectiveVisibleLimit);
     ordersContainer.classList.toggle('is-multi-npc', visibleGroups.length > 1);
     ordersContainer.dataset.npcCount = String(visibleGroups.length);
 
@@ -4411,11 +4579,22 @@ function renderOrders() {
         rewardStack.className = 'pet-group-reward-stack';
         rewardStack.style.display = (allReady && group.orders.length > 0) ? 'none' : 'flex';
 
-        var ticketPill = document.createElement('div');
-        ticketPill.className = 'pet-group-reward-pill pet-group-ticket-pill';
-        ticketPill.innerHTML = '<span class="reward-pill-val">1</span>' +
-            '<img src="assets/Minigame/matong/icon_nhiemvu.png" alt="Vé Mật Ong">';
-        rewardStack.appendChild(ticketPill);
+        if (group.isAutoOrder) {
+            groupEl.classList.add('is-auto-order');
+            if (group.bonusEnergy > 0) {
+                var autoEnergyPill = document.createElement('div');
+                autoEnergyPill.className = 'pet-group-reward-pill pet-group-energy-pill';
+                autoEnergyPill.innerHTML = '<span class="reward-pill-val">+' + group.bonusEnergy + '</span>' +
+                    '<img src="assets/images_webp/ui/icon_nangluong.webp" alt="Năng lượng">';
+                rewardStack.appendChild(autoEnergyPill);
+            }
+        } else {
+            var ticketPill = document.createElement('div');
+            ticketPill.className = 'pet-group-reward-pill pet-group-ticket-pill';
+            ticketPill.innerHTML = '<span class="reward-pill-val">1</span>' +
+                '<img src="assets/Minigame/matong/icon_nhiemvu.png" alt="Vé Mật Ong">';
+            rewardStack.appendChild(ticketPill);
+        }
 
         var rewardPill = document.createElement('div');
         rewardPill.className = 'pet-group-reward-pill pet-group-gold-pill';
@@ -5261,6 +5440,19 @@ function handleGeneratorClick(gen, cellElement) {
         notifyLevelDoneOnGenerator(cellElement);
         return;
     }
+
+    // Kiểm tra trạng thái Nghỉ / Hồi Phục của máy phát (khi đã có >= 2 máy phát trên bàn)
+    if (gen && typeof getGeneratorRestState === 'function') {
+        var rState = getGeneratorRestState(gen, boardData);
+        if (rState && rState.isResting) {
+            var restIdx = cellElement ? parseInt(cellElement.dataset.index, 10) : -1;
+            playSound('tap');
+            if (typeof openGeneratorRestModal === 'function') {
+                openGeneratorRestModal(gen, restIdx);
+            }
+            return;
+        }
+    }
     if (currentLevel <= 10 && !tutNewGenTapped) {
         var targetGens = {
             1: 'generator_cooler',
@@ -5459,6 +5651,15 @@ function spawnFromGenerator(gen, cellElement) {
     }
     playerEnergy = Math.max(0, playerEnergy - boost);
     levelClicks++;
+
+    // Trừ lượt sạc máy phát (cơ chế nghỉ ngắn sau N lượt bấm khi đã mở >= 2 máy phát)
+    var genRestResult = (typeof consumeGeneratorCharge === 'function')
+        ? consumeGeneratorCharge(gen, boardData)
+        : { enteredRest: false };
+    if (genRestResult && genRestResult.enteredRest && cellElement) {
+        var restSecDisp = Math.max(1, Math.ceil((genRestResult.remainingMs || 45000) / 1000));
+        showFloatingBadge(cellElement, '⏱ Nghỉ ' + restSecDisp + 's', '#6d4c41');
+    }
     if (boost === 2 && cellElement) {
         showFloatingBadge(cellElement, '⚡×2', '#ff9800');
     }
@@ -5933,8 +6134,14 @@ function updateBoardSelectionInfoBar(idx) {
     var id = cell.id;
     if (GENERATORS[id]) {
         titleEl.textContent = (typeof getItemCleanName === 'function') ? getItemCleanName(id) : id;
-        if (typeof isAutoGenerator === 'function' && isAutoGenerator(id)) {
+        var gRestSt = (typeof getGeneratorRestState === 'function') ? getGeneratorRestState(cell, boardData) : null;
+        var gRestOn = (typeof isGeneratorRestEnabledForBoard === 'function') && isGeneratorRestEnabledForBoard(boardData);
+        if (gRestSt && gRestSt.isResting) {
+            descEl.textContent = 'Đang nghỉ hồi phục (' + formatGenRestTime(gRestSt.remainingMs) + ') • Chạm để tăng tốc';
+        } else if (typeof isAutoGenerator === 'function' && isAutoGenerator(id)) {
             descEl.textContent = 'Nguồn tự sinh (0⚡/16s vào 8 ô cạnh bên) • Bấm nhanh (-1⚡) hoặc cất Kho';
+        } else if (gRestOn && gRestSt) {
+            descEl.textContent = 'Còn ' + gRestSt.chargesLeft + '/' + gRestSt.maxCharges + ' lượt trước khi nghỉ • Chạm tạo đồ (-1 ⚡)';
         } else {
             descEl.textContent = (id === 'generator_cooler')
                 ? 'Chạm tiếp để tạo vật phẩm (-1 ⚡)'
@@ -6144,39 +6351,192 @@ function updateSingleAutoGenCellUI(domCell, itemData, cellIdx) {
     }
 }
 
+function formatGenRestTime(ms) {
+    var totalSec = Math.max(0, Math.ceil((ms || 0) / 1000));
+    var mins = Math.floor(totalSec / 60);
+    var secs = totalSec % 60;
+    return mins + ':' + (secs < 10 ? '0' : '') + secs;
+}
+
+function updateSingleGenRestCellUI(domCell, itemData) {
+    if (!domCell || !itemData || typeof getGeneratorRestState !== 'function') return;
+    var wrap = domCell.querySelector('.gen-rest-overlay');
+    if (!wrap) return;
+    var st = getGeneratorRestState(itemData, boardData);
+    var ringEl = wrap.querySelector('.gen-rest-ring');
+    if (ringEl) {
+        ringEl.style.setProperty('--rest-prog', String(Math.max(2, st.pct || 0)));
+    }
+}
+
+function openGeneratorRestModal(genCell, cellIdx) {
+    if (!genCell || !genCell.id || typeof createModal !== 'function') return;
+    var st = (typeof getGeneratorRestState === 'function') ? getGeneratorRestState(genCell, boardData) : null;
+    if (!st || !st.isResting) return;
+
+    var genName = (typeof getItemCleanName === 'function') ? getItemCleanName(genCell.id) : 'Máy Phát';
+    var genImg = (typeof getItemImagePath === 'function') ? getItemImagePath(genCell.id) : '';
+    var gemCost = st.skipGemCost || 2;
+    var canAd = (typeof simulateWatchAd === 'function');
+
+    var html =
+        '<div class="kw-modal-shell gen-rest-modal-shell" data-rest-cell-idx="' + cellIdx + '">' +
+            '<div class="kw-summary-banner gen-rest-banner">' +
+                '<div class="gen-rest-hero-box">' +
+                    '<img src="' + genImg + '" alt="' + genName + '" class="gen-rest-hero-img">' +
+                '</div>' +
+                '<div class="gen-rest-meta">' +
+                    '<div class="gen-rest-title">' + genName + '</div>' +
+                    '<div class="gen-rest-sub">Máy phát vừa hoạt động hết công suất và đang nghỉ hồi phục. Bạn có thể chuyển sang máy phát khác hoặc tăng tốc ngay!</div>' +
+                '</div>' +
+            '</div>' +
+            '<div class="kw-card-panel gen-rest-progress-panel">' +
+                '<div class="gen-rest-countdown-row">' +
+                    '<span class="gen-rest-countdown-lbl">Thời gian hồi phục còn lại:</span>' +
+                    '<span class="gen-rest-countdown-val" id="gen-rest-modal-time">' + formatGenRestTime(st.remainingMs) + '</span>' +
+                '</div>' +
+                '<div class="dp-dt-bar gen-rest-modal-bar">' +
+                    '<div class="dp-dt-bar-fill" id="gen-rest-modal-fill" style="width:' + Math.max(4, st.pct) + '%;"></div>' +
+                '</div>' +
+            '</div>' +
+            '<div class="gen-rest-actions">' +
+                '<button type="button" class="modal-btn primary kw-wide-action-btn" id="btn-gen-rest-gem">Hồi Ngay (' + gemCost + ' 💎)</button>' +
+                (canAd ? '<button type="button" class="modal-btn gem-btn kw-wide-action-btn" id="btn-gen-rest-ad">Xem Ads Hồi Miễn Phí</button>' : '') +
+                '<button type="button" class="kw-subtle-link-btn" id="btn-gen-rest-close">Chờ tự hồi phục</button>' +
+            '</div>' +
+        '</div>';
+
+    var overlay = createModal(html, 'shop-box kem-wood-modal gen-rest-modal-box', 'MÁY PHÁT ĐANG NGHỈ');
+
+    function wakeNowAndRefresh() {
+        if (typeof finishGeneratorRestImmediately === 'function') {
+            finishGeneratorRestImmediately(genCell);
+        }
+        persistCurrentBoardState();
+        renderBoard();
+        updateUIStats();
+        closeModal();
+        playSound('win');
+        if (boardElement && cellIdx >= 0 && boardElement.children[cellIdx]) {
+            var wakeCell = boardElement.children[cellIdx];
+            triggerParticleBurst(wakeCell, ['#ffd54f', '#69f0ae', '#ffffff']);
+            showFloatingBadge(wakeCell, '⚡ Đã sẵn sàng!', '#2e7d32');
+        }
+    }
+
+    var gemBtn = overlay.querySelector('#btn-gen-rest-gem');
+    if (gemBtn) {
+        gemBtn.onclick = function () {
+            if (playerGems < gemCost) {
+                playSound('error');
+                closeModal();
+                openGemShop();
+                return;
+            }
+            playerGems -= gemCost;
+            SAVE.gems = playerGems;
+            saveGame();
+            wakeNowAndRefresh();
+        };
+    }
+
+    var adBtn = overlay.querySelector('#btn-gen-rest-ad');
+    if (adBtn && canAd) {
+        adBtn.onclick = function () {
+            closeModal();
+            simulateWatchAd('Hồi phục ngay ' + genName, function () {
+                wakeNowAndRefresh();
+            });
+        };
+    }
+
+    var closeBtn = overlay.querySelector('#btn-gen-rest-close');
+    if (closeBtn) closeBtn.onclick = closeModal;
+}
+window.openGeneratorRestModal = openGeneratorRestModal;
+
 function tickBoardAutoGenerators() {
-    if (!Array.isArray(boardData) || !boardElement || typeof tickAutoGenerators !== 'function') return;
+    if (!Array.isArray(boardData) || !boardElement) return;
     var campScr = document.getElementById('my-camp-screen');
     var isBoardVisible = (!campScr || campScr.style.display === 'none') && !document.getElementById('honey-minigame-overlay');
 
     var now = Date.now();
-    var spawned = tickAutoGenerators(boardData, now);
-    if (spawned.length > 0) {
-        if (isBoardVisible) {
-            playSound('spawn', spawned[0].itemId);
-        }
-        scanBoardForDiscoveries(boardData);
-        if (typeof syncMaxLevelAutoOrders === 'function' && syncMaxLevelAutoOrders(boardData)) {
-            syncCurrentOrdersFromGroups();
-            renderOrders();
-        }
-        persistCurrentBoardState();
-        renderBoard();
-        if (isBoardVisible) {
-            spawned.forEach(function (ev) {
-                var srcEl = boardElement.children[ev.fromIdx];
-                if (srcEl) {
-                    flyItemFromGenerator(srcEl, ev.toIdx, ev.itemId, 1, 0);
+
+    // 1. Cập nhật đồng hồ Nghỉ / Hồi Phục cho tất cả máy phát đang nghỉ
+    if (typeof tickRestingGenerators === 'function') {
+        var wokenList = tickRestingGenerators(boardData, now);
+        if (wokenList.length > 0) {
+            persistCurrentBoardState();
+            renderBoard();
+            if (isBoardVisible) {
+                playSound('bonus');
+                wokenList.forEach(function (wIdx) {
+                    var wEl = boardElement.children[wIdx];
+                    if (wEl) {
+                        triggerParticleBurst(wEl, ['#ffd54f', '#69f0ae', '#ffffff']);
+                        showFloatingBadge(wEl, '⚡ Sẵn sàng!', '#2e7d32');
+                    }
+                });
+            }
+            // Đóng popup hồi phục nếu máy phát đang xem vừa tự hồi xong
+            var restShell = document.querySelector('.gen-rest-modal-shell');
+            if (restShell) {
+                var openIdx = parseInt(restShell.getAttribute('data-rest-cell-idx'), 10);
+                if (wokenList.indexOf(openIdx) !== -1 && typeof closeModal === 'function') {
+                    closeModal();
                 }
-            });
+            }
         }
-        return;
     }
+
+    // Cập nhật đồng hồ sống bên trong popup Máy Phát Đang Nghỉ (nếu đang mở)
+    var activeRestShell = document.querySelector('.gen-rest-modal-shell');
+    if (activeRestShell && typeof getGeneratorRestState === 'function') {
+        var openRIdx = parseInt(activeRestShell.getAttribute('data-rest-cell-idx'), 10);
+        var openCell = (openRIdx >= 0 && boardData[openRIdx]) ? boardData[openRIdx] : null;
+        if (openCell) {
+            var liveRSt = getGeneratorRestState(openCell, boardData, now);
+            var mTime = document.getElementById('gen-rest-modal-time');
+            var mFill = document.getElementById('gen-rest-modal-fill');
+            if (mTime) mTime.textContent = formatGenRestTime(liveRSt.remainingMs);
+            if (mFill) mFill.style.width = Math.max(4, liveRSt.pct || 0) + '%';
+        }
+    }
+
+    // 2. Cập nhật Nguồn Tự Sinh (0⚡)
+    if (typeof tickAutoGenerators === 'function') {
+        var spawned = tickAutoGenerators(boardData, now);
+        if (spawned.length > 0) {
+            if (isBoardVisible) {
+                playSound('spawn', spawned[0].itemId);
+            }
+            scanBoardForDiscoveries(boardData);
+            if (typeof syncMaxLevelAutoOrders === 'function' && syncMaxLevelAutoOrders(boardData)) {
+                syncCurrentOrdersFromGroups();
+                renderOrders();
+            }
+            persistCurrentBoardState();
+            renderBoard();
+            if (isBoardVisible) {
+                spawned.forEach(function (ev) {
+                    var srcEl = boardElement.children[ev.fromIdx];
+                    if (srcEl) {
+                        flyItemFromGenerator(srcEl, ev.toIdx, ev.itemId, 1, 0);
+                    }
+                });
+            }
+            return;
+        }
+    }
+
     if (!isBoardVisible) return;
-    // Cập nhật mượt thanh tiến trình sạc cho các ô Nguồn Tự Sinh đang trên bàn
+    // Cập nhật mượt thanh tiến trình sạc & đồng hồ nghỉ trên từng ô máy phát
     for (var i = 0; i < boardData.length; i++) {
         var c = boardData[i];
-        if (c && c.id && typeof isAutoGenerator === 'function' && isAutoGenerator(c.id) && !c.isRock && !c.isLocked) {
+        if (!c || !c.id || c.isRock || c.isLocked) continue;
+        if (typeof c.restUntil === 'number' && c.restUntil > now) {
+            updateSingleGenRestCellUI(boardElement.children[i], c);
+        } else if (typeof isAutoGenerator === 'function' && isAutoGenerator(c.id)) {
             updateSingleAutoGenCellUI(boardElement.children[i], c, i);
         }
     }
@@ -6798,8 +7158,12 @@ function openCampJourneyModal(playerLevel, playerExp) {
             }
             if (typeof playSound === 'function') playSound('click');
             closeModal();
-            if (typeof window.HONEY_MINIGAME !== 'undefined' && typeof window.HONEY_MINIGAME.open === 'function') {
-                window.HONEY_MINIGAME.open({ useTickets: canPlayHoneyNow });
+            if (typeof window.HONEY_MINIGAME !== 'undefined') {
+                if (typeof window.HONEY_MINIGAME.openIntro === 'function') {
+                    window.HONEY_MINIGAME.openIntro();
+                } else if (typeof window.HONEY_MINIGAME.open === 'function') {
+                    window.HONEY_MINIGAME.open({ useTickets: canPlayHoneyNow });
+                }
             }
         };
     }
@@ -7832,6 +8196,9 @@ function stashBoardItemToStorage(idx) {
     }
     var isGenItem = !!GENERATORS[item.id];
     var itemName = (typeof getItemCleanName === 'function') ? getItemCleanName(item.id) : item.id;
+    if (isGenItem && typeof pauseGeneratorRestForStorage === 'function') {
+        pauseGeneratorRestForStorage(item);
+    }
     SAVE.campStorage.push(item.id);
     boardData[idx] = makeEmptyCell();
     selectedIndex = null;
@@ -7931,7 +8298,11 @@ function openStorageModal() {
                 }
                 var targetIdx = empties[0];
                 var cleanName = (typeof getItemCleanName === 'function') ? getItemCleanName(itId) : itId;
-                boardData[targetIdx] = { id: itId, isRock: false, isLocked: false };
+                var restoredCell = { id: itId, isRock: false, isLocked: false };
+                if (GENERATORS[itId] && typeof resumeGeneratorRestFromStorage === 'function') {
+                    resumeGeneratorRestFromStorage(itId, restoredCell);
+                }
+                boardData[targetIdx] = restoredCell;
                 SAVE.campStorage.splice(sIdx, 1);
                 playSound('spawn');
                 closeModal();
@@ -7940,6 +8311,14 @@ function openStorageModal() {
                 updateStorageUI();
                 renderBoard();
                 renderOrders();
+                // Hào quang viền trắng tạm thời giúp nhận ra ngay vị trí món vừa lấy từ kho ra bàn
+                if (boardElement && boardElement.children[targetIdx]) {
+                    var glowEl = boardElement.children[targetIdx];
+                    glowEl.classList.remove('storage-return-glow');
+                    void glowEl.offsetWidth;
+                    glowEl.classList.add('storage-return-glow');
+                    setTimeout(function () { glowEl.classList.remove('storage-return-glow'); }, 1100);
+                }
                 if (typeof showToast === 'function') showToast('Đã lấy ' + cleanName + ' ra bàn chơi!');
             };
         });

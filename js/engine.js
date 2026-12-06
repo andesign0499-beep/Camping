@@ -308,16 +308,19 @@ function pickAutoGeneratorOutputId(board, genId, autoSpec) {
     });
 
     var rareProb = (autoSpec && typeof autoSpec.rareProb === 'number') ? autoSpec.rareProb : 0.32;
+    if (typeof isSecondaryBranchUnlockedForGen === 'function' && !isSecondaryBranchUnlockedForGen(genId, 'hoa')) {
+        return 'bep_lv1';
+    }
     var chosenLine = 'bep';
     if (needBep && !needHoa) {
-        // Khi chỉ cần Bếp: 82% ra Bếp + 18% cơ hội nổ kèm Hoa Rừng (Secondary Drop Triage)
-        chosenLine = (rand() < 0.18) ? 'hoa' : 'bep';
+        // Khi chỉ cần Bếp: 91% ra Bếp + 9% cơ hội nổ kèm Hoa Rừng (Vùng vàng 5–12% chống rác chuỗi phụ)
+        chosenLine = (rand() < 0.09) ? 'hoa' : 'bep';
     } else if (needHoa && !needBep) {
-        // Khi chỉ cần Hoa Rừng: 55% Hoa Rừng + 45% Bếp
-        chosenLine = (rand() < 0.55) ? 'hoa' : 'bep';
+        // Khi chỉ cần Hoa Rừng: 45% Hoa Rừng + 55% Bếp
+        chosenLine = (rand() < 0.45) ? 'hoa' : 'bep';
     } else {
-        // Cần cả 2 (Order Stacking) hoặc đang nhả thụ động tự do: 68% Bếp + 32% Hoa Rừng
-        chosenLine = (rand() < rareProb) ? 'hoa' : 'bep';
+        // Cần cả 2 (Order Stacking) hoặc đang nhả thụ động tự do: ưu tiên Bếp + tối đa 12% Hoa Rừng
+        chosenLine = (rand() < Math.min(rareProb, 0.12)) ? 'hoa' : 'bep';
     }
     return chosenLine + '_lv1';
 }
@@ -380,6 +383,247 @@ function tickAutoGenerators(board, nowMs) {
 if (typeof window !== 'undefined') {
     window.getEightNeighbors = getEightNeighbors;
     window.tickAutoGenerators = tickAutoGenerators;
+}
+
+// =============================================================================
+// HỆ THỐNG TRÌ HOÃN MỞ KHÓA CHUỖI PHỤ (STAGGERED SECONDARY UNLOCK)
+// + CƠ CHẾ NGHỈ / HỒI PHỤC MÁY PHÁT SAU SỐ LƯỢT BẤM (GENERATOR CHARGE & REST)
+// Giữ nguyên cơ chế không ghép máy phát: bậc đồ sinh ra tự nâng theo cấp item yêu cầu!
+// =============================================================================
+function isSecondaryBranchUnlockedForGen(genId, line) {
+    if (!genId || !line) return true;
+    var dropCfg = (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.gameplay && GAME_CONFIG.gameplay.generatorDrops)
+        ? GAME_CONFIG.gameplay.generatorDrops
+        : null;
+    var rareMap = (dropCfg && dropCfg.rareSecondaryLines) ? dropCfg.rareSecondaryLines : { qua: true, hoa: true, tham: true, cauca: true };
+    if (!rareMap[line]) return true; // Chuỗi chính luôn mở
+
+    var stagCfg = dropCfg && dropCfg.staggeredSecondaryUnlock;
+    if (!stagCfg || stagCfg.enabled === false) return true;
+
+    // Nếu người chơi đã từng khám phá bất kỳ món nào của chuỗi phụ này -> luôn giữ mở (không khóa ngược save cũ)
+    if (typeof SAVE !== 'undefined' && SAVE && SAVE.discovered) {
+        for (var lvCheck = 1; lvCheck <= 9; lvCheck++) {
+            if (SAVE.discovered[line + '_lv' + lvCheck]) return true;
+        }
+    }
+
+    // Nếu đã hoàn tất chuỗi 4 đơn Nhập Môn cho máy phát này -> mở khóa chuỗi phụ
+    if (typeof SAVE !== 'undefined' && SAVE && SAVE.completedGenIntros && SAVE.completedGenIntros[genId]) {
+        return true;
+    }
+
+    // Hoặc đã khám phá tối thiểu Lv.4 ở bất kỳ chuỗi chính nào của cùng máy phát
+    var minPrimLv = (typeof stagCfg.minPrimaryDiscoveredLevel === 'number') ? stagCfg.minPrimaryDiscoveredLevel : 4;
+    var genBranches = (typeof GENERATOR_BRANCH_MAP !== 'undefined' && GENERATOR_BRANCH_MAP && GENERATOR_BRANCH_MAP[genId])
+        ? GENERATOR_BRANCH_MAP[genId]
+        : [];
+    if (typeof SAVE !== 'undefined' && SAVE && SAVE.discovered) {
+        for (var i = 0; i < genBranches.length; i++) {
+            var bLn = genBranches[i];
+            if (rareMap[bLn]) continue;
+            for (var lv = minPrimLv; lv <= 12; lv++) {
+                if (SAVE.discovered[bLn + '_lv' + lv]) return true;
+            }
+        }
+    }
+    return false;
+}
+
+function getGeneratorRestConfig() {
+    if (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.gameplay && GAME_CONFIG.gameplay.generatorDrops && GAME_CONFIG.gameplay.generatorDrops.generatorRest) {
+        return GAME_CONFIG.gameplay.generatorDrops.generatorRest;
+    }
+    return {
+        enabled: true,
+        minUnlockedGeneratorsForRest: 2,
+        pauseInStorage: true,
+        highQuestChargeBonus: { lv8: 1.5, lv11: 2.0 },
+        generators: {
+            generator_cooler:   { maxCharges: 24, cooldownSec: 45, skipGemCost: 2 },
+            generator_backpack: { maxCharges: 22, cooldownSec: 50, skipGemCost: 2 },
+            generator_crate:    { maxCharges: 20, cooldownSec: 55, skipGemCost: 3 },
+            generator_wood:     { maxCharges: 16, cooldownSec: 45, skipGemCost: 2 },
+            generator_animal:   { maxCharges: 20, cooldownSec: 55, skipGemCost: 3 }
+        }
+    };
+}
+
+function getGeneratorRestSpec(genId) {
+    var cfg = getGeneratorRestConfig();
+    var map = (cfg && cfg.generators) ? cfg.generators : {};
+    return map[genId] || { maxCharges: 20, cooldownSec: 50, skipGemCost: 2 };
+}
+
+function getGeneratorEffectiveMaxCharges(genId) {
+    var cfg = getGeneratorRestConfig();
+    var spec = getGeneratorRestSpec(genId);
+    var base = Math.max(8, parseInt(spec.maxCharges, 10) || 20);
+    var qMaxLv = (typeof getGeneratorActiveQuestMaxLevel === 'function') ? getGeneratorActiveQuestMaxLevel(genId) : 0;
+    var bonus = (cfg && cfg.highQuestChargeBonus) ? cfg.highQuestChargeBonus : { lv8: 1.5, lv11: 2.0 };
+    if (qMaxLv >= 11 && bonus.lv11) return Math.round(base * bonus.lv11);
+    if (qMaxLv >= 8 && bonus.lv8) return Math.round(base * bonus.lv8);
+    return base;
+}
+
+function countActiveGeneratorsOnBoard(board) {
+    if (!Array.isArray(board)) return 0;
+    var seen = {};
+    var cnt = 0;
+    for (var i = 0; i < board.length; i++) {
+        var c = board[i];
+        if (c && c.id && !c.isRock && !c.isLocked && !c.isBubble && typeof GENERATORS !== 'undefined' && GENERATORS[c.id]) {
+            if (!seen[c.id]) {
+                seen[c.id] = true;
+                cnt++;
+            }
+        }
+    }
+    return cnt;
+}
+
+function isGeneratorRestEnabledForBoard(board) {
+    var cfg = getGeneratorRestConfig();
+    if (!cfg || cfg.enabled === false) return false;
+    var minGens = (typeof cfg.minUnlockedGeneratorsForRest === 'number') ? cfg.minUnlockedGeneratorsForRest : 2;
+    return countActiveGeneratorsOnBoard(board) >= minGens;
+}
+
+function getGeneratorRestState(cellObj, board, nowMs) {
+    var now = (typeof nowMs === 'number' && nowMs > 0) ? nowMs : Date.now();
+    if (!cellObj || !cellObj.id || typeof GENERATORS === 'undefined' || !GENERATORS[cellObj.id]) {
+        return { isResting: false, remainingMs: 0, totalCooldownMs: 0, chargesLeft: 99, maxCharges: 99, pct: 100, skipGemCost: 2 };
+    }
+    var spec = getGeneratorRestSpec(cellObj.id);
+    var maxCharges = getGeneratorEffectiveMaxCharges(cellObj.id);
+    var totalMs = Math.max(10000, (spec.cooldownSec || 50) * 1000);
+
+    // Tự động đánh thức nếu đã hết giờ nghỉ
+    if (typeof cellObj.restUntil === 'number' && cellObj.restUntil > 0) {
+        if (now >= cellObj.restUntil) {
+            cellObj.restUntil = 0;
+            cellObj.restTotalMs = 0;
+            cellObj.chargesLeft = maxCharges;
+        } else {
+            var rem = cellObj.restUntil - now;
+            var denom = (typeof cellObj.restTotalMs === 'number' && cellObj.restTotalMs > 0) ? cellObj.restTotalMs : totalMs;
+            var pct = Math.min(100, Math.max(0, Math.round(((denom - rem) / denom) * 100)));
+            return {
+                isResting: true,
+                remainingMs: rem,
+                totalCooldownMs: denom,
+                chargesLeft: 0,
+                maxCharges: maxCharges,
+                pct: pct,
+                skipGemCost: spec.skipGemCost || 2
+            };
+        }
+    }
+
+    var charges = (typeof cellObj.chargesLeft === 'number') ? cellObj.chargesLeft : maxCharges;
+    if (charges > maxCharges) charges = maxCharges;
+    return {
+        isResting: false,
+        remainingMs: 0,
+        totalCooldownMs: totalMs,
+        chargesLeft: charges,
+        maxCharges: maxCharges,
+        pct: Math.round((charges / Math.max(1, maxCharges)) * 100),
+        skipGemCost: spec.skipGemCost || 2
+    };
+}
+
+function consumeGeneratorCharge(cellObj, board, nowMs) {
+    if (!cellObj || !cellObj.id || !isGeneratorRestEnabledForBoard(board)) {
+        return { enteredRest: false, chargesLeft: 99, maxCharges: 99 };
+    }
+    var now = (typeof nowMs === 'number' && nowMs > 0) ? nowMs : Date.now();
+    var spec = getGeneratorRestSpec(cellObj.id);
+    var maxCharges = getGeneratorEffectiveMaxCharges(cellObj.id);
+    if (typeof cellObj.chargesLeft !== 'number' || cellObj.chargesLeft <= 0) {
+        cellObj.chargesLeft = maxCharges;
+    }
+    cellObj.chargesLeft = Math.max(0, cellObj.chargesLeft - 1);
+    if (cellObj.chargesLeft <= 0) {
+        var cdMs = Math.max(10000, (spec.cooldownSec || 50) * 1000);
+        cellObj.restUntil = now + cdMs;
+        cellObj.restTotalMs = cdMs;
+        return { enteredRest: true, remainingMs: cdMs, chargesLeft: 0, maxCharges: maxCharges };
+    }
+    return { enteredRest: false, chargesLeft: cellObj.chargesLeft, maxCharges: maxCharges };
+}
+
+function finishGeneratorRestImmediately(cellObj) {
+    if (!cellObj || !cellObj.id) return false;
+    var maxCharges = getGeneratorEffectiveMaxCharges(cellObj.id);
+    cellObj.restUntil = 0;
+    cellObj.restTotalMs = 0;
+    cellObj.chargesLeft = maxCharges;
+    return true;
+}
+
+function tickRestingGenerators(board, nowMs) {
+    if (!Array.isArray(board)) return [];
+    var now = (typeof nowMs === 'number' && nowMs > 0) ? nowMs : Date.now();
+    var wokenIndices = [];
+    for (var i = 0; i < board.length; i++) {
+        var c = board[i];
+        if (!c || !c.id || c.isRock || c.isLocked || c.isBubble) continue;
+        if (typeof c.restUntil === 'number' && c.restUntil > 0 && now >= c.restUntil) {
+            finishGeneratorRestImmediately(c);
+            wokenIndices.push(i);
+        }
+    }
+    return wokenIndices;
+}
+
+function pauseGeneratorRestForStorage(cellObj, nowMs) {
+    if (!cellObj || !cellObj.id || typeof SAVE === 'undefined' || !SAVE) return;
+    var cfg = getGeneratorRestConfig();
+    if (!cfg || cfg.pauseInStorage === false) return;
+    var now = (typeof nowMs === 'number' && nowMs > 0) ? nowMs : Date.now();
+    if (!SAVE.pausedGenRest || typeof SAVE.pausedGenRest !== 'object') SAVE.pausedGenRest = {};
+    if (typeof cellObj.restUntil === 'number' && cellObj.restUntil > now) {
+        SAVE.pausedGenRest[cellObj.id] = {
+            remainingMs: cellObj.restUntil - now,
+            totalMs: cellObj.restTotalMs || (getGeneratorRestSpec(cellObj.id).cooldownSec * 1000),
+            chargesLeft: 0
+        };
+    } else if (typeof cellObj.chargesLeft === 'number') {
+        SAVE.pausedGenRest[cellObj.id] = {
+            remainingMs: 0,
+            totalMs: 0,
+            chargesLeft: cellObj.chargesLeft
+        };
+    }
+}
+
+function resumeGeneratorRestFromStorage(genId, cellObj, nowMs) {
+    if (!genId || !cellObj || typeof SAVE === 'undefined' || !SAVE || !SAVE.pausedGenRest) return;
+    var saved = SAVE.pausedGenRest[genId];
+    if (!saved) return;
+    var now = (typeof nowMs === 'number' && nowMs > 0) ? nowMs : Date.now();
+    if (saved.remainingMs > 0) {
+        cellObj.restUntil = now + saved.remainingMs;
+        cellObj.restTotalMs = saved.totalMs || saved.remainingMs;
+        cellObj.chargesLeft = 0;
+    } else if (typeof saved.chargesLeft === 'number') {
+        cellObj.chargesLeft = saved.chargesLeft;
+    }
+    delete SAVE.pausedGenRest[genId];
+}
+
+if (typeof window !== 'undefined') {
+    window.isSecondaryBranchUnlockedForGen = isSecondaryBranchUnlockedForGen;
+    window.getGeneratorRestSpec = getGeneratorRestSpec;
+    window.getGeneratorEffectiveMaxCharges = getGeneratorEffectiveMaxCharges;
+    window.isGeneratorRestEnabledForBoard = isGeneratorRestEnabledForBoard;
+    window.getGeneratorRestState = getGeneratorRestState;
+    window.consumeGeneratorCharge = consumeGeneratorCharge;
+    window.finishGeneratorRestImmediately = finishGeneratorRestImmediately;
+    window.tickRestingGenerators = tickRestingGenerators;
+    window.pauseGeneratorRestForStorage = pauseGeneratorRestForStorage;
+    window.resumeGeneratorRestFromStorage = resumeGeneratorRestFromStorage;
 }
 
 // Cơ chế mới: Ghép ở ô toIdx sẽ phá mạng nhện của các ô liền kề (4 hướng) nếu level.adjWeb = true
@@ -930,15 +1174,16 @@ function spawnItem(board, genId, activeOrders, levelCfg, opts) {
 
             var rareMap = (dropCfg && dropCfg.rareSecondaryLines) ? dropCfg.rareSecondaryLines : { qua: true, hoa: true, tham: true, cauca: true };
             var primaryLinesOfGen = genLines.filter(function (ln) { return !rareMap[ln]; });
-            var rareLinesOfGen = genLines.filter(function (ln) { return !!rareMap[ln]; });
+            var rareLinesOfGen = genLines.filter(function (ln) { return !!rareMap[ln] && isSecondaryBranchUnlockedForGen(genId, ln); });
             var matchedPrimary = matchLines.filter(function (ln) { return !rareMap[ln]; });
-            var matchedRare = matchLines.filter(function (ln) { return !!rareMap[ln]; });
+            var matchedRare = matchLines.filter(function (ln) { return !!rareMap[ln] && isSecondaryBranchUnlockedForGen(genId, ln); });
 
             if (matchedPrimary.length > 0 && matchedRare.length > 0) {
-                // ORDER STACKING (cùng lúc cần cả Nhánh Chính & Nhánh Phụ Hiếm trên máy phát này):
-                // Rơi ~67% Nhánh Chính đang cần + ~33% Nhánh Phụ Hiếm đang cần, 0% nhánh rác!
+                // ORDER STACKING (cùng lúc cần cả Nhánh Chính & Nhánh Phụ Hiếm):
+                // Rơi ~75% Nhánh Chính + ~25% Nhánh Phụ Hiếm, 0% nhánh rác!
                 matchedPrimary.forEach(function (pLn) {
                     var pBase = itemByLine[pLn] || list[0];
+                    bag.push(pBase);
                     bag.push(pBase);
                     bag.push(pBase);
                 });
@@ -946,10 +1191,11 @@ function spawnItem(board, genId, activeOrders, levelCfg, opts) {
                     bag.push(itemByLine[rLn] || list[0]);
                 });
             } else if (matchedRare.length > 0) {
-                // Chỉ đang cần Nhánh Phụ Hiếm: pha 50% Nhánh Phụ Hiếm + 50% Nhánh Chính chủ lực để giữ độ hiếm hợp lý
+                // Chỉ đang cần Nhánh Phụ Hiếm: pha ~33% Nhánh Phụ Hiếm + ~67% Nhánh Chính chủ lực (chống tắc rác chuỗi phụ)
                 var leadPrimaryId = itemByLine[primaryLinesOfGen[0]] || list[0];
                 matchedRare.forEach(function (rLn) {
                     bag.push(itemByLine[rLn] || list[0]);
+                    bag.push(leadPrimaryId);
                     bag.push(leadPrimaryId);
                 });
             } else if (matchedPrimary.length === 1) {
@@ -1014,10 +1260,10 @@ function spawnItem(board, genId, activeOrders, levelCfg, opts) {
         }
         id = bag.splice(pickBagIdx, 1)[0];
 
-        // SECONDARY DROP TRIAGE: Khi đang bấm Nhánh Chính và bàn còn thoáng (>= 5 ô trống),
-        // có 16% cơ hội nổ kèm vật phẩm Nhánh Phụ Hiếm (Nấm Quý / Hoa Rừng / Câu Cá) để người chơi tích trữ chiến thuật!
-        var rareChance = (dropCfg && typeof dropCfg.rareSideDropChance === 'number') ? dropCfg.rareSideDropChance : 0.16;
-        if (rareLinesOfGen && rareLinesOfGen.length > 0 && matchedRare.length === 0 && empty.length >= 5 && rand() < rareChance) {
+        // SECONDARY DROP TRIAGE (Vùng vàng 5–12% chuẩn Merge Mansion & Gossip Harbor):
+        // Chỉ nổ kèm Nhánh Phụ Hiếm khi nhánh phụ đã mở khóa (staggered) và bàn còn thoáng (>= 6 ô trống)!
+        var rareChance = (dropCfg && typeof dropCfg.rareSideDropChance === 'number') ? dropCfg.rareSideDropChance : 0.09;
+        if (rareLinesOfGen && rareLinesOfGen.length > 0 && matchedRare.length === 0 && empty.length >= 6 && rand() < rareChance) {
             var pickedRareLn = rareLinesOfGen[Math.floor(rand() * rareLinesOfGen.length)];
             id = pickedRareLn + '_lv1';
         }
@@ -3493,36 +3739,51 @@ function buildCleanupOrderGroupForOldGens(newGenId, cleanupStep, orderNum, petId
     };
 }
 
-// Sau khi hoàn thành 2 nhiệm vụ dọn bàn: Giao ngay nhiệm vụ mở màn cho túi đồ mới, tất cả 3 nhánh túi mới ghi nhận vào tiến trình không lặp lại
-function buildNewGenIntroOrderGroup(newGenId, orderNum, petId, board, existingIds) {
+// Chuỗi 4 Đơn Nhập Môn Cố Định (Intro Orders 4 bước chuẩn Travel Town) cho máy phát mới:
+// Bước 1 (Lv.2, +10⚡) -> Bước 2 (Lv.3, +15⚡) -> Bước 3 (Lv.4, +20⚡) -> Bước 4 (Lv.5, +25⚡ + mở chuỗi phụ)
+function buildNewGenIntroOrderGroup(newGenId, orderNum, petId, board, existingIds, introStep) {
     var pId = petId || 'character01';
-    var b = board || (typeof boardData !== 'undefined' ? boardData : null);
-    var newLines = GENERATOR_BRANCH_MAP[newGenId] ? GENERATOR_BRANCH_MAP[newGenId].slice() : ['an', 'cafe', 'congcu'];
+    var step = Math.max(1, Math.min(4, parseInt(introStep, 10) || 1));
+    var dropCfg = (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.gameplay && GAME_CONFIG.gameplay.generatorDrops)
+        ? GAME_CONFIG.gameplay.generatorDrops
+        : null;
+    var rareMap = (dropCfg && dropCfg.rareSecondaryLines) ? dropCfg.rareSecondaryLines : { qua: true, hoa: true, tham: true, cauca: true };
+    var allLines = GENERATOR_BRANCH_MAP[newGenId] ? GENERATOR_BRANCH_MAP[newGenId].slice() : ['an', 'cafe'];
+    var primaryLines = allLines.filter(function (ln) { return !rareMap[ln]; });
+    if (!primaryLines.length) primaryLines = allLines;
 
-    var introIds = [];
-    newLines.slice(0, 3).forEach(function (ln) {
-        var it = pickScriptedSlot1MainQuestItem(b, orderNum, [ln], [newGenId]);
-        introIds.push(it);
-        recordItemInRecentOrdersHistory(it);
-    });
+    var targetLv = step + 1; // Step 1 -> Lv.2, Step 2 -> Lv.3, Step 3 -> Lv.4, Step 4 -> Lv.5
+    var chosenLine = primaryLines[(step - 1) % primaryLines.length];
+    var introItemId = chosenLine + '_lv' + Math.min(getItemMaxLevel(chosenLine), targetLv);
+    var introIds = [introItemId];
+    if (step >= 3 && primaryLines.length >= 2) {
+        var secondLn = primaryLines[step % primaryLines.length];
+        if (secondLn !== chosenLine) {
+            introIds.push(secondLn + '_lv' + (step === 3 ? 2 : 3));
+        }
+    }
+    introIds.forEach(function (it) { recordItemInRecentOrdersHistory(it); });
+
+    var bonusEnergyByStep = { 1: 10, 2: 15, 3: 20, 4: 25 };
+    var introBonusEnergy = bonusEnergyByStep[step] || 15;
 
     var introDialogueMap = {
-        'generator_backpack': '🧺 Giỏ Picnic mở rồi! Chạm lấy bánh mì, trái cây tươi và cà phê nóng nhé!',
-        'generator_crate': '🎒 Ba Lô Sinh Tồn mở rồi! Chạm lấy đèn trại, đồ an toàn và đệm ngủ nào!',
-        'generator_wood': '🪵 Gốc Cây Thảo Mộc mở rồi! Chạm lấy củi nhóm lửa và hoa rừng tươi thắm nhé!',
-        'generator_animal': '🐾 Giỏ Đồ Chơi Thú Cưng mở rồi! Chạm lấy đồ chơi thú cưng và đồ nghề câu cá suối nào!'
+        'generator_backpack': '🧺 Nhập môn Giỏ Picnic (' + step + '/4): Làm quen chuỗi đồ ăn & nhận thưởng +' + introBonusEnergy + '⚡ nhé!',
+        'generator_crate':    '🎒 Nhập môn Ba Lô Sinh Tồn (' + step + '/4): Khám phá đèn trại & nhận thưởng +' + introBonusEnergy + '⚡!',
+        'generator_wood':     '🪵 Nhập môn Gốc Cây Thảo Mộc (' + step + '/4): Nhóm củi bếp tự sinh & nhận +' + introBonusEnergy + '⚡!',
+        'generator_animal':   '🐾 Nhập môn Giỏ Thú Cưng (' + step + '/4): Ghép đồ chơi mới & nhận thưởng +' + introBonusEnergy + '⚡!'
     };
-    var introDialogue = introDialogueMap[newGenId] || '🎉 Máy phát mới đã sẵn sàng! Chạm để khám phá chuỗi vật phẩm mới nhé!';
+    var introDialogue = introDialogueMap[newGenId] || ('🎉 Nhập môn máy phát mới (' + step + '/4)! Hoàn thành nhận thêm +' + introBonusEnergy + '⚡!');
 
     var orders = introIds.map(function (itemId, sIdx) {
-        var slotName = (sIdx === 0) ? 'hard' : ((sIdx === 1) ? 'medium' : 'easy');
+        var slotName = (sIdx === 0) ? 'easy' : 'medium';
         var goldRw = (typeof orderReward === 'function') ? orderReward(itemId) : 50;
         var expRw = (typeof orderExp === 'function')
             ? orderExp(itemId)
             : ((typeof window !== 'undefined' && typeof window.orderExp === 'function')
                 ? window.orderExp(itemId)
                 : ((typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.itemExpByLevel)
-                    ? (GAME_CONFIG.itemExpByLevel[parseInt(String(itemId).split('_lv')[1]) || 1] || 25)
+                    ? (GAME_CONFIG.itemExpByLevel[parseInt(String(itemId).split('_lv')[1], 10) || 1] || 25)
                     : 25));
         return {
             id: itemId,
@@ -3540,9 +3801,14 @@ function buildNewGenIntroOrderGroup(newGenId, orderNum, petId, board, existingId
     return {
         petId: pId,
         orderNum: orderNum,
+        questId: 'intro_' + newGenId + '_s' + step + '_' + orderNum,
+        questTitle: 'Nhập Môn (' + step + '/4)',
         isHybrid: true,
         isNewGenIntroGroup: true,
+        introStep: step,
         newGenId: newGenId,
+        bonusEnergy: introBonusEnergy,
+        isHappyOrder: true,
         contextDialogue: introDialogue,
         orders: orders
     };
@@ -3753,23 +4019,31 @@ function getCuratedOrderGroup(orderNum, petId, board, existingIds) {
     var activeLines = [];
     activeGens.forEach(function (gId) {
         (GENERATOR_BRANCH_MAP[gId] || []).forEach(function (ln) {
+            if (!isSecondaryBranchUnlockedForGen(gId, ln)) return;
             if (activeLines.indexOf(ln) === -1) activeLines.push(ln);
         });
     });
     if (!activeLines.length) activeLines = ['ban', 'ghe', 'trai'];
 
-    // Kiểm tra tiến trình chuyển tiếp khi người chơi vừa kéo 1 túi đồ mới ra bàn chơi:
+    // Kiểm tra tiến trình chuyển tiếp 4 đơn Nhập Môn cố định khi người chơi vừa kéo 1 máy phát mới ra bàn chơi:
     if (typeof SAVE !== 'undefined' && SAVE && SAVE.newGenTransition && SAVE.newGenTransition.newGenId) {
         var trans = SAVE.newGenTransition;
         var tGenId = trans.newGenId;
+        var maxIntroSteps = (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.multiNpcOrders && GAME_CONFIG.multiNpcOrders.orderTiering && GAME_CONFIG.multiNpcOrders.orderTiering.introStepsPerNewGen)
+            ? GAME_CONFIG.multiNpcOrders.orderTiering.introStepsPerNewGen
+            : 4;
         if (activeGens.indexOf(tGenId) !== -1) {
-            if (trans.cleanupStep === 1 || trans.cleanupStep === 2) {
-                var stepNum = trans.cleanupStep;
-                trans.cleanupStep = stepNum + 1;
-                return buildCleanupOrderGroupForOldGens(tGenId, stepNum, orderNum, pId, b, existingIds);
-            } else if (trans.cleanupStep === 3) {
+            var curIntroStep = (typeof trans.introStep === 'number' && trans.introStep >= 1) ? trans.introStep : 1;
+            if (curIntroStep <= maxIntroSteps) {
+                trans.introStep = curIntroStep + 1;
+                if (curIntroStep >= maxIntroSteps) {
+                    if (!SAVE.completedGenIntros || typeof SAVE.completedGenIntros !== 'object') SAVE.completedGenIntros = {};
+                    SAVE.completedGenIntros[tGenId] = true;
+                    SAVE.newGenTransition = null;
+                }
+                return buildNewGenIntroOrderGroup(tGenId, orderNum, pId, b, existingIds, curIntroStep);
+            } else {
                 SAVE.newGenTransition = null;
-                return buildNewGenIntroOrderGroup(tGenId, orderNum, pId, b, existingIds);
             }
         } else {
             SAVE.newGenTransition = null;
@@ -3934,7 +4208,7 @@ function getCuratedOrderGroup(orderNum, petId, board, existingIds) {
     };
 }
 
-// Kích hoạt chuỗi 2 nhiệm vụ dọn bàn + 1 nhiệm vụ hướng dẫn túi đồ mới ngay khi người chơi kéo túi đồ mới vào bàn chơi
+// Kích hoạt chuỗi 4 Đơn Nhập Môn cố định (Lv.2 -> Lv.5 + thưởng năng lượng) ngay khi người chơi kéo máy phát mới vào bàn chơi
 function startNewGeneratorTransitionOrders(newGenId, board) {
     if (typeof SAVE === 'undefined' || !SAVE || !newGenId) return null;
     var b = board || (typeof boardData !== 'undefined' ? boardData : null);
@@ -3943,19 +4217,19 @@ function startNewGeneratorTransitionOrders(newGenId, board) {
         ? SAVE.petOrderGroups[0].petId
         : 'character01';
 
-    // Đặt trạng thái chuyển tiếp: Đơn hiện tại là Dọn bàn 1/2, đơn kế tiếp là Dọn bàn 2/2, đơn thứ 3 là Giới thiệu túi đồ mới
+    // Đơn hiện tại là Nhập môn 1/4, đơn kế tiếp là 2/4 -> 3/4 -> 4/4 (sau 4/4 mở khóa chuỗi phụ)
     SAVE.newGenTransition = {
         newGenId: newGenId,
-        cleanupStep: 2
+        introStep: 2
     };
 
-    var firstCleanupGroup = buildCleanupOrderGroupForOldGens(newGenId, 1, currentOrderNum, petId, b, []);
+    var firstIntroGroup = buildNewGenIntroOrderGroup(newGenId, currentOrderNum, petId, b, [], 1);
     if (!Array.isArray(SAVE.petOrderGroups) || SAVE.petOrderGroups.length === 0) {
-        SAVE.petOrderGroups = [firstCleanupGroup];
+        SAVE.petOrderGroups = [firstIntroGroup];
     } else {
-        SAVE.petOrderGroups[0] = firstCleanupGroup;
+        SAVE.petOrderGroups[0] = firstIntroGroup;
     }
-    return firstCleanupGroup;
+    return firstIntroGroup;
 }
 
 // Đồng bộ các Đơn Hàng Tự Động (Auto-Orders):
@@ -4128,15 +4402,88 @@ function ensurePetOrderGroups(playerLevel, customBoard) {
     var activeLines = [];
     activeGens.forEach(function (gId) {
         (GENERATOR_BRANCH_MAP[gId] || []).forEach(function (ln) {
+            if (!isSecondaryBranchUnlockedForGen(gId, ln)) return;
             if (activeLines.indexOf(ln) === -1) activeLines.push(ln);
         });
     });
     if (!activeLines.length) activeLines = ['ban', 'ghe', 'trai'];
 
+    // Phân tách nhánh chính để đảm bảo khe Rất Dễ xả ô nhanh luôn rơi nhanh, không bị kẹt bởi nhánh phụ hiếm
+    var dropCfgTier = (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.gameplay && GAME_CONFIG.gameplay.generatorDrops)
+        ? GAME_CONFIG.gameplay.generatorDrops
+        : null;
+    var rareMapTier = (dropCfgTier && dropCfgTier.rareSecondaryLines) ? dropCfgTier.rareSecondaryLines : { qua: true, hoa: true, tham: true, cauca: true };
+    var activePrimaryLines = activeLines.filter(function (ln) { return !rareMapTier[ln]; });
+    if (!activePrimaryLines.length) activePrimaryLines = activeLines.slice();
+
+    var tierCfg = (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.multiNpcOrders && GAME_CONFIG.multiNpcOrders.orderTiering)
+        ? GAME_CONFIG.multiNpcOrders.orderTiering
+        : { enabled: true, easyFlushMaxLevel: 4, maxHardAnchors: 1 };
+
+    function getGroupMaxItemLevel(grp) {
+        if (!grp || !Array.isArray(grp.orders)) return 0;
+        var mx = 0;
+        grp.orders.forEach(function (o) {
+            if (!o || !o.id) return;
+            var lv = (typeof itemLevel === 'function') ? itemLevel(o.id) : (parseInt(String(o.id).split('_lv')[1], 10) || 1);
+            if (lv > mx) mx = lv;
+        });
+        return mx;
+    }
+
+    function buildEasyFlushOrderGroup(chosenPet, nextOrderNum, forbiddenIds) {
+        var profile = getNpcProfileConfig(chosenPet);
+        var prefPrimary = (Array.isArray(profile.preferredLines) ? profile.preferredLines : []).filter(function (ln) {
+            return activePrimaryLines.indexOf(ln) !== -1;
+        });
+        var pool = prefPrimary.length ? prefPrimary : activePrimaryLines;
+        var easyMax = tierCfg.easyFlushMaxLevel || 4;
+        var pickCount = (pool.length >= 2 && (nextOrderNum % 2 === 0)) ? 2 : 1;
+        var easyItems = [];
+        var usedLn = [];
+        for (var k = 0; k < pickCount; k++) {
+            var ln = pool[(nextOrderNum + k) % pool.length];
+            if (usedLn.indexOf(ln) !== -1 && pool.length > 1) {
+                ln = pool.find(function (cand) { return usedLn.indexOf(cand) === -1; }) || ln;
+            }
+            usedLn.push(ln);
+            var targetLv = Math.max(2, Math.min(easyMax, 2 + ((nextOrderNum + k) % Math.max(1, easyMax - 1))));
+            var candId = ln + '_lv' + Math.min(getItemMaxLevel(ln), targetLv);
+            if (Array.isArray(forbiddenIds) && forbiddenIds.indexOf(candId) !== -1) {
+                var altLv = (targetLv >= easyMax) ? 2 : (targetLv + 1);
+                candId = ln + '_lv' + Math.min(getItemMaxLevel(ln), altLv);
+            }
+            easyItems.push(candId);
+        }
+        var easyOrders = easyItems.map(function (itemId) {
+            return {
+                id: itemId,
+                done: false,
+                gold: (typeof orderReward === 'function') ? orderReward(itemId) : 20,
+                exp: (typeof orderExp === 'function') ? orderExp(itemId) : 15,
+                petId: chosenPet,
+                stashed: false,
+                slotType: 'easy',
+                isDynamic: true
+            };
+        });
+        return {
+            petId: chosenPet,
+            orderNum: nextOrderNum,
+            questId: 'easy_flush_' + chosenPet + '_' + nextOrderNum + '_' + Date.now(),
+            questTitle: 'Đơn Nhanh · ' + profile.name,
+            orderTier: 'easy_flush',
+            isEasyFlushOrder: true,
+            isHybrid: true,
+            contextDialogue: REST_ORDER_DIALOGUES[nextOrderNum % REST_ORDER_DIALOGUES.length],
+            orders: easyOrders
+        };
+    }
+
     var unlockedNpcs = getUnlockedNpcIdsForOrders(pLv, b);
     var cfgMaxSimultaneous = (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.multiNpcOrders && typeof GAME_CONFIG.multiNpcOrders.maxSimultaneousNpcs === 'number')
         ? GAME_CONFIG.multiNpcOrders.maxSimultaneousNpcs
-        : 3;
+        : 4;
     var targetSimultaneous = Math.max(1, Math.min(cfgMaxSimultaneous, unlockedNpcs.length));
 
     if (!SAVE.activePet || ALL_NPC_ORDER_ROSTER.indexOf(SAVE.activePet) === -1) {
@@ -4237,7 +4584,46 @@ function ensurePetOrderGroups(playerLevel, customBoard) {
         usedNpcIds.push(chosenPet);
 
         var nextOrderNum = currentOrderNum + SAVE.petOrderGroups.length;
-        var nextGroup = getCuratedOrderGroup(nextOrderNum, chosenPet, b, existingIds);
+        var nextGroup = null;
+
+        // PHÂN TẦNG ĐỘ KHÓ 4 KHE CHUẨN TRAVEL TOWN:
+        // 1. Luôn đảm bảo có ít nhất 1 khe Rất Dễ xả ô nhanh (Lv.2-4) khi có >= 2 khe đang mở
+        var easyMaxLv = (tierCfg && tierCfg.easyFlushMaxLevel) ? tierCfg.easyFlushMaxLevel : 4;
+        var hasEasyFlush = SAVE.petOrderGroups.some(function (g) {
+            return g && (g.isEasyFlushOrder || (getGroupMaxItemLevel(g) <= easyMaxLv && g.orders && g.orders.length <= 2));
+        });
+        var isLastSlotNeeded = (SAVE.petOrderGroups.length === targetSimultaneous - 1);
+        var hasPendingNewGenIntro = !!(SAVE.newGenTransition && SAVE.newGenTransition.newGenId);
+
+        if (tierCfg && tierCfg.enabled !== false && targetSimultaneous >= 2 && !hasEasyFlush && isLastSlotNeeded && !hasPendingNewGenIntro) {
+            nextGroup = buildEasyFlushOrderGroup(chosenPet, nextOrderNum, existingIds);
+        } else {
+            nextGroup = getCuratedOrderGroup(nextOrderNum, chosenPet, b, existingIds);
+        }
+
+        // 2. Khóa trần tối đa 1 khe Khó (Lv.8+) cùng lúc chống đóng băng hàng đợi
+        if (nextGroup && tierCfg && tierCfg.enabled !== false && !nextGroup.isNewGenIntroGroup && !nextGroup.isEasyFlushOrder) {
+            var maxHardAllowed = (typeof tierCfg.maxHardAnchors === 'number') ? tierCfg.maxHardAnchors : 1;
+            var currentHardCount = SAVE.petOrderGroups.filter(function (g) { return getGroupMaxItemLevel(g) >= 8; }).length;
+            if (currentHardCount >= maxHardAllowed && getGroupMaxItemLevel(nextGroup) >= 8 && Array.isArray(nextGroup.orders)) {
+                nextGroup.orders.forEach(function (o) {
+                    if (!o || !o.id) return;
+                    var oLv = (typeof itemLevel === 'function') ? itemLevel(o.id) : (parseInt(String(o.id).split('_lv')[1], 10) || 1);
+                    if (oLv >= 8) {
+                        var oLn = (typeof itemLine === 'function') ? itemLine(o.id) : String(o.id).split('_lv')[0];
+                        var tonedLv = Math.min(getItemMaxLevel(oLn), 5 + (nextOrderNum % 2));
+                        var tonedId = oLn + '_lv' + tonedLv;
+                        if (existingIds.indexOf(tonedId) === -1) {
+                            o.id = tonedId;
+                            o.slotType = 'medium';
+                            o.gold = (typeof orderReward === 'function') ? orderReward(tonedId) : o.gold;
+                            o.exp = (typeof orderExp === 'function') ? orderExp(tonedId) : o.exp;
+                        }
+                    }
+                });
+                nextGroup.orderTier = 'medium';
+            }
+        }
 
         if (!nextGroup || !Array.isArray(nextGroup.orders) || nextGroup.orders.length === 0) {
             var fbProfile = getNpcProfileConfig(chosenPet);

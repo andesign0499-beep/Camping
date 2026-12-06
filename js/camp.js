@@ -1345,8 +1345,8 @@ function openCampItemsModal(onClose) {
             if (infoBar) {
                 if (!unlocked) {
                     infoBar.innerHTML = '<div class="camp-info-content">' +
-                        '<div class="camp-info-name"><b>??? (Lv.' + lv + ')</b> <span style="color:#8d5524;font-size:11px;font-weight:700;">— Chưa mở bán</span></div>' +
-                        '<div class="camp-info-actions"><span style="color:#6d4c41;font-size:11.5px;font-weight:700;">Hoàn thành món này trong nhiệm vụ để mở!</span></div>' +
+                        '<div class="camp-info-name"><b>??? (Lv.' + lv + ')</b> <span style="color:var(--popup-text-muted, #826651);font-size:11px;font-weight:500;">— Chưa mở bán</span></div>' +
+                        '<div class="camp-info-actions"><span style="color:var(--popup-text-muted, #826651);font-size:11.5px;font-weight:500;">Hoàn thành món này trong nhiệm vụ để mở!</span></div>' +
                     '</div>';
                 } else {
                     var btnHtml = '';
@@ -1362,10 +1362,10 @@ function openCampItemsModal(onClose) {
                     }
 
                     var metaText = isEquipped
-                        ? ' <span style="color:#27ae60;font-size:11px;font-weight:700;">(Đang dùng ở Trại)</span>'
+                        ? ' <span style="color:var(--popup-status-success-text, #2E7A4B);font-size:11px;font-weight:600;">(Đang dùng ở Trại)</span>'
                         : (owned
-                            ? ' <span style="color:#8d5524;font-size:11px;font-weight:700;">(Đã sở hữu)</span>'
-                            : (isChair ? ' <span style="color:#b45309;font-size:11px;font-weight:700;">(Bộ 2 ghế)</span>' : ''));
+                            ? ' <span style="color:var(--popup-text-muted, #826651);font-size:11px;font-weight:500;">(Đã sở hữu)</span>'
+                            : (isChair ? ' <span style="color:var(--popup-status-warning-text, #9C5918);font-size:11px;font-weight:600;">(Bộ 2 ghế)</span>' : ''));
 
                     infoBar.innerHTML = '<div class="camp-info-content">' +
                         '<div class="camp-info-name"><b>' + cfg.name + ' (Lv.' + lv + ')</b>' + metaText + '</div>' +
@@ -1388,7 +1388,7 @@ function openCampItemsModal(onClose) {
                                 }
                                 return;
                             }
-                            if (typeof playSound === 'function') playSound('win');
+                            if (typeof playSound === 'function') playSound('camp_equip');
                             showToast((res.isChairPair ? 'Đã mua 2 chiếc ' : 'Đã mua ') + cfg.name + ' & bày lên Trại!');
                             renderMyCampScene();
                             renderCampItems();
@@ -1405,11 +1405,12 @@ function openCampItemsModal(onClose) {
                             if (isEquipped) {
                                 unequipItemInMyCamp(targetEntry);
                                 showToast('Đã tháo ' + cfg.name + ' khỏi Trại!');
+                                if (typeof playSound === 'function') playSound('tap');
                             } else {
                                 equipItemInMyCamp(targetEntry);
                                 showToast('Đã bày ' + cfg.name + ' lên Trại!');
+                                if (typeof playSound === 'function') playSound('camp_equip');
                             }
-                            if (typeof playSound === 'function') playSound('click');
                             renderMyCampScene();
                             renderCampItems();
                         };
@@ -1633,7 +1634,7 @@ function runMyCampAutoUpgradeSequence() {
             if (!screen || screen.style.display === 'none') return;
             var res = purchaseKhutraiItem(u.itemId);
             if (!res || !res.ok) return;
-            if (typeof playSound === 'function') playSound('coin');
+            if (typeof playSound === 'function') playSound('camp_equip', idx);
             renderMyCampScene();
             spawnCampMinusGoldEffect(u.type, res.price, u.name);
             if (typeof updateUIStats === 'function') updateUIStats();
@@ -1817,7 +1818,7 @@ function showEnergyShopModal(opts) {
             var pack = energyGemPacks[idx];
             if (!pack) return;
             if (opts.gems < pack.gemCost) {
-                if (shopStatusBar) shopStatusBar.innerHTML = '<b style="color:#c62828">Chưa đủ ' + pack.gemCost + ' Kim Cương! Hãy mở Cẩm Nang hoặc xem Ads tại Cửa Hàng Kim Cương nhé.</b>';
+                if (shopStatusBar) shopStatusBar.innerHTML = '<span style="color:var(--popup-status-danger-text, #B83B35);font-weight:600;">Chưa đủ ' + pack.gemCost + ' Kim Cương! Hãy mở Cẩm Nang hoặc xem Ads tại Cửa Hàng Kim Cương nhé.</span>';
                 return;
             }
             closeModal();
@@ -2657,8 +2658,8 @@ function openItemChainInfoModal(itemId) {
                     '<img src="' + lv1Icon + '" alt="">' +
                 '</div>' +
                 '<div>' +
-                    '<div style="font-weight:800;font-size:13px;color:#3e2723;">' + ch.title + ' (Lv.1 – Lv.' + ch.names.length + ')</div>' +
-                    '<div style="font-size:11px;color:#6d4c41;">' + brSub + '</div>' +
+                    '<div style="font-weight:700;font-size:13px;color:var(--popup-text-primary, #533622);">' + ch.title + ' (Lv.1 – Lv.' + ch.names.length + ')</div>' +
+                    '<div style="font-size:11px;font-weight:500;color:var(--popup-text-muted, #826651);">' + brSub + '</div>' +
                 '</div>' +
             '</div>';
         });
@@ -2668,12 +2669,12 @@ function openItemChainInfoModal(itemId) {
                 '<div class="kw-summary-banner ici-source-banner" style="margin-bottom:0;">' +
                     '<img src="' + genImg + '" alt="">' +
                     '<div>' +
-                        '<div style="font-weight:900;font-size:14.5px;color:#3e2211;">' + genCleanName + '</div>' +
-                        '<div style="font-size:11.5px;font-weight:700;color:#6d4c33;">Nguồn phát vật phẩm cắm trại trên bàn chơi</div>' +
+                        '<div style="font-weight:700;font-size:14.5px;color:var(--popup-text-primary, #533622);">' + genCleanName + '</div>' +
+                        '<div style="font-size:11.5px;font-weight:500;color:var(--popup-text-muted, #826651);">Nguồn phát vật phẩm cắm trại trên bàn chơi</div>' +
                     '</div>' +
                 '</div>' +
                 '<div class="kw-card-panel" style="padding:10px;">' +
-                    '<div style="font-size:12px;font-weight:800;color:#5d3a1a;text-align:left;margin:0 0 8px;">Các chuỗi vật phẩm rơi ra:</div>' +
+                    '<div style="font-size:12px;font-weight:700;color:var(--popup-text-heading, #6B4426);text-align:left;margin:0 0 8px;">Các chuỗi vật phẩm rơi ra:</div>' +
                     '<div class="ici-gen-branches-list">' + branchesHtml + '</div>' +
                 '</div>' +
                 '<div class="modal-buttons dp-bottom-btn-row">' +
@@ -2954,7 +2955,7 @@ function openSettingsModal(opts) {
             '</div>' +
 
             '<div id="reset-confirm-area" class="reset-confirm-area kw-card-panel" style="display:none">' +
-                '<p style="margin:0 0 10px 0;font-size:12.5px;font-weight:800;color:#7a271a;">' + (typeof I18N !== 'undefined' ? I18N.t('settings.reset_warning') : 'Bạn chắc chắn muốn xóa toàn bộ tiến trình, sao, vàng và cẩm nang về ban đầu?') + '</p>' +
+                '<p style="margin:0 0 10px 0;font-size:12.5px;font-weight:600;color:var(--popup-status-danger-text, #B83B35);line-height:1.4;">' + (typeof I18N !== 'undefined' ? I18N.t('settings.reset_warning') : 'Bạn chắc chắn muốn xóa toàn bộ tiến trình, sao, vàng và cẩm nang về ban đầu?') + '</p>' +
                 '<div class="st-actions">' +
                     '<button class="modal-btn danger-btn" id="st-confirm-reset" style="flex:2">' + (typeof I18N !== 'undefined' ? I18N.t('settings.reset_confirm') : 'Xác nhận xóa hết') + '</button>' +
                     '<button class="modal-btn gem-btn" id="st-cancel-reset" style="flex:1">' + (typeof I18N !== 'undefined' ? I18N.t('settings.reset_cancel') : 'Hủy') + '</button>' +
@@ -3693,10 +3694,10 @@ function showEditPlayerIdModal(opts) {
 
             '<div class="g-input-group">' +
                 '<label class="g-input-label" for="new-player-id-input">ID Người Chơi Mới (3 - 16 ký tự):</label>' +
-                '<input type="text" id="new-player-id-input" class="g-modal-input" maxlength="16" placeholder="ví dụ: CAMP-QUOCBAO" value="' + curId + '" style="text-transform:uppercase;font-weight:900;letter-spacing:1px;">' +
+                '<input type="text" id="new-player-id-input" class="g-modal-input" maxlength="16" placeholder="ví dụ: CAMP-QUOCBAO" value="' + curId + '" style="text-transform:uppercase;font-weight:700;letter-spacing:0.8px;">' +
             '</div>' +
 
-            '<div id="edit-id-msg-box" style="display:none;font-size:0.7813rem;font-weight:800;padding:6px 10px;border-radius:8px;margin-bottom:4px;"></div>' +
+            '<div id="edit-id-msg-box" style="display:none;font-size:0.7813rem;font-weight:600;padding:6px 10px;border-radius:8px;margin-bottom:4px;"></div>' +
 
             '<div class="st-actions" style="margin-top:8px;">' +
                 '<button class="st-act-btn green" id="btn-save-new-id">Lưu & Đồng Bộ</button>' +

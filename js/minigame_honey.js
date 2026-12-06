@@ -48,7 +48,11 @@
         bushRight: ASSET_DIR + 'cayduoi_phai.png',
         spoon: ASSET_DIR + 'muong.png',
         ticketIcon: ASSET_DIR + 'icon_nhiemvu.png',
-        entryThumb: ASSET_DIR + 'img_ve.png'
+        entryThumb: ASSET_DIR + 'img_ve.png',
+        popupBg: ASSET_DIR + 'popup_bg.jpg',
+        popupLogo: ASSET_DIR + 'logo_matong.png',
+        ticketStatIcon: ASSET_DIR + 'icon_ve.png',
+        cupIcon: ASSET_DIR + 'icon_cup.png'
     };
 
     var imgCache = {};
@@ -86,6 +90,9 @@
         }
         if (typeof SAVE.minigameTickets.honeyWins !== 'number' || SAVE.minigameTickets.honeyWins < 0) {
             SAVE.minigameTickets.honeyWins = Math.max(0, SAVE.minigameTickets.honeyStage - 1);
+        }
+        if (typeof SAVE.minigameTickets.honeyBestTimeSec !== 'number' || SAVE.minigameTickets.honeyBestTimeSec <= 0) {
+            SAVE.minigameTickets.honeyBestTimeSec = 0;
         }
         return SAVE.minigameTickets;
     }
@@ -181,63 +188,155 @@
         }
     }
 
-    // Mở popup giới thiệu Kem-Gỗ khi chưa đủ 5/5 vé (có nút Chơi Thử Ngay tiện lợi)
+    // Mở popup poster HONEY SNEAK trước khi vào mini-game (nền & logo xuất hiện lần lượt, logo nhún nhảy, 7 chú ong bay quanh tổ & logo)
     function openHoneyIntroModal() {
+        preloadAllAssets();
         var st = ensureSaveMinigameState();
-        if (st.honey >= TICKET_TARGET) {
-            openHoneyMinigame({ useTickets: true });
-            return;
-        }
+        var hasTickets = st.honey >= TICKET_TARGET;
+        var winsCount = (typeof st.honeyWins === 'number') ? st.honeyWins : Math.max(0, (st.honeyStage || 1) - 1);
+
         if (typeof createModal !== 'function') {
-            openHoneyMinigame({ useTickets: false });
+            openHoneyMinigame({ useTickets: hasTickets });
             return;
         }
 
-        var pct = Math.min(100, Math.round((st.honey / TICKET_TARGET) * 100));
         var html =
-            '<div class="kw-modal-shell">' +
-                '<div class="kw-summary-banner honey-intro-banner">' +
-                    '<img src="' + SCENE_IMAGES_SRC.entryThumb + '" class="honey-intro-thumb" alt="Lấy Mật Ong">' +
-                    '<div class="honey-intro-meta">' +
-                        '<div class="honey-intro-title">Rừng Thông Lâm Viên • Tầng ' + st.honeyStage + '</div>' +
-                        '<div class="honey-intro-sub">Hoàn thành đơn hàng NPC để tích đủ <b>5 vé Tổ Ong</b> cùng Golden đi lấy mật rừng!</div>' +
-                        '<div class="dp-dt-bar honey-ticket-bar' + (pct >= 100 ? ' is-full' : '') + '">' +
-                            '<div class="dp-dt-bar-fill" style="width:' + pct + '%"></div>' +
-                            '<span class="dp-dt-bar-txt">Vé hiện có: ' + st.honey + ' / ' + TICKET_TARGET + '</span>' +
+            '<div class="honey-poster-card">' +
+                '<div class="honey-poster-bg-frame">' +
+                    '<img src="' + SCENE_IMAGES_SRC.popupBg + '" class="honey-poster-bg" alt="Honey Sneak">' +
+                '</div>' +
+                '<img src="' + SCENE_IMAGES_SRC.popupLogo + '" class="honey-poster-logo" alt="Honey Sneak">' +
+                '<canvas id="honey-poster-bees-canvas" class="honey-poster-bees-canvas"></canvas>' +
+                '<div class="honey-poster-overlay-ui">' +
+                    '<button type="button" class="modal-btn gem-btn honey-poster-play-btn" id="btn-honey-poster-play">' +
+                        (hasTickets ? 'Chơi ngay' : 'Chơi thử') +
+                    '</button>' +
+                    '<div class="honey-poster-stats">' +
+                        '<div class="honey-poster-stat is-tickets">' +
+                            '<span class="honey-poster-stat-lbl">Vé:</span> ' +
+                            '<span class="honey-poster-stat-val">' + st.honey + '/' + TICKET_TARGET + '</span>' +
+                            '<img src="' + SCENE_IMAGES_SRC.ticketStatIcon + '" class="honey-poster-stat-icon" alt="">' +
+                        '</div>' +
+                        '<div class="honey-poster-stat is-wins">' +
+                            '<span class="honey-poster-stat-lbl">Thắng:</span> ' +
+                            '<span class="honey-poster-stat-val">' + winsCount + '</span>' +
+                            '<img src="' + SCENE_IMAGES_SRC.cupIcon + '" class="honey-poster-stat-icon" alt="">' +
                         '</div>' +
                     '</div>' +
                 '</div>' +
-                '<div class="kw-card-panel honey-intro-rules-card">' +
-                    '<div class="honey-intro-rule-head">Phần thưởng chuyến đi lấy mật:</div>' +
-                    '<div class="honey-intro-rewards-row">' +
-                        '<span class="lucky-reward-pill"><img class="inline-ui-icon" src="assets/images_webp/ui/icon_nangluong.webp" alt=""> +35 Năng Lượng</span>' +
-                        '<span class="lucky-reward-pill"><img class="inline-ui-icon" src="assets/images_webp/ui/icon_glod.webp" alt=""> +600~900 Vàng</span>' +
-                        '<span class="lucky-reward-pill"><img class="inline-ui-icon" src="assets/images_webp/ui/icon_ruby.webp" alt=""> +3 Kim Cương</span>' +
-                    '</div>' +
-                    '<div class="honey-intro-rule-tip">' +
-                        '• <b>Chạm & kéo</b> để lái chiếc muỗng gỗ khéo léo lên tổ mật trên cành cây.<br>' +
-                        '• Né <b>sóng ra-đa trắng</b> và cẩn thận đàn ong sẽ <b>đuổi theo</b> nếu muỗng lại quá gần!<br>' +
-                        '• Mẹo: Canh lúc <b>Ong Ngái Ngủ (Zzz)</b> nhắm mắt hoặc nhanh tay lách ra xa để cắt đuôi ong!' +
-                    '</div>' +
-                '</div>' +
-                '<div class="modal-buttons dp-bottom-btn-row is-dual-btns">' +
-                    '<button class="modal-btn gem-btn" id="btn-honey-practice">Chơi Thử Ngay</button>' +
-                    '<button class="modal-btn primary" id="btn-honey-intro-close">Đóng</button>' +
-                '</div>' +
             '</div>';
 
-        var overlay = createModal(html, 'shop-box kem-wood-modal honey-intro-modal', 'LẤY MẬT ONG');
-        var practiceBtn = overlay.querySelector('#btn-honey-practice');
-        if (practiceBtn) {
-            practiceBtn.onclick = function () {
-                if (typeof closeModal === 'function') closeModal();
-                openHoneyMinigame({ useTickets: false });
-            };
+        var overlay = createModal(html, 'honey-sneak-poster-modal', '');
+        var playBtn = overlay.querySelector('#btn-honey-poster-play');
+        var beesCanvas = overlay.querySelector('#honey-poster-bees-canvas');
+        var posterRafId = null;
+
+        function stopPosterBees() {
+            if (posterRafId) {
+                cancelAnimationFrame(posterRafId);
+                posterRafId = null;
+            }
         }
-        var closeBtn = overlay.querySelector('#btn-honey-intro-close');
-        if (closeBtn) {
-            closeBtn.onclick = function () {
+
+        if (beesCanvas) {
+            var bCtx = beesCanvas.getContext('2d');
+            // 7 chú ong thật bay xung quanh tổ mật (4 con) và logo HONEY SNEAK (3 con)
+            var posterBees = [
+                // 4 con bay quanh Tổ Mật (tâm ~ 0.655 W, 0.305 H)
+                { anchor: 'hive', type: 'ong1', cx: 0.655, cy: 0.305, rx: 0.16, ry: 0.055, speed: 1.65,  angle: 0.2, scale: 0.72, phase: 0.3, fig8: false },
+                { anchor: 'hive', type: 'ong3', cx: 0.655, cy: 0.315, rx: 0.19, ry: 0.070, speed: -1.35, angle: 2.3, scale: 0.68, phase: 1.4, fig8: true  },
+                { anchor: 'hive', type: 'ong1', cx: 0.650, cy: 0.285, rx: 0.13, ry: 0.045, speed: 2.05,  angle: 4.1, scale: 0.64, phase: 2.7, fig8: false },
+                { anchor: 'hive', type: 'ong2', cx: 0.665, cy: 0.335, rx: 0.21, ry: 0.060, speed: 1.15,  angle: 5.2, scale: 0.66, phase: 3.9, fig8: true  },
+                // 3 con bay quanh Logo HONEY SNEAK (tâm ~ 0.50 W, 0.025 H)
+                { anchor: 'logo', type: 'ong1', cx: 0.500, cy: 0.025, rx: 0.30, ry: 0.052, speed: 1.25,  angle: 0.7, scale: 0.74, phase: 1.1, fig8: true  },
+                { anchor: 'logo', type: 'ong3', cx: 0.500, cy: 0.040, rx: 0.32, ry: 0.048, speed: -1.10, angle: 3.4, scale: 0.68, phase: 2.2, fig8: false },
+                { anchor: 'logo', type: 'ong2', cx: 0.500, cy: 0.015, rx: 0.24, ry: 0.042, speed: 1.50,  angle: 4.9, scale: 0.66, phase: 4.5, fig8: true  }
+            ];
+            var startTs = performance.now();
+
+            function renderPosterBees(nowTs) {
+                if (!document.body.contains(overlay) || !document.body.contains(beesCanvas)) {
+                    stopPosterBees();
+                    return;
+                }
+                var cardEl = beesCanvas.parentElement;
+                if (cardEl) {
+                    var rect = cardEl.getBoundingClientRect();
+                    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+                    // Canvas mở rộng nhẹ lên trên & 2 bên để ong bay quanh logo không bị cắt mép
+                    var padX = 24;
+                    var padTop = 68;
+                    var padBot = 12;
+                    var logW = Math.max(1, rect.width + padX * 2);
+                    var logH = Math.max(1, rect.height + padTop + padBot);
+                    var targetW = Math.round(logW * dpr);
+                    var targetH = Math.round(logH * dpr);
+                    if (beesCanvas.width !== targetW || beesCanvas.height !== targetH) {
+                        beesCanvas.width = targetW;
+                        beesCanvas.height = targetH;
+                    }
+
+                    bCtx.save();
+                    bCtx.clearRect(0, 0, targetW, targetH);
+                    bCtx.scale(dpr, dpr);
+
+                    var t = (nowTs - startTs) / 1000;
+                    // Xuất hiện mượt sau khi nền & logo vừa nảy lên
+                    var fadeIn = clamp((t - 0.32) / 0.35, 0, 1);
+                    if (fadeIn > 0) {
+                        bCtx.globalAlpha = fadeIn;
+                        var cardW = rect.width;
+                        var cardH = rect.height;
+
+                        posterBees.forEach(function (pb) {
+                            var ang = pb.angle + t * pb.speed;
+                            var ox = pb.cx * cardW + Math.cos(ang) * (pb.rx * cardW) + padX;
+                            var sinTerm = pb.fig8 ? Math.sin(ang * 2) : Math.sin(ang);
+                            var oy = pb.cy * cardH + sinTerm * (pb.ry * cardH) + padTop;
+
+                            var vx = -Math.sin(ang) * pb.speed * (pb.rx * cardW);
+                            var vy = (pb.fig8 ? 2 * Math.cos(ang * 2) : Math.cos(ang)) * pb.speed * (pb.ry * cardH);
+                            var facing = (vx >= 0) ? 1 : -1;
+
+                            var cfg = BEE_SPRITE_CONFIG[pb.type] || BEE_SPRITE_CONFIG.ong1;
+                            var frameIdx = Math.floor(t * BEE_ANIM_FPS + pb.phase * 2) % cfg.frames.length;
+                            var beeIm = loadImg(cfg.frames[frameIdx]);
+                            var dw = cfg.drawW * pb.scale;
+                            var dh = cfg.drawH * pb.scale;
+                            var flipX = (facing === cfg.nativeFacing) ? 1 : -1;
+                            var tilt = clamp(vy * 0.0018, -0.22, 0.22) * facing;
+
+                            // Đốm sáng phấn hoa nhỏ phía sau đuôi ong
+                            var sparkleAlpha = (0.35 + 0.35 * Math.sin(t * 7 + pb.phase)) * fadeIn;
+                            bCtx.fillStyle = 'rgba(255, 241, 118, ' + sparkleAlpha.toFixed(2) + ')';
+                            bCtx.beginPath();
+                            bCtx.arc(ox - facing * (dw * 0.42), oy + 2, 2.1, 0, Math.PI * 2);
+                            bCtx.fill();
+
+                            bCtx.save();
+                            bCtx.translate(ox, oy);
+                            bCtx.rotate(tilt);
+                            bCtx.scale(flipX, 1);
+                            if (beeIm && beeIm.complete && beeIm.naturalWidth) {
+                                bCtx.drawImage(beeIm, -dw / 2, -dh / 2, dw, dh);
+                            }
+                            bCtx.restore();
+                        });
+                    }
+                    bCtx.restore();
+                }
+                posterRafId = requestAnimationFrame(renderPosterBees);
+            }
+            posterRafId = requestAnimationFrame(renderPosterBees);
+        }
+
+        if (playBtn) {
+            playBtn.onclick = function (e) {
+                if (e) e.stopPropagation();
+                stopPosterBees();
+                if (typeof playSound === 'function') playSound('click');
                 if (typeof closeModal === 'function') closeModal();
+                openHoneyMinigame({ useTickets: hasTickets });
             };
         }
     }
@@ -264,72 +363,241 @@
         return a + normalizeAngleDiff(b, a) * t;
     }
 
-    // Đội hình bóng đá 3-3-2 gồm 8 cầu thủ ong phủ kín toàn sân (3 Hậu vệ - 3 Tiền vệ - 2 Tiền đạo)
-    // Khóa chặt cả 2 biên trái/phải lẫn trung lộ, tự động bọc lót & hoán đổi vị trí liên tục!
-    var FORMATION_SLOTS = [
-        // Hàng Hậu Vệ gần tổ (3 vị trí: Biên Trái - Trung Vệ - Biên Phải)
-        { id: 0, x: 76,  y: 274, patrolDx: 38, patrolDy: 12, baseLook: 1.18, sweepAmp: 0.48 },
-        { id: 1, x: 250, y: 256, patrolDx: 44, patrolDy: 10, baseLook: 1.57, sweepAmp: 0.52 },
-        { id: 2, x: 424, y: 274, patrolDx: 38, patrolDy: 12, baseLook: 1.96, sweepAmp: 0.48 },
-        // Hàng Tiền Vệ giữa sân (3 vị trí: Cánh Trái - Trung Tâm - Cánh Phải)
-        { id: 3, x: 72,  y: 432, patrolDx: 40, patrolDy: 18, baseLook: 1.15, sweepAmp: 0.50 },
-        { id: 4, x: 250, y: 416, patrolDx: 46, patrolDy: 12, baseLook: 1.57, sweepAmp: 0.54 },
-        { id: 5, x: 428, y: 432, patrolDx: 40, patrolDy: 18, baseLook: 1.99, sweepAmp: 0.50 },
-        // Hàng Tiền Đạo tầng dưới (2 vị trí: Lệch Trái - Lệch Phải)
-        { id: 6, x: 132, y: 586, patrolDx: 68, patrolDy: 16, baseLook: 1.32, sweepAmp: 0.50 },
-        { id: 7, x: 368, y: 586, patrolDx: 68, patrolDy: 16, baseLook: 1.82, sweepAmp: 0.50 }
+    // =========================================================================
+    // ĐƯỜNG ĐI ZÍC ZẮC CỐ ĐỊNH BO GÓC 32PX & VỊ TRÍ ĐẶT SẴN CỦA ĐÀN ONG CANH GÁC
+    // =========================================================================
+    var ZIGZAG_CORNER_RADIUS = 32;
+    var ZIGZAG_VERTICES = [
+        { x: 250, y: 760 }, // Xuất phát (dưới giữa)
+        { x: 438, y: 760 }, // Góc dưới phải
+        { x: 438, y: 658 }, // Lên hàng 2 (phải)
+        { x: 54,  y: 658 }, // Sang trái hàng 2
+        { x: 54,  y: 540 }, // Lên hàng 3 (trái)
+        { x: 438, y: 540 }, // Sang phải hàng 3
+        { x: 438, y: 418 }, // Lên hàng 4 (phải)
+        { x: 54,  y: 418 }, // Sang trái hàng 4
+        { x: 54,  y: 304 }, // Lên hàng 5 (trái)
+        { x: 434, y: 304 }, // Sang phải hàng 5
+        { x: 434, y: 198 }, // Lên sát tổ ong (phải)
+        { x: 262, y: 198 }  // Đích: Tổ Ong trên cành cây
     ];
 
-    // Tốc độ tối đa của muỗng mật & trần tốc độ tối đa của đàn ong (= 1.0x tốc độ muỗng)
-    var SPOON_MAX_SPEED = 450;
-    var BEE_MAX_SPEED = SPOON_MAX_SPEED; // 450 px/s
+    function buildRoundedZigzagPath(vertices, cornerR) {
+        var rawPts = [];
+        function pushPt(x, y) {
+            if (rawPts.length > 0) {
+                var prev = rawPts[rawPts.length - 1];
+                if (Math.hypot(x - prev.x, y - prev.y) < 0.25) return;
+            }
+            rawPts.push({ x: x, y: y });
+        }
+
+        function appendLine(x0, y0, x1, y1, stepPx) {
+            var d = Math.hypot(x1 - x0, y1 - y0);
+            var steps = Math.max(1, Math.ceil(d / stepPx));
+            for (var i = 0; i <= steps; i++) {
+                var t = i / steps;
+                pushPt(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t);
+            }
+        }
+
+        var curX = vertices[0].x;
+        var curY = vertices[0].y;
+        pushPt(curX, curY);
+
+        for (var i = 1; i < vertices.length - 1; i++) {
+            var pPrev = vertices[i - 1];
+            var pCurr = vertices[i];
+            var pNext = vertices[i + 1];
+
+            var vInX = pCurr.x - pPrev.x;
+            var vInY = pCurr.y - pPrev.y;
+            var lenIn = Math.hypot(vInX, vInY) || 1;
+            var uInX = vInX / lenIn;
+            var uInY = vInY / lenIn;
+
+            var vOutX = pNext.x - pCurr.x;
+            var vOutY = pNext.y - pCurr.y;
+            var lenOut = Math.hypot(vOutX, vOutY) || 1;
+            var uOutX = vOutX / lenOut;
+            var uOutY = vOutY / lenOut;
+
+            var r = Math.min(cornerR, lenIn * 0.45, lenOut * 0.45);
+            var t1x = pCurr.x - uInX * r;
+            var t1y = pCurr.y - uInY * r;
+            var t2x = pCurr.x + uOutX * r;
+            var t2y = pCurr.y + uOutY * r;
+
+            appendLine(curX, curY, t1x, t1y, 3.5);
+
+            // Tâm cung tròn bo góc 90 độ bán kính r = 32px
+            var cx = t1x + uOutX * r;
+            var cy = t1y + uOutY * r;
+            var a1 = Math.atan2(t1y - cy, t1x - cx);
+            var a2 = Math.atan2(t2y - cy, t2x - cx);
+            var da = normalizeAngleDiff(a2, a1);
+            var arcSteps = 16;
+            for (var k = 1; k <= arcSteps; k++) {
+                var ang = a1 + da * (k / arcSteps);
+                pushPt(cx + Math.cos(ang) * r, cy + Math.sin(ang) * r);
+            }
+            curX = t2x;
+            curY = t2y;
+        }
+
+        var pEnd = vertices[vertices.length - 1];
+        appendLine(curX, curY, pEnd.x, pEnd.y, 3.5);
+
+        // Tính độ dài cung tích lũy (s) và vector tiếp tuyến đơn vị (tx, ty)
+        var samples = [];
+        var totalLen = 0;
+        for (var si = 0; si < rawPts.length; si++) {
+            if (si > 0) {
+                totalLen += Math.hypot(rawPts[si].x - rawPts[si - 1].x, rawPts[si].y - rawPts[si - 1].y);
+            }
+            samples.push({ x: rawPts[si].x, y: rawPts[si].y, s: totalLen, tx: 1, ty: 0 });
+        }
+        for (var ti = 0; ti < samples.length; ti++) {
+            var pA = samples[Math.max(0, ti - 1)];
+            var pB = samples[Math.min(samples.length - 1, ti + 1)];
+            var dtx = pB.x - pA.x;
+            var dty = pB.y - pA.y;
+            var dtl = Math.hypot(dtx, dty) || 1;
+            samples[ti].tx = dtx / dtl;
+            samples[ti].ty = dty / dtl;
+        }
+        return { samples: samples, totalLen: totalLen };
+    }
+
+    var ZIGZAG_PATH = buildRoundedZigzagPath(ZIGZAG_VERTICES, ZIGZAG_CORNER_RADIUS);
+
+    function getPathPointAtDist(dist) {
+        var samples = ZIGZAG_PATH.samples;
+        var s = clamp(dist, 0, ZIGZAG_PATH.totalLen);
+        var lo = 0;
+        var hi = samples.length - 1;
+        while (lo < hi - 1) {
+            var mid = (lo + hi) >> 1;
+            if (samples[mid].s <= s) lo = mid;
+            else hi = mid;
+        }
+        var a = samples[lo];
+        var b = samples[hi];
+        var seg = Math.max(0.0001, b.s - a.s);
+        var t = clamp((s - a.s) / seg, 0, 1);
+        return {
+            x: a.x + (b.x - a.x) * t,
+            y: a.y + (b.y - a.y) * t,
+            s: s,
+            tx: a.tx + (b.tx - a.tx) * t,
+            ty: a.ty + (b.ty - a.ty) * t
+        };
+    }
+
+    function projectMoveOntoZigzagPath(curDist, stepDx, stepDy) {
+        var stepMag = Math.hypot(stepDx, stepDy);
+        if (stepMag < 0.001) return curDist;
+        var curPt = getPathPointAtDist(curDist);
+        var targetX = curPt.x + stepDx;
+        var targetY = curPt.y + stepDy;
+        var searchSpan = Math.max(85, Math.min(160, stepMag * 2.5 + 56));
+        var minS = Math.max(0, curDist - searchSpan);
+        var maxS = Math.min(ZIGZAG_PATH.totalLen, curDist + searchSpan);
+        var samples = ZIGZAG_PATH.samples;
+
+        // Chiếu liên tục xuống từng đoạn thẳng [A, B] thay vì bắt điểm rời rạc -> mịn tuyệt đối từng sub-pixel
+        var bestS = curDist;
+        var bestD2 = Infinity;
+        for (var i = 0; i < samples.length - 1; i++) {
+            var a = samples[i];
+            var b = samples[i + 1];
+            if (b.s < minS) continue;
+            if (a.s > maxS) break;
+            var abx = b.x - a.x;
+            var aby = b.y - a.y;
+            var abLen2 = abx * abx + aby * aby;
+            var t = abLen2 > 0.000001
+                ? clamp(((targetX - a.x) * abx + (targetY - a.y) * aby) / abLen2, 0, 1)
+                : 0;
+            var px = a.x + abx * t;
+            var py = a.y + aby * t;
+            var dx = px - targetX;
+            var dy = py - targetY;
+            var d2 = dx * dx + dy * dy;
+            if (d2 < bestD2) {
+                bestD2 = d2;
+                bestS = a.s + (b.s - a.s) * t;
+            }
+        }
+        return clamp(bestS, 0, ZIGZAG_PATH.totalLen);
+    }
+
+    // 10 chú ong: 8 chú canh gác cố định trong ô 40x40px + 2 chú bay tự do khắp bản đồ (lúc ngủ lúc thức)
+    // radarMode: 'spin' (xoay tròn 360°) | 'sweep' (quét qua lại)
+    // canSleep: true -> định kỳ ngủ Zzz (tắt hoàn toàn ra-đa) để người chơi canh chạy qua
+    // roamFree: true -> bay tự do khắp bản đồ, luân phiên ngủ Zzz và thức đi tuần
+    var GUARD_POSTS = [
+        // Khúc cua dưới trái
+        { x: 78,  y: 706, type: 'ong2', radarMode: 'sweep', baseLook: -1.35, sweepAmp: 1.15, radarSpeed: 1.35, coneLen: 92, canSleep: true, awakeDur: 2.7, sleepDur: 2.3, sleepOffset: 0.4, phase: 1.0 },
+        // Hàng 2 (giữa dưới) — 1 chú bay tự do khắp bản đồ (lúc ngủ lúc thức) + 1 chú canh gác phải
+        { x: 248, y: 612, type: 'ong1', roamFree: true, roamSpeed: 74, radarMode: 'roam', radarSpeed: 1.35, coneLen: 96, canSleep: true, awakeDur: 3.4, sleepDur: 2.4, sleepOffset: 0.6, startAngle: -1.4, phase: 1.8 },
+        { x: 414, y: 612, type: 'ong3', radarMode: 'sweep', baseLook: 1.85,  sweepAmp: 1.25, radarSpeed: 1.25, coneLen: 100, canSleep: true, awakeDur: 3.1, sleepDur: 2.1, sleepOffset: 1.9, phase: 2.4 },
+        // Hàng 3 (giữa)
+        { x: 82,  y: 494, type: 'ong2', radarMode: 'sweep', baseLook: 1.25,  sweepAmp: 1.15, radarSpeed: 1.30, coneLen: 96,  canSleep: true, awakeDur: 2.6, sleepDur: 2.4, sleepOffset: 1.2, phase: 3.0 },
+        { x: 312, y: 494, type: 'ong1', radarMode: 'spin',  spinDir: -1, radarSpeed: 1.40, coneLen: 98,  canSleep: false, startAngle: 0.4,  phase: 3.7 },
+        // Hàng 4 (giữa trên) — 1 chú bay tự do khắp bản đồ (lúc ngủ lúc thức) + 2 chú canh gác
+        { x: 82,  y: 372, type: 'ong1', roamFree: true, roamSpeed: 78, radarMode: 'roam', radarSpeed: 1.32, coneLen: 96, canSleep: true, awakeDur: 3.2, sleepDur: 2.5, sleepOffset: 2.8, startAngle: -0.6, phase: 4.3 },
+        { x: 248, y: 372, type: 'ong2', radarMode: 'sweep', baseLook: 1.57,  sweepAmp: 1.25, radarSpeed: 1.38, coneLen: 96,  canSleep: true, awakeDur: 2.5, sleepDur: 2.4, sleepOffset: 2.6, phase: 4.9 },
+        { x: 414, y: 372, type: 'ong3', radarMode: 'spin',  spinDir: -1, radarSpeed: 1.38, coneLen: 100, canSleep: false, startAngle: -2.2, phase: 5.4 },
+        // Hàng 5 (trên)
+        { x: 146, y: 258, type: 'ong2', radarMode: 'sweep', baseLook: 1.50,  sweepAmp: 1.20, radarSpeed: 1.35, coneLen: 96,  canSleep: true, awakeDur: 2.6, sleepDur: 2.3, sleepOffset: 0.9, phase: 0.7 },
+        // Góc trên phải sát Tổ Ong
+        { x: 412, y: 152, type: 'ong3', radarMode: 'sweep', baseLook: 1.75,  sweepAmp: 1.25, radarSpeed: 1.35, coneLen: 98,  canSleep: true, awakeDur: 2.8, sleepDur: 2.2, sleepOffset: 1.5, phase: 3.5 }
+    ];
+
+    var GUARD_BOX_HALF = 36; // Khoảng di chuyển 72x72px (±36px quanh tâm canh gác)
+    var BEE_STING_SPEED = 580;
 
     function createStageBees(stageNum) {
-        var speedMul = 1 + Math.min(0.15, (stageNum - 1) * 0.03);
-        var half45 = Math.PI / 8; // Góc xòe tổng 45 độ (mỗi bên 22.5 độ)
-        var specs = [
-            { slotIdx: 0, type: 'ong1', mode: 'patrol',  speed: 70, chaseSpeed: 295, maxChase: 425, senseRadius: 96,  coneLen: 108, phase: 0.2 },
-            { slotIdx: 1, type: 'ong3', mode: 'sweeper', speed: 66, chaseSpeed: 330, maxChase: 450, senseRadius: 110, coneLen: 116, phase: 1.0 },
-            { slotIdx: 2, type: 'ong1', mode: 'patrol',  speed: 70, chaseSpeed: 295, maxChase: 425, senseRadius: 96,  coneLen: 108, phase: 2.0 },
-            { slotIdx: 3, type: 'ong1', mode: 'patrol',  speed: 74, chaseSpeed: 305, maxChase: 432, senseRadius: 98,  coneLen: 110, phase: 3.1 },
-            { slotIdx: 4, type: 'ong2', mode: 'sleeper', speed: 54, chaseSpeed: 270, maxChase: 405, senseRadius: 84,  coneLen: 104, phase: 4.1 },
-            { slotIdx: 5, type: 'ong3', mode: 'sweeper', speed: 64, chaseSpeed: 325, maxChase: 450, senseRadius: 108, coneLen: 116, phase: 4.9 },
-            { slotIdx: 6, type: 'ong1', mode: 'patrol',  speed: 76, chaseSpeed: 305, maxChase: 436, senseRadius: 98,  coneLen: 108, phase: 5.5 },
-            { slotIdx: 7, type: 'ong3', mode: 'sweeper', speed: 68, chaseSpeed: 335, maxChase: 450, senseRadius: 110, coneLen: 116, phase: 0.8 }
-        ];
-        return specs.map(function (sp, idx) {
-            var sl = FORMATION_SLOTS[sp.slotIdx];
-            var baseChase = Math.min(BEE_MAX_SPEED, sp.chaseSpeed * speedMul);
-            var peakChase = Math.min(BEE_MAX_SPEED, sp.maxChase * speedMul);
+        var speedMul = 1 + Math.min(0.24, (stageNum - 1) * 0.04);
+        var coneHalf = (Math.PI / 7.2) * 0.85; // Thu gọn góc quét ra-đa nhẹ (~42 độ) kết hợp bán kính 75%
+        return GUARD_POSTS.map(function (gp, idx) {
+            var initLook = (typeof gp.startAngle === 'number') ? gp.startAngle : (gp.baseLook || 1.57);
             return {
                 id: idx,
-                slotIdx: sp.slotIdx,
-                type: sp.type,
-                mode: sp.mode,
-                speed: Math.min(BEE_MAX_SPEED, sp.speed * speedMul),
-                chaseSpeed: baseChase,
-                maxChaseSpeed: Math.max(baseChase, peakChase),
-                senseRadius: sp.senseRadius + 14,
-                maxLeashDist: 215,
-                maxChaseDuration: 2.9,
+                homeX: gp.x,
+                homeY: gp.y,
+                x: gp.x,
+                y: gp.y,
+                wpX: gp.x,
+                wpY: gp.y,
                 vx: 0,
                 vy: 0,
-                wpX: sl.x,
-                wpY: sl.y,
-                flightPhase: 'cruise', // 'cruise' | 'hover' | 'burst'
-                flightTimer: 0.4 + Math.random() * 1.1,
-                speedFactor: 0.9 + Math.random() * 0.5,
+                type: gp.type,
+                radarMode: gp.radarMode,
+                spinDir: gp.spinDir || 1,
+                baseLook: (typeof gp.baseLook === 'number') ? gp.baseLook : 1.57,
+                sweepAmp: gp.sweepAmp || 1.15,
+                radarSpeed: (gp.radarSpeed || 1.3) * speedMul,
+                lookAngle: initLook,
+                facing: (Math.cos(initLook) >= 0) ? 1 : -1,
+                coneLen: Math.round((gp.coneLen || 96) * 0.75),
+                coneHalfAngle: coneHalf,
+                canSleep: !!gp.canSleep,
+                roamFree: !!gp.roamFree,
+                roamSpeed: (gp.roamSpeed || 74) * speedMul,
                 curveSign: (idx % 2 === 0) ? 1 : -1,
-                sweepSpeed: (1.55 + (idx % 3) * 0.18) * speedMul,
-                coneLen: sp.coneLen + 8,
-                coneHalfAngle: half45,
-                lookAngle: sl.baseLook,
-                sleepCycle: 0.8,
-                awakeDuration: 2.6,
-                sleepDuration: 2.0,
+                awakeDuration: Math.max(2.0, (gp.awakeDur || 2.8) / Math.min(1.18, speedMul)),
+                sleepDuration: Math.max(1.7, (gp.sleepDur || 2.2) / Math.min(1.12, speedMul)),
+                sleepCycle: gp.sleepOffset || 0,
                 isSleeping: false,
-                phase: sp.phase,
-                coverCooldown: 0
+                patrolSpeed: 28 + (idx % 3) * 6,
+                patrolTimer: 0.4 + (idx % 4) * 0.35,
+                phase: gp.phase || (idx * 0.7),
+                alertLevel: 0,
+                aiState: 'guard', // 'guard' | 'sting' | 'return'
+                zzzParticles: [],
+                zzzSpawnAcc: 0
             };
         });
     }
@@ -343,6 +611,33 @@
         var useTickets = !!opts.useTickets && st.honey >= TICKET_TARGET;
         var stageNum = st.honeyStage || 1;
 
+        var HONEY_TIME_LIMIT_SEC = 180; // 3 phút đếm ngược
+
+        function formatCountdown(sec) {
+            var s = Math.max(0, Math.ceil(sec));
+            var mins = Math.floor(s / 60);
+            var secs = s % 60;
+            return (mins < 10 ? '0' : '') + mins + ':' + (secs < 10 ? '0' : '') + secs;
+        }
+
+        function formatRecordTime(sec) {
+            if (!sec || sec <= 0) return '--:--';
+            var clamped = Math.max(0, sec);
+            var mins = Math.floor(clamped / 60);
+            var rem = clamped - mins * 60;
+            var secsInt = Math.floor(rem);
+            var tenths = Math.floor((rem - secsInt) * 10 + 0.0001);
+            if (tenths >= 10) {
+                tenths = 0;
+                secsInt += 1;
+                if (secsInt >= 60) {
+                    secsInt = 0;
+                    mins += 1;
+                }
+            }
+            return (mins < 10 ? '0' : '') + mins + ':' + (secsInt < 10 ? '0' : '') + secsInt + '.' + tenths;
+        }
+
         var root = document.createElement('div');
         root.id = 'honey-minigame-overlay';
         root.className = 'honey-mg-overlay';
@@ -352,14 +647,18 @@
                 '<canvas id="honey-mg-canvas" class="honey-mg-canvas"></canvas>' +
                 '<div class="honey-mg-topbar">' +
                     '<button type="button" class="honey-mg-exit-btn" id="btn-honey-mg-exit" title="Quay lại bàn chơi">✕ Thoát</button>' +
-                    '<div class="honey-mg-hud-pill">' +
-                        '<img src="' + SCENE_IMAGES_SRC.ticketIcon + '" alt="">' +
-                        '<span id="honey-mg-stage-txt">' + (useTickets ? ('Tầng ' + stageNum) : 'Chơi Thử') + '</span>' +
+                    '<div class="honey-mg-timer-wrap">' +
+                        '<div class="honey-mg-timer-pill" id="honey-mg-timer-pill">' +
+                            '<span class="honey-mg-timer-icon" aria-hidden="true">⏱</span>' +
+                            '<span id="honey-mg-timer-txt">03:00</span>' +
+                        '</div>' +
+                        '<div class="honey-mg-best-txt" id="honey-mg-best-txt">Kỷ lục: ' + formatRecordTime(st.honeyBestTimeSec) + '</div>' +
                     '</div>' +
                 '</div>' +
                 '<div class="honey-mg-guide-banner" id="honey-mg-guide-banner">' +
-                    'Chạm & kéo muỗng vượt qua đội hình đàn ong để tiến tới Tổ Mật!' +
+                    'Kéo muỗng đi theo đường zíc zắc — đứng im khi ra-đa quét qua hoặc chờ ong ngủ!' +
                 '</div>' +
+                '<div class="honey-mg-footer-tip">Mẹo: Đứng im để không bị ong đốt</div>' +
                 '<div class="honey-mg-result-layer" id="honey-mg-result-layer" style="display:none;"></div>' +
             '</div>';
 
@@ -370,10 +669,19 @@
         var ctx = canvas.getContext('2d');
         var guideBannerEl = root.querySelector('#honey-mg-guide-banner');
         var resultLayerEl = root.querySelector('#honey-mg-result-layer');
+        var timerPillEl = root.querySelector('#honey-mg-timer-pill');
+        var timerTxtEl = root.querySelector('#honey-mg-timer-txt');
+        var bestTxtEl = root.querySelector('#honey-mg-best-txt');
 
+        var initPathPt = getPathPointAtDist(0);
         var state = {
-            status: 'playing', // 'playing' | 'caught_anim' | 'caught_modal' | 'win_anim' | 'win_modal'
+            status: 'playing', // 'playing' | 'sting_attack' | 'caught_anim' | 'caught_modal' | 'win_anim' | 'win_modal'
             elapsed: 0,
+            runElapsed: 0,
+            timeRemaining: HONEY_TIME_LIMIT_SEC,
+            lastDisplayedSec: HONEY_TIME_LIMIT_SEC,
+            lastClearTimeSec: 0,
+            isNewRecord: false,
             lastTs: performance.now(),
             rafId: null,
             useTickets: useTickets,
@@ -383,13 +691,15 @@
             shakeTimer: 0,
             shakeMag: 0,
             hasMovedOnce: false,
-            rotationTimer: 3.8,
-            hive: { x: 262, y: 157, hitY: 179, hitR: 32, bounce: 0 },
+            hive: { x: 262, y: 157, hitY: 198, hitR: 32, bounce: 0 },
             spoon: {
-                x: 250,
-                y: 804,
-                targetX: 250,
-                targetY: 804,
+                pathDist: 0,
+                targetPathDist: 0,
+                movingTimer: 0,
+                x: initPathPt.x + 16,
+                y: initPathPt.y + 30,
+                targetX: initPathPt.x + 16,
+                targetY: initPathPt.y + 30,
                 vx: 0,
                 vy: 0,
                 tilt: 0,
@@ -400,10 +710,8 @@
             drag: {
                 active: false,
                 pointerId: null,
-                startPointerX: 0,
-                startPointerY: 0,
-                startSpoonX: 250,
-                startSpoonY: 804
+                lastPointerX: 0,
+                lastPointerY: 0
             },
             keys: {},
             bees: createStageBees(stageNum),
@@ -432,21 +740,33 @@
             });
         }
 
-        // Khởi tạo tọa độ & trạng thái đội hình ban đầu cho đàn ong
+        function pickGuardWaypoint(bee) {
+            if (bee.roamFree) {
+                var nx, ny, tries = 0;
+                do {
+                    nx = 44 + Math.random() * (W - 88);
+                    ny = 210 + Math.random() * 520;
+                    tries++;
+                } while (tries < 6 && Math.hypot(nx - bee.x, ny - bee.y) < 120);
+                bee.wpX = nx;
+                bee.wpY = ny;
+                bee.curveSign = (Math.random() < 0.5) ? 1 : -1;
+            } else {
+                bee.wpX = bee.homeX + (Math.random() * 2 - 1) * GUARD_BOX_HALF;
+                bee.wpY = bee.homeY + (Math.random() * 2 - 1) * GUARD_BOX_HALF;
+            }
+        }
+
+        // Khởi tạo vị trí canh gác trong ô 40x40px cho từng chú ong
         state.bees.forEach(function (b) {
-            var sl = FORMATION_SLOTS[b.slotIdx] || FORMATION_SLOTS[0];
-            b.x = clamp(sl.x + (Math.random() - 0.5) * 44, 38, W - 38);
-            b.y = clamp(sl.y + (Math.random() - 0.5) * 28, 224, 650);
-            b.wpX = b.x;
-            b.wpY = b.y;
+            b.x = b.homeX;
+            b.y = b.homeY;
+            pickGuardWaypoint(b);
             b.vx = 0;
             b.vy = 0;
             b.facing = (Math.cos(b.lookAngle) >= 0) ? 1 : -1;
             b.alertLevel = 0;
-            b.aiState = 'patrol'; // 'patrol' | 'chase' | 'return'
-            b.chaseTimer = 0;
-            b.chaseCooldown = 0;
-            b.coverCooldown = 0;
+            b.aiState = 'guard'; // 'guard' | 'sting' | 'return'
             b.zzzParticles = [];
             b.zzzSpawnAcc = 0;
         });
@@ -478,10 +798,8 @@
             var pt = clientToLogical(e.clientX, e.clientY);
             state.drag.active = true;
             state.drag.pointerId = e.pointerId;
-            state.drag.startPointerX = pt.x;
-            state.drag.startPointerY = pt.y;
-            state.drag.startSpoonX = state.spoon.x;
-            state.drag.startSpoonY = state.spoon.y;
+            state.drag.lastPointerX = pt.x;
+            state.drag.lastPointerY = pt.y;
 
             if (!state.hasMovedOnce) {
                 state.hasMovedOnce = true;
@@ -500,16 +818,22 @@
             if (state.status !== 'playing') return;
             e.preventDefault();
             var pt = clientToLogical(e.clientX, e.clientY);
-            var dx = pt.x - state.drag.startPointerX;
-            var dy = pt.y - state.drag.startPointerY;
-            state.spoon.targetX = clamp(state.drag.startSpoonX + dx, 46, W - 46);
-            state.spoon.targetY = clamp(state.drag.startSpoonY + dy, 135, H - 48);
+            var stepDx = pt.x - state.drag.lastPointerX;
+            var stepDy = pt.y - state.drag.lastPointerY;
+            state.drag.lastPointerX = pt.x;
+            state.drag.lastPointerY = pt.y;
+            var nextPathDist = projectMoveOntoZigzagPath(state.spoon.targetPathDist, stepDx, stepDy);
+            if (Math.abs(nextPathDist - state.spoon.targetPathDist) > 0.35) {
+                state.spoon.movingTimer = 0.09;
+            }
+            state.spoon.targetPathDist = nextPathDist;
         }
 
         function onPointerUp(e) {
             if (state.drag.active && e.pointerId === state.drag.pointerId) {
                 state.drag.active = false;
                 state.drag.pointerId = null;
+                state.spoon.movingTimer = 0;
             }
         }
 
@@ -565,25 +889,73 @@
             });
         }
 
-        function triggerCaught(bee) {
+        function triggerStingAttack(bee) {
             if (state.status !== 'playing') return;
+            state.status = 'sting_attack';
+            state.drag.active = false;
+            state.caughtByBee = bee;
+            bee.aiState = 'sting';
+            bee.isSleeping = false;
+            bee.alertLevel = 1;
+            state.suspicion = 1;
+            if (typeof playSound === 'function') playSound('full_board');
+            spawnFloatingText(bee.x, bee.y - 34, 'PHÁT HIỆN!', '#ff5252');
+        }
+
+        function triggerCaught(bee) {
+            if (state.status !== 'playing' && state.status !== 'sting_attack') return;
             state.status = 'caught_anim';
             state.drag.active = false;
             state.caughtByBee = bee;
             bee.alertLevel = 1;
             state.shakeTimer = 0.42;
-            state.shakeMag = 9;
+            state.shakeMag = 10;
             if (typeof playSound === 'function') playSound('error');
             var hx = state.spoon.x + state.spoon.headOffsetX;
             var hy = state.spoon.y + state.spoon.headOffsetY;
-            spawnBurst(hx, hy, ['#ff5252', '#ffab00', '#ffffff'], 18, 170);
-            spawnFloatingText(bee.x, bee.y - 42, 'BỊ PHÁT HIỆN!', '#ff5252');
+            spawnBurst(hx, hy, ['#ff5252', '#ffab00', '#ffffff'], 22, 185);
+            spawnFloatingText(hx, hy - 34, 'BỊ ONG ĐỐT!', '#ff5252');
 
             setTimeout(function () {
                 if (!activeSession || state.status !== 'caught_anim') return;
                 state.status = 'caught_modal';
                 showCaughtResultCard();
-            }, 680);
+            }, 580);
+        }
+
+        function updateTimerHUD(force) {
+            var dispSec = Math.max(0, Math.ceil(state.timeRemaining));
+            if (!force && dispSec === state.lastDisplayedSec) return;
+            state.lastDisplayedSec = dispSec;
+            if (timerTxtEl) {
+                timerTxtEl.textContent = formatCountdown(dispSec);
+            }
+            if (timerPillEl) {
+                timerPillEl.classList.toggle('is-urgent', dispSec <= 20);
+            }
+            if (bestTxtEl) {
+                bestTxtEl.textContent = 'Kỷ lục: ' + formatRecordTime(st.honeyBestTimeSec);
+            }
+        }
+
+        function triggerTimeoutLose() {
+            if (state.status !== 'playing') return;
+            state.status = 'caught_anim';
+            state.drag.active = false;
+            state.timeRemaining = 0;
+            updateTimerHUD(true);
+            state.shakeTimer = 0.36;
+            state.shakeMag = 7;
+            if (typeof playSound === 'function') playSound('error');
+            var hx = state.spoon.x + state.spoon.headOffsetX;
+            var hy = state.spoon.y + state.spoon.headOffsetY;
+            spawnFloatingText(hx, hy - 34, 'HẾT GIỜ!', '#ff5252');
+
+            setTimeout(function () {
+                if (!activeSession || state.status !== 'caught_anim') return;
+                state.status = 'caught_modal';
+                showCaughtResultCard('timeout');
+            }, 540);
         }
 
         function triggerWinHarvest() {
@@ -593,11 +965,22 @@
             state.hive.bounce = 1;
             if (typeof playSound === 'function') playSound('win');
 
+            var clearSec = Math.max(0.1, Number(state.runElapsed.toFixed(1)));
+            state.lastClearTimeSec = clearSec;
+            if (!st.honeyBestTimeSec || clearSec < st.honeyBestTimeSec) {
+                st.honeyBestTimeSec = clearSec;
+                state.isNewRecord = true;
+                if (typeof saveGame === 'function') saveGame();
+            } else {
+                state.isNewRecord = false;
+            }
+            updateTimerHUD(true);
+
             // Hút đầu muỗng vào đúng giọt mật tổ ong & nổ pháo hoa mật vàng rực rỡ
             state.spoon.targetX = state.hive.x - state.spoon.headOffsetX;
             state.spoon.targetY = state.hive.hitY - state.spoon.headOffsetY + 14;
             spawnBurst(state.hive.x, state.hive.hitY + 12, ['#ffd54f', '#ffb300', '#fff9c4', '#ffffff', '#ff8f00'], 36, 230);
-            spawnFloatingText(state.hive.x, state.hive.hitY - 30, 'LẤY ĐƯỢC MẬT ONG RỒI!', '#ffd54f');
+            spawnFloatingText(state.hive.x, state.hive.hitY - 30, state.isNewRecord ? 'KỶ LỤC MỚI!' : 'LẤY ĐƯỢC MẬT ONG RỒI!', '#ffd54f');
 
             setTimeout(function () {
                 if (!activeSession || state.status !== 'win_anim') return;
@@ -620,21 +1003,24 @@
             '</div>';
         }
 
-        function showCaughtResultCard() {
+        function showCaughtResultCard(reason) {
             if (!resultLayerEl) return;
-            var canRevive = !state.reviveUsed && typeof simulateWatchAd === 'function';
+            var isTimeout = (reason === 'timeout');
+            var canRevive = !isTimeout && !state.reviveUsed && typeof simulateWatchAd === 'function';
             var reviveBtnHtml = canRevive
                 ? '<button class="modal-btn primary kw-wide-action-btn" id="btn-honey-revive">Xem Ads Ngụy Trang Tiếp (2.8s)</button>'
                 : '';
 
             resultLayerEl.style.display = 'flex';
             resultLayerEl.innerHTML = buildHoneyKemModalHtml(
-                'ĐÀN ONG PHÁT HIỆN!',
+                isTimeout ? 'HẾT THỜI GIAN!' : 'BỊ ONG ĐỐT RỒI!',
                 '<div class="kw-summary-banner honey-result-info-card">' +
                     '<div class="honey-result-sub">' +
-                        (canRevive
-                            ? 'Suýt nữa là chạm tới tổ mật rồi! Bạn có muốn ngụy trang dưới tán lá để đi tiếp ngay tại chỗ không?'
-                            : 'Đàn ong canh gác gắt quá! Hãy thử khéo léo lách qua lúc ong quay đi nhé!') +
+                        (isTimeout
+                            ? 'Đã hết 3 phút rồi! Hãy thử lại và di chuyển nhanh hơn để kịp lấy mật nhé!'
+                            : (canRevive
+                                ? 'Ra-đa ong vừa quét trúng chiếc muỗng! Bạn có muốn ngụy trang dưới tán lá để đi tiếp ngay tại chỗ không?'
+                                : 'Ra-đa ong vừa quét trúng chiếc muỗng! Hãy canh lúc ra-đa quay đi hoặc chờ chú ong ngủ (Zzz) để chạy qua nhé!')) +
                     '</div>' +
                 '</div>' +
                 '<div class="honey-result-actions">' +
@@ -657,8 +1043,6 @@
                         state.bees.forEach(function (b) {
                             b.alertLevel = 0;
                             b.aiState = 'return';
-                            b.chaseTimer = 0;
-                            b.chaseCooldown = 1.8;
                         });
                         state.caughtByBee = null;
                         resultLayerEl.style.display = 'none';
@@ -741,7 +1125,7 @@
                 'THU HOẠCH MẬT ONG',
                 '<div class="kw-summary-banner honey-result-info-card is-win">' +
                     '<img src="' + SCENE_IMAGES_SRC.hive + '" class="honey-win-hive-img" alt="Tổ Mật">' +
-                    '<div class="honey-result-sub">Tuyệt đỉnh! Bạn đã khéo léo vượt qua đội hình đàn ong và lấy trọn mật vàng óng!</div>' +
+                    '<div class="honey-result-sub">Tuyệt đỉnh! Bạn đã khéo léo vượt qua đội hình đàn ong và lấy trọn mật vàng óng!<br><b>Thời gian: ' + formatRecordTime(state.lastClearTimeSec) + '</b>' + (state.isNewRecord ? ' <span style="color:var(--popup-status-warning-text, #9C5918);font-weight:600;">(Kỷ lục mới!)</span>' : ' • Kỷ lục: ' + formatRecordTime(st.honeyBestTimeSec)) + '</div>' +
                     '<div class="honey-win-rewards">' +
                         '<div class="honey-win-rw-chip"><img src="assets/images_webp/ui/icon_nangluong.webp" alt=""><span>+' + baseEnergy + '</span></div>' +
                         '<div class="honey-win-rw-chip"><img src="assets/images_webp/ui/icon_glod.webp" alt=""><span>+' + baseGold.toLocaleString('vi-VN') + '</span></div>' +
@@ -779,31 +1163,34 @@
         }
 
         function resetRunInPlace() {
+            var startPt = getPathPointAtDist(0);
             state.status = 'playing';
-            state.spoon.x = 250;
-            state.spoon.y = 804;
-            state.spoon.targetX = 250;
-            state.spoon.targetY = 804;
+            state.hasMovedOnce = false;
+            state.runElapsed = 0;
+            state.timeRemaining = HONEY_TIME_LIMIT_SEC;
+            state.isNewRecord = false;
+            updateTimerHUD(true);
+            state.spoon.pathDist = 0;
+            state.spoon.targetPathDist = 0;
+            state.spoon.movingTimer = 0;
+            state.spoon.x = startPt.x - state.spoon.headOffsetX;
+            state.spoon.y = startPt.y - state.spoon.headOffsetY;
+            state.spoon.targetX = state.spoon.x;
+            state.spoon.targetY = state.spoon.y;
             state.spoon.tilt = 0;
             state.suspicion = 0;
             state.camouflageTimer = 0;
-            state.rotationTimer = 4.5;
             state.caughtByBee = null;
             state.bees = createStageBees(stageNum);
             state.bees.forEach(function (b) {
-                var sl = FORMATION_SLOTS[b.slotIdx] || FORMATION_SLOTS[0];
-                b.x = clamp(sl.x + (Math.random() - 0.5) * 44, 38, W - 38);
-                b.y = clamp(sl.y + (Math.random() - 0.5) * 28, 224, 650);
-                b.wpX = b.x;
-                b.wpY = b.y;
+                b.x = b.homeX;
+                b.y = b.homeY;
+                pickGuardWaypoint(b);
                 b.vx = 0;
                 b.vy = 0;
                 b.facing = (Math.cos(b.lookAngle) >= 0) ? 1 : -1;
                 b.alertLevel = 0;
-                b.aiState = 'patrol';
-                b.chaseTimer = 0;
-                b.chaseCooldown = 0;
-                b.coverCooldown = 0;
+                b.aiState = 'guard';
                 b.zzzParticles = [];
                 b.zzzSpawnAcc = 0;
             });
@@ -816,6 +1203,15 @@
         // =====================================================================
         function update(dt) {
             state.elapsed += dt;
+            if (state.status === 'playing') {
+                state.runElapsed += dt;
+                state.timeRemaining = Math.max(0, state.timeRemaining - dt);
+                updateTimerHUD(false);
+                if (state.timeRemaining <= 0) {
+                    triggerTimeoutLose();
+                    return;
+                }
+            }
             if (state.shakeTimer > 0) {
                 state.shakeTimer = Math.max(0, state.shakeTimer - dt);
             }
@@ -826,24 +1222,55 @@
                 state.camouflageTimer = Math.max(0, state.camouflageTimer - dt);
             }
 
-            // Hỗ trợ phím mũi tên / WASD khi test trên máy tính
+            // Hỗ trợ phím mũi tên / WASD di chuyển dọc theo đường zíc zắc khi test trên máy tính
             if (state.status === 'playing') {
-                var kbSpeed = 360 * dt;
-                if (state.keys.ArrowLeft || state.keys.a || state.keys.A) state.spoon.targetX -= kbSpeed;
-                if (state.keys.ArrowRight || state.keys.d || state.keys.D) state.spoon.targetX += kbSpeed;
-                if (state.keys.ArrowUp || state.keys.w || state.keys.W) state.spoon.targetY -= kbSpeed;
-                if (state.keys.ArrowDown || state.keys.s || state.keys.S) state.spoon.targetY += kbSpeed;
-                state.spoon.targetX = clamp(state.spoon.targetX, 46, W - 46);
-                state.spoon.targetY = clamp(state.spoon.targetY, 135, H - 48);
+                var kbDx = 0;
+                var kbDy = 0;
+                var kbSpeed = 340 * dt;
+                if (state.keys.ArrowLeft || state.keys.a || state.keys.A) kbDx -= kbSpeed;
+                if (state.keys.ArrowRight || state.keys.d || state.keys.D) kbDx += kbSpeed;
+                if (state.keys.ArrowUp || state.keys.w || state.keys.W) kbDy -= kbSpeed;
+                if (state.keys.ArrowDown || state.keys.s || state.keys.S) kbDy += kbSpeed;
+                if (kbDx !== 0 || kbDy !== 0) {
+                    if (!state.hasMovedOnce) {
+                        state.hasMovedOnce = true;
+                        if (guideBannerEl) guideBannerEl.classList.add('is-faded');
+                        if (state.useTickets && !state.ticketsConsumed) {
+                            st.honey = Math.max(0, st.honey - TICKET_TARGET);
+                            state.ticketsConsumed = true;
+                            updateTicketHUD();
+                            if (typeof saveGame === 'function') saveGame();
+                        }
+                    }
+                    var nextKbDist = projectMoveOntoZigzagPath(state.spoon.targetPathDist, kbDx, kbDy);
+                    if (Math.abs(nextKbDist - state.spoon.targetPathDist) > 0.35) {
+                        state.spoon.movingTimer = 0.09;
+                    }
+                    state.spoon.targetPathDist = nextKbDist;
+                }
             }
 
-            // Tạm tắt độ trễ di chuyển muỗng khi đang chơi (bám tay 1:1 tức thì); chỉ giữ hút mượt khi win_anim
+            if (state.spoon.movingTimer > 0) {
+                state.spoon.movingTimer = Math.max(0, state.spoon.movingTimer - dt);
+            }
+
+            // Đầu muỗng bám siêu mịn dọc theo đường zíc zắc cố định bo góc 32px; chỉ hút vào tổ khi win_anim
             var prevX = state.spoon.x;
             var prevY = state.spoon.y;
             if (state.status === 'playing') {
-                state.spoon.x = state.spoon.targetX;
-                state.spoon.y = state.spoon.targetY;
-            } else {
+                var diffS = state.spoon.targetPathDist - state.spoon.pathDist;
+                if (Math.abs(diffS) <= 0.05) {
+                    state.spoon.pathDist = state.spoon.targetPathDist;
+                } else {
+                    var smoothAlpha = 1 - Math.exp(-26 * dt);
+                    state.spoon.pathDist += diffS * smoothAlpha;
+                }
+                var curPathPt = getPathPointAtDist(state.spoon.pathDist);
+                state.spoon.x = curPathPt.x - state.spoon.headOffsetX;
+                state.spoon.y = curPathPt.y - state.spoon.headOffsetY;
+                state.spoon.targetX = state.spoon.x;
+                state.spoon.targetY = state.spoon.y;
+            } else if (state.status === 'win_anim' || state.status === 'win_modal') {
                 var toTx = state.spoon.targetX - state.spoon.x;
                 var toTy = state.spoon.targetY - state.spoon.y;
                 var toDist = Math.hypot(toTx, toTy);
@@ -857,6 +1284,7 @@
             var vxSpoon = (state.spoon.x - prevX) / Math.max(0.001, dt);
             var vySpoon = (state.spoon.y - prevY) / Math.max(0.001, dt);
             var spoonSpeedNow = Math.hypot(vxSpoon, vySpoon);
+            var isSpoonMoving = (state.spoon.movingTimer > 0 && spoonSpeedNow > 18);
             var targetTilt = clamp(vxSpoon * 0.0011, -0.30, 0.30);
             state.spoon.tilt += (targetTilt - state.spoon.tilt) * Math.min(1, dt * 12);
 
@@ -922,365 +1350,212 @@
                 if (ft.life >= ft.maxLife) state.floatingTexts.splice(ti, 1);
             }
 
-            // Tọa độ tâm đầu muỗng mật (vùng nhận mật & xét va chạm chuẩn xác)
+            // Tọa độ tâm đầu muỗng mật (đang nằm đúng trên đường zíc zắc)
             var headX = state.spoon.x + state.spoon.headOffsetX;
             var headY = state.spoon.y + state.spoon.headOffsetY;
 
-            // Hàm điều phối bọc lót: khi 1 con ong rời vị trí (đuổi theo muỗng), gọi đồng đội gần nhất bay vào thế chỗ!
-            function assignCoverForBee(leavingBee) {
-                if (leavingBee.coverCooldown > 0) return;
-                var vacatedSlot = FORMATION_SLOTS[leavingBee.slotIdx];
-                if (!vacatedSlot) return;
-                var bestMate = null;
-                var bestDist = Infinity;
-                for (var mi = 0; mi < state.bees.length; mi++) {
-                    var mate = state.bees[mi];
-                    if (mate === leavingBee) continue;
-                    if (mate.aiState !== 'patrol' || mate.isSleeping || mate.coverCooldown > 0) continue;
-                    var d = Math.hypot(mate.x - vacatedSlot.x, mate.y - vacatedSlot.y);
-                    if (d < bestDist) {
-                        bestDist = d;
-                        bestMate = mate;
-                    }
-                }
-                if (bestMate) {
-                    var tmpSlot = leavingBee.slotIdx;
-                    leavingBee.slotIdx = bestMate.slotIdx;
-                    bestMate.slotIdx = tmpSlot;
-                    leavingBee.coverCooldown = 2.6;
-                    bestMate.coverCooldown = 2.6;
-                }
-            }
-
-            // Hoán đổi vị trí định kỳ giữa các cầu thủ ong đang tuần tra để đội hình luôn linh hoạt không hở khoảng trống
-            if (state.status === 'playing') {
-                state.rotationTimer -= dt;
-                if (state.rotationTimer <= 0) {
-                    state.rotationTimer = 4.2 + Math.random() * 1.6;
-                    var readyBees = state.bees.filter(function (mb) {
-                        return mb.aiState === 'patrol' && !mb.isSleeping && mb.coverCooldown <= 0;
-                    });
-                    if (readyBees.length >= 2) {
-                        var pickA = readyBees[Math.floor(Math.random() * readyBees.length)];
-                        var slotA = FORMATION_SLOTS[pickA.slotIdx];
-                        var nearestB = null;
-                        var minD = Infinity;
-                        for (var ri = 0; ri < readyBees.length; ri++) {
-                            var cand = readyBees[ri];
-                            if (cand === pickA) continue;
-                            var slotB = FORMATION_SLOTS[cand.slotIdx];
-                            var distAB = Math.hypot(slotA.x - slotB.x, slotA.y - slotB.y);
-                            if (distAB < minD) {
-                                minD = distAB;
-                                nearestB = cand;
-                            }
-                        }
-                        if (nearestB) {
-                            var swapIdx = pickA.slotIdx;
-                            pickA.slotIdx = nearestB.slotIdx;
-                            nearestB.slotIdx = swapIdx;
-                            pickA.coverCooldown = 3.0;
-                            nearestB.coverCooldown = 3.0;
-                        }
-                    }
-                }
-            }
-
-            // Chọn điểm bay ngẫu nhiên tự nhiên trong phạm vi khu vực đội hình của con ong
-            function pickOrganicWaypoint(bee, slotObj) {
-                var spreadX = Math.max(66, slotObj.patrolDx * 1.9);
-                var spreadY = Math.max(46, slotObj.patrolDy * 2.8);
-                var ang = Math.random() * Math.PI * 2;
-                var rad = 0.35 + Math.random() * 0.65;
-                bee.wpX = clamp(slotObj.x + Math.cos(ang) * spreadX * rad, 34, W - 34);
-                bee.wpY = clamp(slotObj.y + Math.sin(ang) * spreadY * rad, 218, 668);
-                bee.curveSign = (Math.random() < 0.5) ? 1 : -1;
-            }
-
-            // Cập nhật từng con ong (Bay tự nhiên có gia tốc & đột ngột tăng tốc + đội hình 4-3-3 bọc lót + đuổi đón đầu)
-            var maxFrameDanger = 0;
-            var dangerBee = null;
-            var spoonInSafeBush = (headY > 710);
-
+            // Cập nhật từng chú ong canh gác tại vị trí đặt sẵn (di chuyển trong ô 40x40px, xoay ra-đa hoặc ngủ Zzz)
             for (var bi = 0; bi < state.bees.length; bi++) {
                 var b = state.bees[bi];
-                var slot = FORMATION_SLOTS[b.slotIdx] || FORMATION_SLOTS[0];
-                var hoverY = Math.sin(state.elapsed * 6.8 + b.phase) * 3.8;
+                var hoverY = Math.sin(state.elapsed * 5.8 + b.phase) * 2.4;
 
-                if (b.chaseCooldown > 0) b.chaseCooldown = Math.max(0, b.chaseCooldown - dt);
-                if (b.coverCooldown > 0) b.coverCooldown = Math.max(0, b.coverCooldown - dt);
-
-                // Cập nhật chu kỳ ngủ Zzz cho Ong Ngái Ngủ (chỉ khi không đang đuổi theo)
-                if (b.mode === 'sleeper') {
-                    if (b.aiState !== 'chase') {
-                        b.sleepCycle += dt;
-                        var totalCyc = b.awakeDuration + b.sleepDuration;
-                        var cycPos = b.sleepCycle % totalCyc;
-                        b.isSleeping = (cycPos >= b.awakeDuration);
-                    } else {
-                        b.isSleeping = false;
+                // 1. Trạng thái bay tới đốt khi ra-đa đã phát hiện cái muỗng
+                if (state.status === 'sting_attack' && state.caughtByBee === b) {
+                    var sdx = headX - b.x;
+                    var sdy = headY - b.y;
+                    var sdist = Math.hypot(sdx, sdy);
+                    var angToSpoon = Math.atan2(sdy, sdx);
+                    b.lookAngle = angToSpoon;
+                    b.facing = (Math.cos(angToSpoon) >= 0) ? 1 : -1;
+                    if (sdist <= 18) {
+                        b.x = headX;
+                        b.y = headY;
+                        triggerCaught(b);
+                        return;
                     }
-                    if (b.isSleeping) {
-                        b.zzzSpawnAcc += dt;
-                        if (b.zzzSpawnAcc >= 0.55) {
-                            b.zzzSpawnAcc = 0;
-                            b.zzzParticles.push({ x: b.x + (b.facing * 9), y: b.y - 13, life: 0, maxLife: 1.1 });
-                        }
+                    var stepSting = Math.min(sdist, BEE_STING_SPEED * dt);
+                    b.vx = (sdx / sdist) * BEE_STING_SPEED;
+                    b.vy = (sdy / sdist) * BEE_STING_SPEED;
+                    b.x += (sdx / sdist) * stepSting;
+                    b.y += (sdy / sdist) * stepSting;
+                    if (Math.random() < 0.7) {
+                        state.particles.push({
+                            x: b.x - b.facing * 10,
+                            y: b.y + (Math.random() - 0.5) * 6,
+                            vx: -b.vx * 0.14,
+                            vy: -b.vy * 0.14,
+                            r: 2.2 + Math.random() * 1.8,
+                            life: 0,
+                            maxLife: 0.26,
+                            color: 'rgba(255, 112, 67, 0.92)'
+                        });
                     }
+                    continue;
                 }
 
                 if (state.status === 'caught_anim' && state.caughtByBee === b) {
-                    b.x += (headX - b.x) * Math.min(1, dt * 6);
-                    b.y += (headY - b.y) * Math.min(1, dt * 6);
-                } else if (state.status === 'playing' && b.aiState === 'chase') {
-                    // ĐANG ĐUỔI THEO CÓ GIA TỐC & ĐÓN ĐẦU HƯỚNG CHẠY CỦA MUỖNG!
-                    b.chaseTimer += dt;
-                    var leadX = clamp(headX + vxSpoon * 0.16, 36, W - 36);
-                    var leadY = clamp(headY + vySpoon * 0.16, 170, 705);
-                    var chaseDx = leadX - b.x;
-                    var chaseDy = leadY - b.y;
-                    var chaseDist = Math.max(1, Math.hypot(chaseDx, chaseDy));
-                    var rawSpoonDist = Math.hypot(headX - b.x, headY - b.y);
-                    var distFromSlot = Math.hypot(b.x - slot.x, b.y - slot.y);
+                    b.x += (headX - b.x) * Math.min(1, dt * 8);
+                    b.y += (headY - b.y) * Math.min(1, dt * 8);
+                    continue;
+                }
 
-                    var lostAggro = spoonInSafeBush ||
-                        state.camouflageTimer > 0 ||
-                        rawSpoonDist > (b.coneLen || 110) * 1.45 ||
-                        distFromSlot > (b.maxLeashDist || 215) ||
-                        b.chaseTimer >= (b.maxChaseDuration || 2.9);
-
-                    if (lostAggro) {
-                        b.aiState = 'return';
-                        b.chaseTimer = 0;
-                        b.chaseCooldown = 1.35;
-                        b.alertLevel = Math.min(b.alertLevel, 0.35);
-                        pickOrganicWaypoint(b, slot);
+                // 2. Quay về ô canh gác 40x40px (sau khi người chơi dùng Ngụy Trang đi tiếp)
+                if (b.aiState === 'return') {
+                    var rdx = b.homeX - b.x;
+                    var rdy = b.homeY - b.y;
+                    var rdist = Math.hypot(rdx, rdy);
+                    if (rdist <= 10) {
+                        b.aiState = 'guard';
+                        b.vx = 0;
+                        b.vy = 0;
+                        pickGuardWaypoint(b);
                     } else {
-                        // Tăng tốc dần theo thời gian rượt đuổi (gia tốc mạnh lên tới maxChaseSpeed, tối đa 1.3x tốc độ muỗng)
-                        var ramp = clamp(b.chaseTimer / 0.85, 0, 1);
-                        var targetSpd = Math.min(BEE_MAX_SPEED, b.chaseSpeed + (b.maxChaseSpeed - b.chaseSpeed) * ramp);
-                        var desVx = (chaseDx / chaseDist) * targetSpd;
-                        var desVy = (chaseDy / chaseDist) * targetSpd;
-                        var chaseAccel = Math.min(1, dt * 6.5);
-                        b.vx += (desVx - b.vx) * chaseAccel;
-                        b.vy += (desVy - b.vy) * chaseAccel;
-                        var curChaseSpd = Math.hypot(b.vx, b.vy);
-                        if (curChaseSpd > BEE_MAX_SPEED) {
-                            b.vx = (b.vx / curChaseSpd) * BEE_MAX_SPEED;
-                            b.vy = (b.vy / curChaseSpd) * BEE_MAX_SPEED;
-                        }
-                        b.x = clamp(b.x + b.vx * dt, 26, W - 26);
-                        b.y = clamp(b.y + b.vy * dt + Math.cos(state.elapsed * 12 + b.phase) * 0.4, 185, 705);
-
-                        var angChase = Math.atan2(headY - b.y, headX - b.x);
-                        b.lookAngle = lerpAngle(b.lookAngle, angChase, Math.min(1, dt * 12));
-                        b.facing = (Math.cos(b.lookAngle) >= 0) ? 1 : -1;
-                    }
-                } else if (state.status === 'playing' && b.aiState === 'return') {
-                    // BAY QUAY VỀ VỊ TRÍ ĐỘI HÌNH MỚI VỚI QUÁN TÍNH MƯỢT
-                    var retDx = slot.x - b.x;
-                    var retDy = slot.y - b.y;
-                    var retDist = Math.hypot(retDx, retDy);
-                    if (retDist <= 28) {
-                        b.aiState = 'patrol';
-                        pickOrganicWaypoint(b, slot);
-                    } else {
-                        var rSpd = Math.max(105, b.speed * 1.75);
-                        var rDesVx = (retDx / retDist) * rSpd;
-                        var rDesVy = (retDy / retDist) * rSpd;
-                        b.vx += (rDesVx - b.vx) * Math.min(1, dt * 4.8);
-                        b.vy += (rDesVy - b.vy) * Math.min(1, dt * 4.8);
-                        b.x = clamp(b.x + b.vx * dt, 28, W - 28);
-                        b.y = clamp(b.y + b.vy * dt, 200, 680);
-                        var angRet = Math.atan2(b.vy, b.vx);
-                        b.lookAngle = lerpAngle(b.lookAngle, angRet, Math.min(1, dt * 8));
+                        var rSpd = 180;
+                        b.vx = (rdx / rdist) * rSpd;
+                        b.vy = (rdy / rdist) * rSpd;
+                        b.x += b.vx * dt;
+                        b.y += b.vy * dt;
+                        b.lookAngle = lerpAngle(b.lookAngle, Math.atan2(b.vy, b.vx), Math.min(1, dt * 8));
                         b.facing = (Math.cos(b.lookAngle) >= 0) ? 1 : -1;
                     }
                 } else {
-                    // BAY TỰ NHIÊN KHÔNG THEO QUY LUẬT: THAY ĐỔI TỐC ĐỘ, LƠ LỬNG, VỌT TĂNG TỐC & LƯỢN CONG
-                    b.flightTimer -= dt;
-                    var distToWp = Math.hypot(b.wpX - b.x, b.wpY - b.y);
-                    var distFromHome = Math.hypot(slot.x - b.x, slot.y - b.y);
-
-                    if (b.isSleeping) {
-                        // Đang ngủ Zzz: giảm dần vận tốc về lơ lửng tại chỗ
-                        b.vx *= Math.max(0, 1 - dt * 4.5);
-                        b.vy *= Math.max(0, 1 - dt * 4.5);
-                        b.x = clamp(b.x + b.vx * dt, 28, W - 28);
-                        b.y = clamp(b.y + b.vy * dt + hoverY * dt * 2.5, 205, 675);
-                    } else {
-                        if (distFromHome > 135) {
-                            // Bọc lót / hoán đổi sang ô đội hình mới: tăng tốc bay sang thế chỗ!
-                            b.flightPhase = 'burst';
-                            b.wpX = slot.x + (Math.random() - 0.5) * 32;
-                            b.wpY = slot.y + (Math.random() - 0.5) * 24;
-                            b.flightTimer = 0.65;
-                            b.speedFactor = 1.95;
-                        } else if (b.flightTimer <= 0 || distToWp < 18) {
-                            // Chuyển pha bay ngẫu nhiên: lơ lửng quan sát / bay lượn / bất ngờ vọt tăng tốc!
-                            var roll = Math.random();
-                            if (roll < 0.22) {
-                                b.flightPhase = 'hover';
-                                b.flightTimer = 0.25 + Math.random() * 0.55;
-                                b.speedFactor = 0.15;
-                            } else if (roll < 0.56) {
-                                b.flightPhase = 'burst';
-                                b.flightTimer = 0.55 + Math.random() * 0.75;
-                                b.speedFactor = 1.75 + Math.random() * 0.65;
-                                pickOrganicWaypoint(b, slot);
-                            } else {
-                                b.flightPhase = 'cruise';
-                                b.flightTimer = 0.85 + Math.random() * 1.15;
-                                b.speedFactor = 0.75 + Math.random() * 0.65;
-                                pickOrganicWaypoint(b, slot);
+                    // 3. Chế độ Canh gác tại vị trí đặt sẵn: cập nhật chu kỳ ngủ Zzz
+                    if (b.canSleep) {
+                        b.sleepCycle += dt;
+                        var totalCyc = b.awakeDuration + b.sleepDuration;
+                        b.isSleeping = ((b.sleepCycle % totalCyc) >= b.awakeDuration);
+                        if (b.isSleeping) {
+                            b.zzzSpawnAcc += dt;
+                            if (b.zzzSpawnAcc >= 0.52) {
+                                b.zzzSpawnAcc = 0;
+                                b.zzzParticles.push({ x: b.x + (b.facing * 8), y: b.y - 14, life: 0, maxLife: 1.05 });
                             }
                         }
+                    } else {
+                        b.isSleeping = false;
+                    }
 
+                    // Di chuyển: ong bay tự do (roamFree) lượn khắp bản đồ, ong canh gác cố định đi trong ô 40x40px
+                    if (b.isSleeping) {
+                        b.vx *= Math.max(0, 1 - dt * 5);
+                        b.vy *= Math.max(0, 1 - dt * 5);
+                        if (b.roamFree) {
+                            b.x = clamp(b.x + b.vx * dt, 34, W - 34);
+                            b.y = clamp(b.y + b.vy * dt + hoverY * dt * 1.4, 195, 745);
+                        } else {
+                            b.x = clamp(b.x + b.vx * dt, b.homeX - GUARD_BOX_HALF, b.homeX + GUARD_BOX_HALF);
+                            b.y = clamp(b.y + b.vy * dt + hoverY * dt * 1.4, b.homeY - GUARD_BOX_HALF, b.homeY + GUARD_BOX_HALF);
+                        }
+                    } else if (b.roamFree) {
+                        b.patrolTimer -= dt;
+                        var rToX = b.wpX - b.x;
+                        var rToY = b.wpY - b.y;
+                        var rWpDist = Math.hypot(rToX, rToY);
+                        if (b.patrolTimer <= 0 || rWpDist < 22) {
+                            pickGuardWaypoint(b);
+                            b.patrolTimer = 2.2 + Math.random() * 2.0;
+                            rToX = b.wpX - b.x;
+                            rToY = b.wpY - b.y;
+                            rWpDist = Math.max(1, Math.hypot(rToX, rToY));
+                        }
+                        var rnX = rToX / Math.max(1, rWpDist);
+                        var rnY = rToY / Math.max(1, rWpDist);
+                        var curve = 0.28 * (b.curveSign || 1) * Math.sin(state.elapsed * 2.4 + b.phase);
+                        var steerX = rnX - rnY * curve;
+                        var steerY = rnY + rnX * curve;
+                        var steerLen = Math.max(0.001, Math.hypot(steerX, steerY));
+                        var rDesVx = (steerX / steerLen) * (b.roamSpeed || 74);
+                        var rDesVy = (steerY / steerLen) * (b.roamSpeed || 74);
+                        b.vx += (rDesVx - b.vx) * Math.min(1, dt * 3.4);
+                        b.vy += (rDesVy - b.vy) * Math.min(1, dt * 3.4);
+                        b.x = clamp(b.x + b.vx * dt, 34, W - 34);
+                        b.y = clamp(b.y + b.vy * dt + hoverY * dt * 1.8, 195, 745);
+
+                        var flyAngle = Math.atan2(b.vy, b.vx);
+                        var roamLook = flyAngle + Math.sin(state.elapsed * (b.radarSpeed || 1.3) + b.phase) * 0.45;
+                        b.lookAngle = lerpAngle(b.lookAngle, roamLook, Math.min(1, dt * 6.5));
+                        b.facing = (Math.cos(b.lookAngle) >= 0) ? 1 : -1;
+                    } else {
+                        b.patrolTimer -= dt;
                         var toWpX = b.wpX - b.x;
                         var toWpY = b.wpY - b.y;
-                        var wpDist = Math.max(1, Math.hypot(toWpX, toWpY));
-                        var desiredSpeed = Math.min(BEE_MAX_SPEED, b.speed * b.speedFactor);
-
-                        // Cộng thêm lực lượn cong ngang (curve) để đường bay mềm mại tự nhiên như ong thật
-                        var nx = toWpX / wpDist;
-                        var ny = toWpY / wpDist;
-                        var curveStr = (b.flightPhase === 'hover') ? 0 : (0.34 * b.curveSign * Math.sin(state.elapsed * 3.1 + b.phase));
-                        var steerX = nx - ny * curveStr;
-                        var steerY = ny + nx * curveStr;
-                        var steerLen = Math.max(0.001, Math.hypot(steerX, steerY));
-
-                        var targetVx = (steerX / steerLen) * desiredSpeed;
-                        var targetVy = (steerY / steerLen) * desiredSpeed;
-                        var accelRate = (b.flightPhase === 'burst') ? 5.6 : (b.flightPhase === 'hover' ? 4.2 : 3.2);
-                        b.vx += (targetVx - b.vx) * Math.min(1, dt * accelRate);
-                        b.vy += (targetVy - b.vy) * Math.min(1, dt * accelRate);
-
-                        b.x = clamp(b.x + b.vx * dt, 28, W - 28);
-                        b.y = clamp(b.y + b.vy * dt + hoverY * dt * 2.2, 205, 675);
-
-                        // Hướng nhìn kết hợp giữa hướng bay thực tế & đảo mắt quét về phía sân dưới
-                        var curSpd = Math.hypot(b.vx, b.vy);
-                        var targetLook;
-                        if (b.flightPhase === 'burst' && curSpd > 65) {
-                            targetLook = Math.atan2(b.vy + 18, b.vx);
-                        } else {
-                            var sweepLook = slot.baseLook + Math.sin(state.elapsed * b.sweepSpeed + b.phase) * (slot.sweepAmp + 0.14);
-                            targetLook = (curSpd > 32)
-                                ? lerpAngle(sweepLook, Math.atan2(b.vy + 22, b.vx), 0.45)
-                                : sweepLook;
+                        var wpDist = Math.hypot(toWpX, toWpY);
+                        if (b.patrolTimer <= 0 || wpDist < 4) {
+                            pickGuardWaypoint(b);
+                            b.patrolTimer = 0.9 + Math.random() * 1.2;
+                            toWpX = b.wpX - b.x;
+                            toWpY = b.wpY - b.y;
+                            wpDist = Math.max(1, Math.hypot(toWpX, toWpY));
                         }
-                        b.lookAngle = lerpAngle(b.lookAngle, targetLook, Math.min(1, dt * 7.5));
+                        var desVx = (toWpX / Math.max(1, wpDist)) * b.patrolSpeed;
+                        var desVy = (toWpY / Math.max(1, wpDist)) * b.patrolSpeed;
+                        b.vx += (desVx - b.vx) * Math.min(1, dt * 4.2);
+                        b.vy += (desVy - b.vy) * Math.min(1, dt * 4.2);
+                        b.x = clamp(b.x + b.vx * dt, b.homeX - GUARD_BOX_HALF, b.homeX + GUARD_BOX_HALF);
+                        b.y = clamp(b.y + b.vy * dt + hoverY * dt * 1.6, b.homeY - GUARD_BOX_HALF, b.homeY + GUARD_BOX_HALF);
+
+                        // Xoay ra-đa canh gác (xoay tròn 360° hoặc quét qua lại mượt mà)
+                        if (b.radarMode === 'spin') {
+                            b.lookAngle += b.spinDir * b.radarSpeed * dt;
+                        } else {
+                            b.lookAngle = b.baseLook + Math.sin(state.elapsed * b.radarSpeed + b.phase) * b.sweepAmp;
+                        }
                         b.facing = (Math.cos(b.lookAngle) >= 0) ? 1 : -1;
                     }
                 }
 
+                // Cập nhật hạt chữ Zzz bay lên
                 for (var zi = b.zzzParticles.length - 1; zi >= 0; zi--) {
                     var zp = b.zzzParticles[zi];
                     zp.life += dt;
                     zp.y -= 20 * dt;
-                    zp.x += Math.sin(zp.life * 5) * 8 * dt;
+                    zp.x += Math.sin(zp.life * 5) * 7 * dt;
                     if (zp.life >= zp.maxLife) b.zzzParticles.splice(zi, 1);
                 }
 
-                // Hạt phấn bay sau đuôi ong (bay dày hơn khi vọt tăng tốc hoặc rượt đuổi)
-                if (Math.random() < dt * (b.aiState === 'chase' || b.flightPhase === 'burst' ? 11 : 5.5)) {
+                // Hạt phấn vàng nhẹ sau đuôi ong khi thức
+                if (!b.isSleeping && Math.random() < dt * 3.8) {
                     state.particles.push({
-                        x: b.x - b.facing * 13,
-                        y: b.y + 3 + (Math.random() - 0.5) * 6,
-                        vx: -b.facing * (b.aiState === 'chase' ? 28 : 15),
-                        vy: (Math.random() - 0.5) * 12,
-                        r: 1.6 + Math.random() * 1.4,
+                        x: b.x - b.facing * 12,
+                        y: b.y + 3 + (Math.random() - 0.5) * 5,
+                        vx: -b.facing * 12,
+                        vy: (Math.random() - 0.5) * 10,
+                        r: 1.4 + Math.random() * 1.2,
                         life: 0,
-                        maxLife: 0.32,
-                        color: b.aiState === 'chase' ? 'rgba(255, 171, 64, 0.88)' : 'rgba(255, 241, 118, 0.85)'
+                        maxLife: 0.30,
+                        color: 'rgba(255, 241, 118, 0.80)'
                     });
                 }
 
-                // Xét phát hiện, kích hoạt truy đuổi, báo động đồng đội bọc lót & va chạm với đầu muỗng
-                if (state.status === 'playing' && state.camouflageTimer <= 0 && state.hasMovedOnce) {
-                    var effType = (b.type === 'ong2' && !b.isSleeping) ? 'ong1' : b.type;
-                    var cfg = BEE_SPRITE_CONFIG[effType] || BEE_SPRITE_CONFIG.ong1;
-
-                    // 1. Chạm trực tiếp vào người con ong -> bị chích ngay lập tức!
-                    var bodyDist = Math.hypot(headX - b.x, headY - b.y);
-                    if (bodyDist < cfg.bodyRadius + state.spoon.headRadius * 0.78) {
-                        triggerCaught(b);
-                        return;
-                    }
-
-                    // 2. Kiểm tra vùng sóng ra-đa phía trước mặt ong
-                    var effConeLen = b.isSleeping ? (b.coneLen * 0.28) : b.coneLen;
-                    var effHalfAng = b.isSleeping ? (b.coneHalfAngle * 0.52) : b.coneHalfAngle;
-                    var eyeX = b.x + b.facing * 9;
-                    var eyeY = b.y + 3;
+                // 4. Kiểm tra ra-đa quét thấy cái muỗng ĐANG DI CHUYỂN -> ong bay tới đốt ngay lập tức! (Đứng im sẽ không bị đốt)
+                if (state.status === 'playing' && state.camouflageTimer <= 0 && state.hasMovedOnce && isSpoonMoving && !b.isSleeping && b.aiState === 'guard') {
+                    var eyeX = b.x + b.facing * 8;
+                    var eyeY = b.y + 2;
                     var toHeadX = headX - eyeX;
                     var toHeadY = headY - eyeY;
                     var coneDist = Math.hypot(toHeadX, toHeadY);
 
-                    var inCone = false;
-                    var coneIntensity = 0;
-                    if (coneDist <= effConeLen + state.spoon.headRadius * 0.38 && coneDist > 4) {
+                    if (coneDist <= b.coneLen + state.spoon.headRadius * 0.42 && coneDist > 2) {
                         var angToHead = Math.atan2(toHeadY, toHeadX);
                         var angDiff = Math.abs(normalizeAngleDiff(angToHead, b.lookAngle));
-                        if (angDiff <= effHalfAng) {
-                            inCone = true;
-                            var depthRatio = 1 - (coneDist / (effConeLen + 8));
-                            var centerRatio = 1 - (angDiff / effHalfAng);
-                            coneIntensity = (depthRatio > 0.28 && centerRatio > 0.30) ? 3.4 : 1.85;
+                        if (angDiff <= b.coneHalfAngle) {
+                            triggerStingAttack(b);
+                            return;
                         }
                     }
+                }
 
-                    // 3. Ong CHỈ phát hiện và đuổi theo khi muỗng lọt đúng vào phạm vi sóng ra-đa nó phát ra!
-                    if (b.aiState === 'patrol' && b.chaseCooldown <= 0 && !b.isSleeping && !spoonInSafeBush && inCone) {
-                        b.aiState = 'chase';
-                        b.chaseTimer = 0;
-                        b.alertLevel = Math.max(b.alertLevel, 0.45);
-                        assignCoverForBee(b);
-                        // Báo động nhẹ cho 1 đồng đội gần đó quay đầu & tăng tốc áp sát khu vực
-                        for (var ai = 0; ai < state.bees.length; ai++) {
-                            var ally = state.bees[ai];
-                            if (ally !== b && ally.aiState === 'patrol' && !ally.isSleeping && Math.hypot(ally.x - b.x, ally.y - b.y) < 155) {
-                                ally.flightPhase = 'burst';
-                                ally.flightTimer = 0.7;
-                                ally.speedFactor = 1.85;
-                                ally.wpX = clamp((ally.x + headX) * 0.5, 34, W - 34);
-                                ally.wpY = clamp((ally.y + headY) * 0.5, 215, 665);
-                                break;
-                            }
-                        }
-                        if (typeof playSound === 'function') playSound('click');
-                    }
-
-                    if (inCone) {
-                        if (coneIntensity > maxFrameDanger) {
-                            maxFrameDanger = coneIntensity;
-                            dangerBee = b;
-                        }
-                        b.alertLevel = Math.min(1, b.alertLevel + dt * coneIntensity);
-                    } else if (b.aiState === 'chase') {
-                        b.alertLevel = Math.max(0.45, b.alertLevel - dt * 1.1);
-                    } else {
-                        b.alertLevel = Math.max(0, b.alertLevel - dt * 2.8);
-                    }
-                } else if (state.status === 'playing') {
-                    b.alertLevel = Math.max(0, b.alertLevel - dt * 4);
+                if (state.status === 'playing') {
+                    b.alertLevel = Math.max(0, b.alertLevel - dt * 3.5);
                 }
             }
 
             if (state.status === 'playing') {
-                if (maxFrameDanger > 0 && dangerBee) {
-                    state.suspicion = Math.min(1, state.suspicion + dt * maxFrameDanger);
-                    if (state.suspicion >= 1 || dangerBee.alertLevel >= 1) {
-                        triggerCaught(dangerBee);
-                        return;
-                    }
-                } else {
-                    state.suspicion = Math.max(0, state.suspicion - dt * 2.4);
-                }
+                state.suspicion = Math.max(0, state.suspicion - dt * 3);
 
-                // Kiểm tra chạm Tổ Mật Ong trên cành cây -> CHIẾN THẮNG!
+                // Kiểm tra đã đi hết đường zíc zắc / chạm Tổ Mật Ong -> CHIẾN THẮNG!
                 var distToHive = Math.hypot(headX - state.hive.x, headY - state.hive.hitY);
-                if (distToHive <= state.hive.hitR + state.spoon.headRadius) {
+                if (state.spoon.pathDist >= ZIGZAG_PATH.totalLen - 14 || distToHive <= state.hive.hitR + state.spoon.headRadius) {
                     triggerWinHarvest();
                 }
             }
@@ -1399,6 +1674,55 @@
                 ctx.restore();
             });
 
+            // 2.5. VẼ ĐƯỜNG ZÍC ZẮC CỐ ĐỊNH BO GÓC 32PX (NÉT ĐỨT TRẮNG KEM + VỆT VÀNG MẬT ĐÃ ĐI QUA)
+            ctx.save();
+            function traceRoundedZigzag(c) {
+                var pts = ZIGZAG_VERTICES;
+                c.beginPath();
+                c.moveTo(pts[0].x, pts[0].y);
+                for (var vi = 1; vi < pts.length - 1; vi++) {
+                    c.arcTo(pts[vi].x, pts[vi].y, pts[vi + 1].x, pts[vi + 1].y, ZIGZAG_CORNER_RADIUS);
+                }
+                c.lineTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
+            }
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            // Đổ bóng mềm nhẹ dưới nét đứt giúp đường đi nổi bật trên nền cỏ
+            traceRoundedZigzag(ctx);
+            ctx.strokeStyle = 'rgba(38, 72, 20, 0.24)';
+            ctx.lineWidth = 7;
+            ctx.setLineDash([12, 10]);
+            ctx.stroke();
+
+            // Nét đứt chính màu trắng kem
+            traceRoundedZigzag(ctx);
+            ctx.strokeStyle = 'rgba(255, 253, 240, 0.82)';
+            ctx.lineWidth = 3.2;
+            ctx.setLineDash([12, 10]);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Vệt mật vàng óng theo đoạn đường muỗng đã di chuyển qua
+            if (state.spoon.pathDist > 2) {
+                var pSamples = ZIGZAG_PATH.samples;
+                ctx.beginPath();
+                ctx.moveTo(pSamples[0].x, pSamples[0].y);
+                for (var psi = 1; psi < pSamples.length; psi++) {
+                    if (pSamples[psi].s > state.spoon.pathDist) {
+                        var tipPt = getPathPointAtDist(state.spoon.pathDist);
+                        ctx.lineTo(tipPt.x, tipPt.y);
+                        break;
+                    }
+                    ctx.lineTo(pSamples[psi].x, pSamples[psi].y);
+                }
+                ctx.strokeStyle = 'rgba(255, 213, 79, 0.78)';
+                ctx.lineWidth = 4;
+                ctx.setLineDash([12, 10]);
+                ctx.stroke();
+                ctx.setLineDash([]);
+            }
+            ctx.restore();
+
             // 3. BÓNG ĐỔ DƯỚI BÃI CỎ CHO ĐÀN ONG & MUỖNG MẬT
             state.bees.forEach(function (b) {
                 ctx.fillStyle = 'rgba(34, 68, 20, 0.17)';
@@ -1411,29 +1735,27 @@
             ctx.ellipse(state.spoon.x - 4, state.spoon.y + 30, 22, 7.5, 0, 0, Math.PI * 2);
             ctx.fill();
 
-            // 4. RA-ĐA SÓNG TRẮNG MỜ NHẸ (~10%) LAN TỎA THEO HÌNH TAM GIÁC 45 ĐỘ PHÍA TRƯỚC MẶT ONG
+            // 4. RA-ĐA QUÉT XOAY CỦA ĐÀN ONG CANH GÁC (TẮT HOÀN TOÀN KHI ONG ĐANG NGỦ Zzz)
             state.bees.forEach(function (b) {
-                var effLen = b.isSleeping ? (b.coneLen * 0.28) : b.coneLen;
-                var effHalf = b.isSleeping ? (b.coneHalfAngle * 0.52) : b.coneHalfAngle;
-                var eyeX = b.x + b.facing * 9;
-                var eyeY = b.y + 3;
+                if (b.isSleeping) return;
+                var effLen = b.coneLen;
+                var effHalf = b.coneHalfAngle;
+                var eyeX = b.x + b.facing * 8;
+                var eyeY = b.y + 2;
 
                 ctx.save();
                 ctx.translate(eyeX, eyeY);
                 ctx.rotate(b.lookAngle);
 
-                var isChasing = (b.aiState === 'chase');
+                var isStinging = (b.aiState === 'sting');
                 var alertLv = clamp(b.alertLevel || 0, 0, 1);
 
-                // Lớp nền nón tam giác rất mỏng (~6-10%) để hòa tự nhiên vào nền cỏ
+                // Vùng quét ra-đa mờ nhẹ (~8%) hòa tự nhiên vào nền cỏ như cũ
                 var baseGrad = ctx.createRadialGradient(0, 0, 4, 0, 0, effLen);
-                if (isChasing || alertLv > 0.35) {
+                if (isStinging || alertLv > 0.35) {
                     var tintA = Math.min(0.18, 0.09 + alertLv * 0.08);
                     baseGrad.addColorStop(0, 'rgba(255, 138, 101, ' + tintA.toFixed(2) + ')');
                     baseGrad.addColorStop(0.65, 'rgba(255, 224, 178, ' + (tintA * 0.45).toFixed(2) + ')');
-                    baseGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
-                } else if (b.isSleeping) {
-                    baseGrad.addColorStop(0, 'rgba(255, 255, 255, 0.04)');
                     baseGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
                 } else {
                     baseGrad.addColorStop(0, 'rgba(255, 255, 255, 0.08)');
@@ -1449,34 +1771,32 @@
                 ctx.fill();
 
                 // Hai tia biên tam giác siêu mảnh mờ (~8%)
-                if (!b.isSleeping) {
-                    ctx.strokeStyle = isChasing
-                        ? 'rgba(255, 171, 145, 0.16)'
-                        : 'rgba(255, 255, 255, 0.08)';
-                    ctx.lineWidth = 1.0;
-                    ctx.beginPath();
-                    ctx.moveTo(6, 0);
-                    ctx.lineTo(Math.cos(-effHalf) * effLen * 0.94, Math.sin(-effHalf) * effLen * 0.94);
-                    ctx.moveTo(6, 0);
-                    ctx.lineTo(Math.cos(effHalf) * effLen * 0.94, Math.sin(effHalf) * effLen * 0.94);
-                    ctx.stroke();
-                }
+                ctx.strokeStyle = isStinging
+                    ? 'rgba(255, 171, 145, 0.16)'
+                    : 'rgba(255, 255, 255, 0.08)';
+                ctx.lineWidth = 1.0;
+                ctx.beginPath();
+                ctx.moveTo(6, 0);
+                ctx.lineTo(Math.cos(-effHalf) * effLen * 0.94, Math.sin(-effHalf) * effLen * 0.94);
+                ctx.moveTo(6, 0);
+                ctx.lineTo(Math.cos(effHalf) * effLen * 0.94, Math.sin(effHalf) * effLen * 0.94);
+                ctx.stroke();
 
-                // Các vòng cung sóng màu trắng mờ nhẹ (~10-14%) chạy thưa dọc theo nón tam giác 45 độ
-                var waveCount = b.isSleeping ? 1 : 2;
-                var waveFreq = b.isSleeping ? 0.38 : (isChasing ? 1.25 : 0.72);
+                // Các vòng cung sóng màu trắng mờ nhẹ (~14%) chạy dọc theo nón ra-đa
+                var waveCount = 2;
+                var waveFreq = isStinging ? 1.25 : 0.72;
                 ctx.lineCap = 'round';
                 for (var wi = 0; wi < waveCount; wi++) {
                     var tWave = (state.elapsed * waveFreq + b.phase * 0.37 + wi / waveCount) % 1;
                     var waveR = 10 + tWave * (effLen - 10);
                     var fadeEnv = Math.sin(tWave * Math.PI);
-                    var alphaMain = fadeEnv * (b.isSleeping ? 0.07 : (isChasing ? 0.34 : 0.14));
+                    var alphaMain = fadeEnv * (isStinging ? 0.34 : 0.14);
                     if (alphaMain <= 0.01) continue;
 
                     var arcHalf = effHalf * (0.86 + tWave * 0.12);
-                    var strokeW = 2.2 - tWave * 0.9;
+                    var strokeW = 2.0 - tWave * 0.8;
 
-                    ctx.strokeStyle = isChasing
+                    ctx.strokeStyle = isStinging
                         ? 'rgba(255, 224, 210, ' + alphaMain.toFixed(2) + ')'
                         : 'rgba(255, 255, 255, ' + alphaMain.toFixed(2) + ')';
                     ctx.lineWidth = strokeW;
@@ -1520,9 +1840,9 @@
             }
             ctx.restore();
 
-            // 7. VẼ ĐÀN ONG BAY LƯỢN (2 FRAME VỖ CÁNH 10 FPS; ONG NGỦ THỨC DẬY CHUYỂN THÀNH ONG 1)
+            // 7. VẼ ĐÀN ONG CANH GÁC (2 FRAME VỖ CÁNH 10 FPS; KHI NGỦ DÙNG SPRITE ONG2 NHẮM MẮT)
             state.bees.forEach(function (b) {
-                var effType = (b.type === 'ong2' && !b.isSleeping) ? 'ong1' : b.type;
+                var effType = b.isSleeping ? 'ong2' : ((b.type === 'ong2') ? 'ong1' : b.type);
                 var cfg = BEE_SPRITE_CONFIG[effType] || BEE_SPRITE_CONFIG.ong1;
                 var frameIdx = Math.floor(state.elapsed * BEE_ANIM_FPS + b.phase * 2) % cfg.frames.length;
                 var beeIm = loadImg(cfg.frames[frameIdx]);
@@ -1532,12 +1852,12 @@
 
                 // Lật ngang chuẩn xác theo hướng mặt của từng ảnh gốc (ong1 & ong3 gốc quay phải, ong2 gốc quay trái)
                 var flipX = (b.facing === cfg.nativeFacing) ? 1 : -1;
-                var isChasing = (b.aiState === 'chase');
-                var buzzFreq = b.isSleeping ? 10 : (isChasing ? 30 : 18);
-                var buzzAmp = b.isSleeping ? 0.012 : (isChasing ? 0.032 : 0.02);
+                var isStinging = (b.aiState === 'sting');
+                var buzzFreq = b.isSleeping ? 9 : (isStinging ? 34 : 18);
+                var buzzAmp = b.isSleeping ? 0.012 : (isStinging ? 0.036 : 0.02);
                 var sx = flipX * (1 + Math.sin(state.elapsed * buzzFreq + b.phase) * buzzAmp);
                 var sy = 1 - Math.sin(state.elapsed * buzzFreq + b.phase) * buzzAmp;
-                var bankTilt = clamp((b.vx || 0) * 0.0014, -0.22, 0.22);
+                var bankTilt = clamp((b.vx || 0) * 0.0012, -0.22, 0.22);
 
                 ctx.rotate(bankTilt);
                 ctx.scale(sx, sy);
@@ -1547,7 +1867,7 @@
                 }
                 ctx.restore();
 
-                // Chữ Zzz bay lên cho Ong Ngái Ngủ
+                // Chữ Zzz bay lên cho Ong Đang Ngủ
                 b.zzzParticles.forEach(function (zp) {
                     var za = Math.max(0, 1 - zp.life / zp.maxLife);
                     ctx.save();
@@ -1560,18 +1880,16 @@
                     ctx.restore();
                 });
 
-                // Dấu chấm than (!) khi đang đuổi theo hoặc chấm hỏi (?) khi vừa mất dấu
-                if (b.aiState === 'chase' || b.alertLevel > 0.18) {
+                // Dấu chấm than (!) đỏ rực khi ong phát hiện và lao tới đốt
+                if (b.aiState === 'sting' || b.alertLevel > 0.25) {
                     ctx.save();
-                    ctx.font = '900 18px "Baloo 2", sans-serif';
+                    ctx.font = '900 20px "Baloo 2", sans-serif';
                     ctx.textAlign = 'center';
-                    var showBang = (b.aiState === 'chase' || b.alertLevel >= 0.85);
-                    var sym = showBang ? '!' : '?';
-                    ctx.fillStyle = showBang ? '#ff3d00' : '#ffab00';
+                    ctx.fillStyle = '#ff3d00';
                     ctx.strokeStyle = '#3e2211';
-                    ctx.lineWidth = 3.2;
-                    ctx.strokeText(sym, b.x, b.y - cfg.drawH * 0.64);
-                    ctx.fillText(sym, b.x, b.y - cfg.drawH * 0.64);
+                    ctx.lineWidth = 3.4;
+                    ctx.strokeText('!', b.x, b.y - cfg.drawH * 0.66);
+                    ctx.fillText('!', b.x, b.y - cfg.drawH * 0.66);
                     ctx.restore();
                 }
             });
@@ -1658,12 +1976,7 @@
                 e.stopPropagation();
                 if (document.getElementById('modal-overlay')) return;
                 if (typeof playSound === 'function') playSound('click');
-                var st = ensureSaveMinigameState();
-                if (st.honey >= TICKET_TARGET) {
-                    openHoneyMinigame({ useTickets: true });
-                } else {
-                    openHoneyIntroModal();
-                }
+                openHoneyIntroModal();
             });
         }
         updateTicketHUD();
