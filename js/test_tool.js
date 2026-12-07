@@ -57,6 +57,9 @@
         }
 
         // Tái tạo đơn hàng chuẩn cho cấp độ đích
+        if (lv < 4 && SAVE.minigameTickets && typeof SAVE.minigameTickets === 'object') {
+            SAVE.minigameTickets.honey = 0;
+        }
         SAVE.petOrderGroups = [];
         if (typeof ensurePetOrderGroups === 'function') {
             ensurePetOrderGroups(lv);
@@ -65,10 +68,29 @@
             syncCurrentOrdersFromGroups();
         }
 
+        // Đồng bộ trạng thái Mở khóa dần (Progressive Disclosure) theo cấp độ nhảy tới
+        if (typeof ONBOARDING !== 'undefined') {
+            if (lv === 1) {
+                SAVE.onboarding = null;
+                SAVE.totalOrdersDelivered = 0;
+                SAVE.campItems = [];
+                ONBOARDING.ensureState();
+            } else {
+                var obSt = ONBOARDING.ensureState();
+                obSt.lv1Step = 6;
+                if (typeof ONBOARDING.onPlayerLevelUp === 'function') {
+                    ONBOARDING.onPlayerLevelUp(lv);
+                }
+            }
+        }
+
         if (typeof persistCurrentBoardState === 'function') persistCurrentBoardState();
         if (typeof renderBoard === 'function') renderBoard();
         if (typeof renderOrders === 'function') renderOrders();
         if (typeof updateUIStats === 'function') updateUIStats();
+        if (typeof ONBOARDING !== 'undefined' && typeof ONBOARDING.applyVisibility === 'function') {
+            ONBOARDING.applyVisibility();
+        }
         if (typeof showToast === 'function') showToast('🚀 Đã nhảy tới Cấp ' + lv + ' (100⚡ chuẩn)!', '#2e7d32');
     }
 

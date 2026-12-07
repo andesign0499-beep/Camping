@@ -1315,8 +1315,26 @@ function spawnItem(board, genId, activeOrders, levelCfg, opts) {
 
     dropLv = Math.max(1, Math.min(getItemMaxLevel(pickedLine), dropLv));
     var finalId = pickedLine + '_lv' + dropLv;
-
     var target = empty[Math.floor(rand() * empty.length)];
+
+    // Tutorial cứng Level 1 (Bước 1 & Bước 3): đảm bảo sinh đúng món mẫu cạnh nhau để người chơi trải nghiệm mượt 100%
+    if (typeof ONBOARDING !== 'undefined' && typeof ONBOARDING.getDeterministicTutorialSpawn === 'function') {
+        var forcedTutId = ONBOARDING.getDeterministicTutorialSpawn(board);
+        if (forcedTutId) {
+            finalId = forcedTutId;
+            pickedLine = itemLine(forcedTutId);
+            dropLv = itemLv(forcedTutId);
+            wasUnwanted = false;
+            var preferredCells = [23, 24, 25, 30, 31, 32];
+            for (var pi = 0; pi < preferredCells.length; pi++) {
+                if (empty.indexOf(preferredCells[pi]) !== -1) {
+                    target = preferredCells[pi];
+                    break;
+                }
+            }
+        }
+    }
+
     board[target] = { id: finalId, isRock: false, isLocked: false };
     lastSpawnResult = {
         target: target,
@@ -4224,6 +4242,9 @@ function startNewGeneratorTransitionOrders(newGenId, board) {
     };
 
     var firstIntroGroup = buildNewGenIntroOrderGroup(newGenId, currentOrderNum, petId, b, [], 1);
+    if (firstIntroGroup) {
+        firstIntroGroup.hasHoneyTicket = ((SAVE.playerLevel || 1) >= 4);
+    }
     if (!Array.isArray(SAVE.petOrderGroups) || SAVE.petOrderGroups.length === 0) {
         SAVE.petOrderGroups = [firstIntroGroup];
     } else {
@@ -4502,10 +4523,44 @@ function ensurePetOrderGroups(playerLevel, customBoard) {
     var usedNpcIds = [];
     var currentOrderNum = (SAVE.totalOrdersDelivered || 0) + 1;
 
+    // 0. Tutorial cứng Level 1 (Bước 1..4): Chỉ hiện đúng 1 nhân vật giao đơn đầu tiên (Golden -> ban_lv3)
+    if (typeof ONBOARDING !== 'undefined' && typeof ONBOARDING.isLv1HardTutorialActive === 'function' && ONBOARDING.isLv1HardTutorialActive()) {
+        var tutItem = 'ban_lv3';
+        var existingTut = SAVE.petOrderGroups.find(function (g) { return g && g.isTutorialFirstOrder; });
+        if (existingTut) {
+            SAVE.petOrderGroups = [existingTut];
+        } else {
+            var tutGold = Math.max(25, (typeof orderReward === 'function') ? orderReward(tutItem) : 25);
+            var tutExp = (typeof orderExp === 'function') ? orderExp(tutItem) : 60;
+            SAVE.petOrderGroups = [{
+                petId: 'character01',
+                questId: 'ftue_lv1_first_order',
+                questTitle: 'Khởi đầu khu trại',
+                isTutorialFirstOrder: true,
+                hasHoneyTicket: false,
+                orderTier: 'easy_flush',
+                isEasyFlushOrder: true,
+                contextDialogue: 'Chào bạn! Ghép chiếc Bàn Trà Dã Ngoại đầu tiên để bắt đầu dựng trại nhé!',
+                orders: [{
+                    id: tutItem,
+                    petId: 'character01',
+                    slotType: 'easy_flush',
+                    gold: tutGold,
+                    exp: tutExp,
+                    done: false,
+                    stashed: false,
+                    isDynamic: true
+                }]
+            }];
+            if (typeof saveGame === 'function') saveGame();
+        }
+        return SAVE.petOrderGroups;
+    }
+
     // 1. Giữ CỐ ĐỊNH 100% các nhóm đơn của từng NPC đang hiển thị trên khay (loại bỏ đơn cũ trước khi nâng cấp lên kịch bản 6 NPC)
     SAVE.petOrderGroups = SAVE.petOrderGroups.map(function (g, gIdx) {
         if (!g || !Array.isArray(g.orders) || g.orders.length === 0) return null;
-        if (!g.questId && !g.isCleanupGroup && !g.isNewGenIntroGroup) return null;
+        if (!g.questId && !g.isCleanupGroup && !g.isNewGenIntroGroup && !g.isTutorialFirstOrder) return null;
 
         // Giới hạn mỗi nhiệm vụ của NPC từ 1 đến 3 item
         if (g.orders.length > 3) {
@@ -4557,6 +4612,10 @@ function ensurePetOrderGroups(playerLevel, customBoard) {
         var curIds = g.orders.map(function (o) { return o && o.id; }).filter(Boolean);
         if (curIds.length > 0 && !g.contextDialogue) {
             g.contextDialogue = getDynamicOrderContextDialogue(curIds, targetOrderNum, b, gPetId);
+        }
+
+        if (g.hasHoneyTicket === undefined) {
+            g.hasHoneyTicket = (pLv >= 4 && !g.isAutoOrder);
         }
 
         return g;
@@ -4655,6 +4714,7 @@ function ensurePetOrderGroups(playerLevel, customBoard) {
             if (nextGroup.orders.length > 3) {
                 nextGroup.orders = nextGroup.orders.slice(0, 3);
             }
+            nextGroup.hasHoneyTicket = (pLv >= 4 && !nextGroup.isAutoOrder);
             SAVE.petOrderGroups.push(nextGroup);
             nextGroup.orders.forEach(function (o) { if (o && o.id) existingIds.push(o.id); });
             hasNewGroupGenerated = true;

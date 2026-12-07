@@ -93,7 +93,8 @@ function defaultSave() {
         campStorage: [],
         campStorageCap: 4,
         campStorageAdProgress: {},
-        minigameTickets: { honey: 1, honeyStage: 1 },
+        minigameTickets: { honey: 0, honeyStage: 1, honeyWins: 0, honeyBestTimeSec: 0 },
+        onboarding: null,
         starterPackBought: false,
         ads: { day: todayKey(), energy: 0, gem: 0, coin: 0, mystery: 0, bubble: 0, rescue: 0, dailyGemClaimed: false },
         settings: {
@@ -248,13 +249,16 @@ function loadSave() {
                 s.campStorageAdProgress = {};
             }
             if (!s.minigameTickets || typeof s.minigameTickets !== 'object') {
-                s.minigameTickets = { honey: 1, honeyStage: 1 };
+                s.minigameTickets = { honey: 0, honeyStage: 1 };
             }
             if (typeof s.minigameTickets.honey !== 'number' || s.minigameTickets.honey < 0) {
-                s.minigameTickets.honey = 1;
+                s.minigameTickets.honey = 0;
             }
             if (typeof s.minigameTickets.honeyStage !== 'number' || s.minigameTickets.honeyStage < 1) {
                 s.minigameTickets.honeyStage = 1;
+            }
+            if (s.onboarding && typeof s.onboarding !== 'object') {
+                s.onboarding = null;
             }
             if (!s.campItemsMigrated) {
                 s.campItemsMigrated = true;
@@ -1349,9 +1353,8 @@ function getDailyPassConfig() {
         dailyTasks: [
             { id: 'merge_25', type: 'merge', target: 25, title: 'Ghép vật phẩm 25 lần', energy: 20, coins: 5, gems: 0 },
             { id: 'order_3',  type: 'order', target: 3,  title: 'Hoàn thành 3 đơn hàng NPC', energy: 15, coins: 8, gems: 2 },
-            { id: 'camp_1',   type: 'camp',  target: 1,  title: 'Ghé thăm hoặc vuốt ve thú ở Trại', energy: 20, coins: 5, gems: 2 }
-        ],
-        dailyAllClearChest: { energy: 40, coins: 15, gems: 5 }
+            { id: 'camp_1',   type: 'camp',  target: 1,  title: 'Vuốt ve thú cưng ở Trại', energy: 20, coins: 5, gems: 2 }
+        ]
     };
 }
 
@@ -1467,19 +1470,12 @@ function countUnclaimedDailyPassRewards() {
     }
 
     var tasks = cfg.dailyTasks || [];
-    var allTasksDone = tasks.length > 0;
     tasks.forEach(function (t) {
         var cur = dp.progress[t.type] || 0;
-        if (cur >= t.target) {
-            if (!dp.claimedTasks[t.id]) count++;
-        } else {
-            allTasksDone = false;
+        if (cur >= t.target && !dp.claimedTasks[t.id]) {
+            count++;
         }
     });
-
-    if (allTasksDone && !dp.claimedDailyChest) {
-        count++;
-    }
 
     return count;
 }

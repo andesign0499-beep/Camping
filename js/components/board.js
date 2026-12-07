@@ -1001,6 +1001,10 @@ function cleanOrphanedFx() {
                 d.id === 'modal-overlay' ||
                 d.id === 'star-chest-opening-overlay' ||
                 d.id === 'honey-minigame-overlay' ||
+                d.id === 'ftue-spotlight-layer' ||
+                d.id === 'ftue-step-banner' ||
+                d.id === 'pd-soft-pointer' ||
+                d.id === 'tutorial-hand' ||
                 d.classList.contains('modal-overlay') ||
                 d.classList.contains('honey-mg-overlay') ||
                 d.classList.contains('win-modal-overlay')
@@ -1960,14 +1964,17 @@ function clearTutorialHand() {
         } catch (e) {}
         old.remove();
     }
+    var oldArrow = document.getElementById('ftue-drag-arrow-svg');
+    if (oldArrow) oldArrow.remove();
     document.querySelectorAll('.hint-pulse').forEach(function (el) {
         if (!el.classList.contains('cell')) el.classList.remove('hint-pulse');
     });
 }
 
-function showTutorialHandTap(targetEl, targetType) {
+function showTutorialHandTap(targetEl, targetType, forceShow) {
     clearTutorialHand();
-    if (!isBoardHintsEnabled()) return;
+    var allowTut = !!forceShow || (typeof ONBOARDING !== 'undefined' && typeof ONBOARDING.isLv1TutorialActive === 'function' && ONBOARDING.isLv1TutorialActive());
+    if (!allowTut && !isBoardHintsEnabled()) return;
     if (!targetEl) return;
     var rect = targetEl.getBoundingClientRect();
     if (!rect.width) return;
@@ -1989,15 +1996,20 @@ function showTutorialHandTap(targetEl, targetType) {
     ], { duration: 850, iterations: Infinity, easing: 'ease-in-out' });
 }
 
-function showTutorialHandDrag(fromEl, toEl) {
+function showTutorialHandDrag(fromEl, toEl, forceShow) {
     clearTutorialHand();
-    if (!isBoardHintsEnabled()) return;
+    var allowTut = !!forceShow || (typeof ONBOARDING !== 'undefined' && typeof ONBOARDING.isLv1TutorialActive === 'function' && ONBOARDING.isLv1TutorialActive());
+    if (!allowTut && !isBoardHintsEnabled()) return;
     if (!fromEl || !toEl) return;
     var r1 = fromEl.getBoundingClientRect();
     var r2 = toEl.getBoundingClientRect();
     if (!r1.width || !r2.width) return;
-    var dx = (r2.left + r2.width * 0.5) - (r1.left + r1.width * 0.5);
-    var dy = (r2.top + r2.height * 0.5) - (r1.top + r1.height * 0.5);
+    var x1 = r1.left + r1.width * 0.5;
+    var y1 = r1.top + r1.height * 0.5;
+    var x2 = r2.left + r2.width * 0.5;
+    var y2 = r2.top + r2.height * 0.5;
+    var dx = x2 - x1;
+    var dy = y2 - y1;
 
     var hand = document.createElement('div');
     hand.id = 'tutorial-hand';
@@ -2006,8 +2018,8 @@ function showTutorialHandDrag(fromEl, toEl) {
     img.alt = '';
     img.className = 'tutorial-hand-img';
     hand.appendChild(img);
-    hand.style.left = (r1.left + r1.width * 0.5) + 'px';
-    hand.style.top = (r1.top + r1.height * 0.5) + 'px';
+    hand.style.left = x1 + 'px';
+    hand.style.top = y1 + 'px';
     document.body.appendChild(hand);
     hand.animate([
         { transform: 'translate(-25%, -20%) scale(1)', opacity: 0.95 },
@@ -2449,6 +2461,8 @@ function updateOrderActionTutorials() {
 }
 
 function checkAndShowTentLv4Hint() {
+    // Ưu tiên hệ thống Mở khóa dần mới: chỉ hướng dẫn vào Trại khi người chơi đã kiếm đủ Bàn + Ghế + Lều
+    if (typeof ONBOARDING !== 'undefined') return false;
     if (levelWon || document.getElementById('modal-overlay') || dragState) return false;
     if (typeof SAVE === 'undefined' || !SAVE || SAVE.tutTentLv4Seen) return false;
 
@@ -2497,15 +2511,24 @@ function checkAndShowTentLv4Hint() {
 function scheduleHint() {
     clearHintVisuals();
     if (hintTimer) clearTimeout(hintTimer);
+    if (levelWon || document.getElementById('modal-overlay')) {
+        hideNpcBubble();
+        if (typeof ONBOARDING !== 'undefined' && typeof ONBOARDING.clearSpotlight === 'function') {
+            ONBOARDING.clearSpotlight();
+        }
+        return;
+    }
+
+    // Luôn ưu tiên kịch bản hướng dẫn 5 bước Level 1 (Progressive Disclosure) ngay cả khi showBoardHints = false
+    if (typeof ONBOARDING !== 'undefined' && typeof ONBOARDING.renderLv1Step === 'function' && ONBOARDING.renderLv1Step(boardData, boardElement)) {
+        return;
+    }
+
     if (!isBoardHintsEnabled()) {
         hideNpcBubble();
         if (typeof CampBuildTutorial !== 'undefined' && CampBuildTutorial.checkBoardTrigger) {
             CampBuildTutorial.checkBoardTrigger();
         }
-        return;
-    }
-    if (levelWon || document.getElementById('modal-overlay')) {
-        hideNpcBubble();
         return;
     }
 
@@ -3335,10 +3358,12 @@ function renderBoard() {
                         if (autoWrap) autoWrap.remove();
                         if (!energyBadge) {
                             energyBadge = document.createElement('img');
-                            energyBadge.src = 'assets/images_webp/board/icon_nangluong_tao.webp';
+                            energyBadge.src = 'assets/images_webp/ui/icon_nangluong.webp';
                             energyBadge.className = 'generator-energy-badge';
                             energyBadge.alt = 'Năng lượng';
                             cell.appendChild(energyBadge);
+                        } else if (energyBadge.getAttribute('src') !== 'assets/images_webp/ui/icon_nangluong.webp') {
+                            energyBadge.src = 'assets/images_webp/ui/icon_nangluong.webp';
                         }
                         if (isDoneLevel) {
                             if (energyBadge.style.opacity !== '0.25') {
@@ -3412,6 +3437,9 @@ function renderBoard() {
     updateBookBadge();
     renderOrders();
     updateUIStats();
+    if (typeof ONBOARDING !== 'undefined' && typeof ONBOARDING.applyVisibility === 'function') {
+        ONBOARDING.applyVisibility();
+    }
     scheduleHint();
     cleanOrphanedFx();
     if (typeof VISUAL_FX !== 'undefined' && VISUAL_FX.syncBoardItemGlows) {
@@ -3545,7 +3573,10 @@ function deliverReadyOrderWithFlight(orderObj, boardCellIdx, targetCardEl) {
 
             // Thưởng EXP cho người chơi và kiểm tra Lên Cấp
             var expGain = (orderObj && orderObj.exp) || ((typeof orderExp === 'function') ? orderExp(itemId) : 15);
-            if (typeof addPlayerExp === 'function') {
+            if (typeof ONBOARDING !== 'undefined' && typeof ONBOARDING.onFirstOrderDelivered === 'function') {
+            ONBOARDING.onFirstOrderDelivered();
+        }
+        if (typeof addPlayerExp === 'function') {
                 addPlayerExp(expGain, function (newLevel) {
                     setTimeout(function () {
                         triggerLevelUp(newLevel);
@@ -3568,6 +3599,9 @@ function deliverReadyOrderWithFlight(orderObj, boardCellIdx, targetCardEl) {
             flyCompletedOrderToPet(targetCardEl, function () {
                 if (typeof recordOrderDelivered === 'function') {
                     recordOrderDelivered(itemId);
+                }
+                if (typeof ONBOARDING !== 'undefined' && typeof ONBOARDING.checkMyCampReadyGuide === 'function') {
+                    ONBOARDING.checkMyCampReadyGuide();
                 }
                 var oIdx = currentOrders.indexOf(orderObj);
                 if (oIdx !== -1) {
@@ -3601,6 +3635,9 @@ function deliverReadyOrderWithFlight(orderObj, boardCellIdx, targetCardEl) {
         if (targetCardEl) spawnFlyingCurrency(targetCardEl, 'gold', rw);
 
         var expGainFallback = (orderObj && orderObj.exp) || ((typeof orderExp === 'function') ? orderExp(itemId) : 15);
+        if (typeof ONBOARDING !== 'undefined' && typeof ONBOARDING.onFirstOrderDelivered === 'function') {
+            ONBOARDING.onFirstOrderDelivered();
+        }
         if (typeof addPlayerExp === 'function') {
             addPlayerExp(expGainFallback, function (newLevel) {
                 setTimeout(function () {
@@ -3619,6 +3656,9 @@ function deliverReadyOrderWithFlight(orderObj, boardCellIdx, targetCardEl) {
         var onDoneOrder = function () {
             if (typeof recordOrderDelivered === 'function') {
                 recordOrderDelivered(itemId);
+            }
+            if (typeof ONBOARDING !== 'undefined' && typeof ONBOARDING.checkMyCampReadyGuide === 'function') {
+                ONBOARDING.checkMyCampReadyGuide();
             }
             var oIdx = currentOrders.indexOf(orderObj);
             if (oIdx !== -1) {
@@ -3642,6 +3682,13 @@ function deliverReadyOrderWithFlight(orderObj, boardCellIdx, targetCardEl) {
             onDoneOrder();
         }
     }
+}
+
+function orderGroupHasHoneyTicket(group) {
+    if (!group || group.isAutoOrder) return false;
+    var honeyUnlockedNow = (typeof ONBOARDING === 'undefined' || ONBOARDING.isFeatureUnlocked('honey'));
+    if (!honeyUnlockedNow) return false;
+    return group.hasHoneyTicket !== undefined ? !!group.hasHoneyTicket : true;
 }
 
 // Cập nhật lại giao diện đơn hàng & bàn cờ khi có sự kiện mới (người chơi chủ động bấm nút NỘP để giao)
@@ -4003,7 +4050,8 @@ function deliverPetOrderGroup(groupIdx) {
         }
 
         // Chuẩn Gossip Harbor: Đơn Tự Động (Auto-Order) xả Max-Level lấy Vàng & Năng lượng nhưng KHÔNG thưởng vé mini-game để tránh farm vé vô hạn
-        var awardMiniTicket = !group.isAutoOrder;
+        // Đồng thời chỉ cộng & bay vé Mini-game cho các nhiệm vụ xuất hiện từ Level 4+ có gắn vé Mật Ong
+        var awardMiniTicket = orderGroupHasHoneyTicket(group);
 
         if (trayEl) {
             spawnFlyingCurrency(trayEl, 'gold', totalGold);
@@ -4019,6 +4067,9 @@ function deliverPetOrderGroup(groupIdx) {
             window.HONEY_MINIGAME.awardTicketFromOrder(null, 1);
         }
 
+        if (typeof ONBOARDING !== 'undefined' && typeof ONBOARDING.onFirstOrderDelivered === 'function') {
+            ONBOARDING.onFirstOrderDelivered();
+        }
         if (typeof addPlayerExp === 'function') {
             addPlayerExp(totalExp, function (newLevel) {
                 if (typeof window !== 'undefined' && window.autoBotRunning) {
@@ -4305,6 +4356,9 @@ function renderOrders() {
         : 4;
     var hasAutoInGroups = groups.some(function (g) { return g && g.isAutoOrder; });
     var effectiveVisibleLimit = hasAutoInGroups ? (maxVisibleGroups + 1) : maxVisibleGroups;
+    if (typeof ONBOARDING !== 'undefined' && typeof ONBOARDING.isLv1HardTutorialActive === 'function' && ONBOARDING.isLv1HardTutorialActive()) {
+        effectiveVisibleLimit = 1;
+    }
 
     // ƯU TIÊN ĐẨY THẺ SẴN SÀNG GIAO (ALL READY) & AUTO-ORDER SANG SÁT MÉP TRÁI (Chuẩn Travel Town / Gossip Harbor)
     var autoSortEnabled = !(typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.multiNpcOrders && GAME_CONFIG.multiNpcOrders.orderTiering && GAME_CONFIG.multiNpcOrders.orderTiering.autoSortReadyLeft === false);
@@ -4450,6 +4504,17 @@ function renderOrders() {
                 if (!rwStack) rwPill.style.display = (allReady && group.orders.length > 0) ? 'none' : 'inline-flex';
             }
             if (rwStack) {
+                var wantTicket = orderGroupHasHoneyTicket(group);
+                var curTicketPill = rwStack.querySelector('.pet-group-ticket-pill');
+                if (wantTicket && !curTicketPill) {
+                    var newTicketPill = document.createElement('div');
+                    newTicketPill.className = 'pet-group-reward-pill pet-group-ticket-pill';
+                    newTicketPill.innerHTML = '<span class="reward-pill-val">1</span>' +
+                        '<img src="assets/Minigame/matong/icon_nhiemvu.png" alt="Vé Mật Ong">';
+                    rwStack.insertBefore(newTicketPill, rwStack.firstChild);
+                } else if (!wantTicket && curTicketPill) {
+                    curTicketPill.remove();
+                }
                 rwStack.style.display = (allReady && group.orders.length > 0) ? 'none' : 'flex';
             }
             if (topRow || trayWrap) {
@@ -4588,7 +4653,7 @@ function renderOrders() {
                     '<img src="assets/images_webp/ui/icon_nangluong.webp" alt="Năng lượng">';
                 rewardStack.appendChild(autoEnergyPill);
             }
-        } else {
+        } else if (orderGroupHasHoneyTicket(group)) {
             var ticketPill = document.createElement('div');
             ticketPill.className = 'pet-group-reward-pill pet-group-ticket-pill';
             ticketPill.innerHTML = '<span class="reward-pill-val">1</span>' +
@@ -5095,6 +5160,9 @@ function executeMoveAndEffects(fromIdx, toIdx) {
             }
         }
 
+        if (typeof ONBOARDING !== 'undefined' && typeof ONBOARDING.onMergePerformed === 'function') {
+            ONBOARDING.onMergePerformed(res, brokenWebIndices.length > 0, boardData);
+        }
         renderBoard();
         if (typeof VISUAL_FX !== 'undefined' && VISUAL_FX.gsapElasticMergePop) {
             VISUAL_FX.gsapElasticMergePop(boardElement.children[res.index], res.newId);
@@ -5146,6 +5214,9 @@ function onPointerDown(e) {
     var idx = parseInt(cell.dataset.index);
     var item = boardData[idx];
     if (!item || !item.id || item.isLocked || item.isRock) return;
+    if (typeof ONBOARDING !== 'undefined' && typeof ONBOARDING.canInteractCell === 'function' && !ONBOARDING.canInteractCell(idx, boardData)) {
+        return;
+    }
 
     clearHintVisuals();
     hideNpcBubble();
@@ -5352,7 +5423,12 @@ function onPointerUp(e) {
             }
         }
         if (target && boardElement.contains(target)) {
-            executeMoveAndEffects(from, parseInt(target.dataset.index));
+            var targetIdx = parseInt(target.dataset.index);
+            if (typeof ONBOARDING !== 'undefined' && typeof ONBOARDING.canInteractCell === 'function' && !ONBOARDING.canInteractCell(targetIdx, boardData)) {
+                scheduleHint();
+                return;
+            }
+            executeMoveAndEffects(from, targetIdx);
         } else {
             scheduleHint();
         }
@@ -5618,6 +5694,9 @@ function flyItemFromGenerator(sourceEl, targetIdx, itemId, itemLv, delayMs, onLa
 function spawnFromGenerator(gen, cellElement) {
     if (isLevelCompleted()) return;
     if (playerEnergy <= 0) {
+        if (typeof ONBOARDING !== 'undefined' && typeof ONBOARDING.checkLowEnergyHoneyNudge === 'function') {
+            ONBOARDING.checkLowEnergyHoneyNudge(playerEnergy);
+        }
         openEnergyShop();
         return;
     }
@@ -5674,6 +5753,12 @@ function spawnFromGenerator(gen, cellElement) {
 
     var spawnedItem = lastSpawnResult ? lastSpawnResult.id : null;
     var spawnedLv = (lastSpawnResult && lastSpawnResult.itemLv) || 1;
+    if (typeof ONBOARDING !== 'undefined' && typeof ONBOARDING.onGeneratorSpawned === 'function') {
+        ONBOARDING.onGeneratorSpawned(gen.id, spawnedItem, boardData);
+    }
+    if (playerEnergy <= 5 && typeof ONBOARDING !== 'undefined' && typeof ONBOARDING.checkLowEnergyHoneyNudge === 'function') {
+        ONBOARDING.checkLowEnergyHoneyNudge(playerEnergy);
+    }
     playSound('spawn', spawnedItem);
     renderBoard();
 
@@ -5690,6 +5775,9 @@ function spawnFromGenerator(gen, cellElement) {
 function bulkSpawnFromGenerator(gen, cellElement) {
     if (isLevelCompleted()) return;
     if (playerEnergy <= 0) {
+        if (typeof ONBOARDING !== 'undefined' && typeof ONBOARDING.checkLowEnergyHoneyNudge === 'function') {
+            ONBOARDING.checkLowEnergyHoneyNudge(playerEnergy);
+        }
         openEnergyShop();
         return;
     }
@@ -5775,6 +5863,9 @@ var lastTapTime = 0;
 
 function handleCellClick(e, cellElement) {
     var index = parseInt(cellElement.dataset.index);
+    if (typeof ONBOARDING !== 'undefined' && typeof ONBOARDING.canInteractCell === 'function' && !ONBOARDING.canInteractCell(index, boardData)) {
+        return;
+    }
 
     // Phát hiện chạm 2 lần liên tiếp (double-tap trên màn hình cảm ứng)
     var now = Date.now();
@@ -5888,6 +5979,22 @@ function openEnergyShop() {
         secLeft: regenSecLeft,
         isIdle: !isUserInteracting(),
         adsLeft: getAdsLeft('energy'),
+        dailyFreeEnergyAvailable: (typeof ONBOARDING !== 'undefined' && ONBOARDING.isDailyFreeEnergyAvailable()),
+        onClaimDailyFreeEnergy: function () {
+            if (typeof ONBOARDING === 'undefined' || !ONBOARDING.claimDailyFreeEnergy()) {
+                showToast('Hôm nay bạn đã nhận Quà Năng lượng miễn phí rồi!');
+                return;
+            }
+            var freeAmt = 20;
+            playerEnergy = Math.min(getEnergyOverflowCap(), playerEnergy + freeAmt);
+            if (typeof SAVE !== 'undefined' && SAVE) SAVE.energy = playerEnergy;
+            playSound('bonus');
+            updateUIStats();
+            saveGame();
+            var targetEl = document.getElementById('btn-refill-energy') || document.body;
+            spawnFlyingCurrency(targetEl, 'energy', freeAmt);
+            showToast('Nhận Quà Miễn Phí Mỗi Ngày +' + freeAmt + ' Năng lượng!');
+        },
         onBuyGems: function (pack) {
             var gemCost = (pack && typeof pack.gemCost === 'number') ? pack.gemCost : GEM_ENERGY_PRICE;
             var energyAmt = (pack && typeof pack.energy === 'number') ? pack.energy : GEM_ENERGY_PACK;
@@ -6071,6 +6178,14 @@ function updateSellButton(itemId) {
         btnSell.style.display = 'inline-flex';
         if (rightCol) rightCol.style.display = 'flex';
     } else {
+        if (typeof ONBOARDING !== 'undefined' && !ONBOARDING.isFeatureUnlocked('sell')) {
+            btnSell.classList.add('disabled');
+            btnSell.style.display = 'none';
+            if (rightCol) rightCol.style.display = 'none';
+            if (sellPriceUI) sellPriceUI.innerText = '0';
+            if (sellBtnTextUI) sellBtnTextUI.innerText = sellWord;
+            return;
+        }
         var p = (typeof sellPrice === 'function') ? sellPrice(itemId) : 0;
         if (p <= 0) {
             btnSell.classList.add('disabled');
@@ -6378,6 +6493,7 @@ function openGeneratorRestModal(genCell, cellIdx) {
     var genImg = (typeof getItemImagePath === 'function') ? getItemImagePath(genCell.id) : '';
     var gemCost = st.skipGemCost || 2;
     var canAd = (typeof simulateWatchAd === 'function');
+    var rubyIconHtml = '<img class="inline-ui-icon" src="assets/images_webp/ui/icon_ruby.webp" alt="Kim cương">';
 
     var html =
         '<div class="kw-modal-shell gen-rest-modal-shell" data-rest-cell-idx="' + cellIdx + '">' +
@@ -6400,7 +6516,7 @@ function openGeneratorRestModal(genCell, cellIdx) {
                 '</div>' +
             '</div>' +
             '<div class="gen-rest-actions">' +
-                '<button type="button" class="modal-btn primary kw-wide-action-btn" id="btn-gen-rest-gem">Hồi Ngay (' + gemCost + ' 💎)</button>' +
+                '<button type="button" class="modal-btn primary kw-wide-action-btn" id="btn-gen-rest-gem"><span>Hồi Ngay (<span id="gen-rest-gem-cost">' + gemCost + '</span> ' + rubyIconHtml + ')</span></button>' +
                 (canAd ? '<button type="button" class="modal-btn gem-btn kw-wide-action-btn" id="btn-gen-rest-ad">Xem Ads Hồi Miễn Phí</button>' : '') +
                 '<button type="button" class="kw-subtle-link-btn" id="btn-gen-rest-close">Chờ tự hồi phục</button>' +
             '</div>' +
@@ -6427,13 +6543,15 @@ function openGeneratorRestModal(genCell, cellIdx) {
     var gemBtn = overlay.querySelector('#btn-gen-rest-gem');
     if (gemBtn) {
         gemBtn.onclick = function () {
-            if (playerGems < gemCost) {
+            var curSt = (typeof getGeneratorRestState === 'function') ? getGeneratorRestState(genCell, boardData) : null;
+            var curCost = (curSt && curSt.skipGemCost) ? curSt.skipGemCost : gemCost;
+            if (playerGems < curCost) {
                 playSound('error');
                 closeModal();
                 openGemShop();
                 return;
             }
-            playerGems -= gemCost;
+            playerGems -= curCost;
             SAVE.gems = playerGems;
             saveGame();
             wakeNowAndRefresh();
@@ -6498,8 +6616,10 @@ function tickBoardAutoGenerators() {
             var liveRSt = getGeneratorRestState(openCell, boardData, now);
             var mTime = document.getElementById('gen-rest-modal-time');
             var mFill = document.getElementById('gen-rest-modal-fill');
+            var mCost = document.getElementById('gen-rest-gem-cost');
             if (mTime) mTime.textContent = formatGenRestTime(liveRSt.remainingMs);
             if (mFill) mFill.style.width = Math.max(4, liveRSt.pct || 0) + '%';
+            if (mCost && liveRSt.skipGemCost) mCost.textContent = String(liveRSt.skipGemCost);
         }
     }
 
@@ -6710,6 +6830,11 @@ function triggerLevelUp(newLevel) {
         lvBadge.classList.remove('lv-badge-levelup-pulse');
         void lvBadge.offsetWidth;
         lvBadge.classList.add('lv-badge-levelup-pulse');
+    }
+
+    // Kích hoạt lộ trình Mở khóa dần (Progressive Disclosure) theo cấp độ mới (Lv.2 -> Lv.5)
+    if (typeof ONBOARDING !== 'undefined' && typeof ONBOARDING.onPlayerLevelUp === 'function') {
+        ONBOARDING.onPlayerLevelUp(newLevel);
     }
 
     // Hiển thị câu chuyện cột mốc mới trên bong bóng thoại của thú cưng
@@ -7121,10 +7246,12 @@ function openCampJourneyModal(playerLevel, playerExp) {
                     '</div>' +
                 '</div>' +
             '</div>' +
-            '<div class="book-chain book-v2-chain profile-v2-section">' +
-                '<div class="book-v2-tab-header"><span class="book-v2-tab-title">Mini game</span></div>' +
-                minigamesHtml +
-            '</div>' +
+            ((typeof ONBOARDING === 'undefined' || ONBOARDING.isFeatureUnlocked('honey'))
+                ? '<div class="book-chain book-v2-chain profile-v2-section">' +
+                    '<div class="book-v2-tab-header"><span class="book-v2-tab-title">Mini game</span></div>' +
+                    minigamesHtml +
+                  '</div>'
+                : '') +
             '<div class="book-chain book-v2-chain profile-v2-section">' +
                 '<div class="book-v2-tab-header"><span class="book-v2-tab-title">Trại của bạn</span></div>' +
                 '<div class="profile-camp-grid">' + campSlotsHtml + '</div>' +
@@ -7235,17 +7362,27 @@ function initGame() {
     }
     window.addEventListener('resize', function () {
         syncBoardFooterWidth();
-        if (document.getElementById('tutorial-hand')) {
+        if (document.getElementById('tutorial-hand') || document.getElementById('ftue-spotlight-layer')) {
             scheduleHint();
         }
     });
     if (btnRefillEnergy) btnRefillEnergy.onclick = () => {
         if (document.getElementById('modal-overlay')) return;
+        if (typeof ONBOARDING !== 'undefined' && !ONBOARDING.isFeatureUnlocked('shop') && playerEnergy > 0) {
+            if (typeof playSound === 'function') playSound('tap');
+            showToast('Cửa hàng năng lượng mở khóa tại Cấp 3!');
+            return;
+        }
         openEnergyShop();
     };
     var btnGemShop = document.getElementById('btn-gem-shop');
     if (btnGemShop) btnGemShop.onclick = () => {
         if (document.getElementById('modal-overlay')) return;
+        if (typeof ONBOARDING !== 'undefined' && !ONBOARDING.isFeatureUnlocked('shop')) {
+            if (typeof playSound === 'function') playSound('tap');
+            showToast('Cửa hàng mở khóa tại Cấp 3!');
+            return;
+        }
         openGemShop();
     };
     var btnCoinShop = document.getElementById('btn-coin-shop');
@@ -7263,6 +7400,11 @@ function initGame() {
     var btnCamp = document.getElementById('btn-camp');
     if (btnCamp) btnCamp.onclick = () => {
         if (document.getElementById('modal-overlay')) return;
+        if (typeof ONBOARDING !== 'undefined' && !ONBOARDING.isFeatureUnlocked('explore')) {
+            if (typeof playSound === 'function') playSound('tap');
+            showToast('🔒 Đạt Cấp 5 để mở Khám Phá các địa điểm cắm trại mới!');
+            return;
+        }
         openCamp(null, null);
     };
 
@@ -7361,6 +7503,11 @@ function initGame() {
             },
             onResetAll: () => {
                 resetSave();
+                if (typeof ONBOARDING !== 'undefined') {
+                    ONBOARDING.clearSpotlight();
+                    ONBOARDING.clearSoftPointer();
+                    ONBOARDING.ensureState();
+                }
                 playerCoins = SAVE.coins;
                 playerGems = SAVE.gems;
                 playerEnergy = SAVE.energy;
@@ -7370,6 +7517,9 @@ function initGame() {
                 updateBookBadge();
                 updateDailyPassUI();
                 updateStarChestUI();
+                if (typeof ONBOARDING !== 'undefined') {
+                    ONBOARDING.applyVisibility();
+                }
                 if (typeof window.HONEY_MINIGAME !== 'undefined' && typeof window.HONEY_MINIGAME.updateHUD === 'function') {
                     window.HONEY_MINIGAME.updateHUD();
                 }
@@ -7453,6 +7603,20 @@ function initGame() {
     }
     updatePowerBoostUI();
     updateStorageUI();
+    if (typeof ONBOARDING !== 'undefined' && typeof ONBOARDING.applyVisibility === 'function') {
+        ONBOARDING.applyVisibility();
+    }
+    // Đồng bộ lại tọa độ lớp tối Spotlight & bàn tay sau khi bố cục & splash ổn định
+    setTimeout(function () {
+        if (typeof ONBOARDING !== 'undefined' && ONBOARDING.isLv1TutorialActive && ONBOARDING.isLv1TutorialActive()) {
+            scheduleHint();
+        }
+    }, 300);
+    setTimeout(function () {
+        if (typeof ONBOARDING !== 'undefined' && ONBOARDING.isLv1TutorialActive && ONBOARDING.isLv1TutorialActive()) {
+            scheduleHint();
+        }
+    }, 1100);
     updateStarChestUI();
     updateBookBadge();
     updateDailyPassUI();

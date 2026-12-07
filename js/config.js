@@ -887,13 +887,8 @@ var GAME_CONFIG = {
         dailyTasks: [
             { id: 'merge_25', type: 'merge', target: 25, title: 'Ghép vật phẩm 25 lần', energy: 20, coins: 5, gems: 0 },
             { id: 'order_3',  type: 'order', target: 3,  title: 'Hoàn thành 3 đơn hàng NPC', energy: 15, coins: 8, gems: 2 },
-            { id: 'camp_1',   type: 'camp',  target: 1,  title: 'Ghé thăm hoặc vuốt ve thú ở Trại', energy: 20, coins: 5, gems: 2 }
-        ],
-        dailyAllClearChest: {
-            energy: 40,
-            coins: 15,
-            gems: 5
-        }
+            { id: 'camp_1',   type: 'camp',  target: 1,  title: 'Vuốt ve thú cưng ở Trại', energy: 20, coins: 5, gems: 2 }
+        ]
     },
 
     // -------------------------------------------------------------------------

@@ -78,12 +78,15 @@
     }
 
     function ensureSaveMinigameState() {
-        if (typeof SAVE === 'undefined' || !SAVE) return { honey: 1, honeyStage: 1, honeyWins: 0 };
+        if (typeof SAVE === 'undefined' || !SAVE) return { honey: 0, honeyStage: 1, honeyWins: 0 };
         if (!SAVE.minigameTickets || typeof SAVE.minigameTickets !== 'object') {
-            SAVE.minigameTickets = { honey: 1, honeyStage: 1, honeyWins: 0 };
+            SAVE.minigameTickets = { honey: 0, honeyStage: 1, honeyWins: 0 };
         }
         if (typeof SAVE.minigameTickets.honey !== 'number' || SAVE.minigameTickets.honey < 0) {
-            SAVE.minigameTickets.honey = 1;
+            SAVE.minigameTickets.honey = 0;
+        }
+        if ((SAVE.playerLevel || 1) < 4 && SAVE.minigameTickets.honey > 0) {
+            SAVE.minigameTickets.honey = 0;
         }
         if (typeof SAVE.minigameTickets.honeyStage !== 'number' || SAVE.minigameTickets.honeyStage < 1) {
             SAVE.minigameTickets.honeyStage = 1;
@@ -106,7 +109,8 @@
         var lbl = document.getElementById('minigame-ticket-label');
         var btn = document.getElementById('btn-minigame-entry');
         var badge = document.getElementById('minigame-ready-dot');
-        var ready = st.honey >= TICKET_TARGET;
+        var honeyAllowed = (typeof ONBOARDING === 'undefined' || ONBOARDING.isFeatureUnlocked('honey'));
+        var ready = honeyAllowed && st.honey >= TICKET_TARGET;
         if (lbl) {
             lbl.textContent = st.honey + '/' + TICKET_TARGET;
         }
@@ -129,14 +133,22 @@
         if (typeof saveGame === 'function') saveGame();
 
         var isReadyNow = st.honey >= TICKET_TARGET;
+        var crossedTarget = (prevTickets < TICKET_TARGET && isReadyNow);
+        var notifyFirstReadyTutorial = function () {
+            if (crossedTarget && typeof ONBOARDING !== 'undefined' && typeof ONBOARDING.triggerSoftTutorial === 'function') {
+                ONBOARDING.triggerSoftTutorial('honey');
+            }
+        };
+
         var targetBtn = document.getElementById('btn-minigame-entry');
         if (!isReadyNow || !sourceEl || !targetBtn || (typeof window !== 'undefined' && window.autoBotRunning)) {
             updateTicketHUD();
+            notifyFirstReadyTutorial();
             return;
         }
 
         // Nếu vừa đạt mốc đủ 5 vé, bật hiển thị nút trước để tấm vé thứ 5 bay thẳng vào icon
-        if (prevTickets < TICKET_TARGET && isReadyNow) {
+        if (crossedTarget) {
             updateTicketHUD();
         }
 
@@ -144,6 +156,7 @@
         var tRect = targetBtn.getBoundingClientRect();
         if (!sRect.width || !tRect.width) {
             updateTicketHUD();
+            notifyFirstReadyTutorial();
             return;
         }
 
@@ -179,11 +192,13 @@
                 if (st.honey === TICKET_TARGET && typeof showToast === 'function') {
                     showToast('Đủ 5/5 vé Mật Ong! Chạm biểu tượng Tổ Ong để đi lấy mật nhé!');
                 }
+                notifyFirstReadyTutorial();
             };
         } else {
             setTimeout(function () {
                 if (flyer.parentNode) flyer.remove();
                 updateTicketHUD();
+                notifyFirstReadyTutorial();
             }, 500);
         }
     }
@@ -558,10 +573,19 @@
     var GUARD_BOX_HALF = 36; // Khoảng di chuyển 72x72px (±36px quanh tâm canh gác)
     var BEE_STING_SPEED = 580;
 
-    function createStageBees(stageNum) {
-        var speedMul = 1 + Math.min(0.24, (stageNum - 1) * 0.04);
-        var coneHalf = (Math.PI / 7.2) * 0.85; // Thu gọn góc quét ra-đa nhẹ (~42 độ) kết hợp bán kính 75%
-        return GUARD_POSTS.map(function (gp, idx) {
+    function createStageBees(stageNum, isEasyTutorialRun) {
+        var speedMul = isEasyTutorialRun ? 0.62 : (1 + Math.min(0.24, (stageNum - 1) * 0.04));
+        var coneHalf = (Math.PI / 7.2) * (isEasyTutorialRun ? 0.72 : 0.85);
+        // Lượt chơi hướng dẫn đầu tiên ở Level 4: chỉ 4 chú ong chậm & ngủ lâu để người chơi dễ thắng và nhận ngay Năng lượng!
+        var sourcePosts = isEasyTutorialRun
+            ? [
+                { x: 78,  y: 706, type: 'ong2', radarMode: 'sweep', baseLook: -1.35, sweepAmp: 1.0,  radarSpeed: 0.95, coneLen: 84, canSleep: true, awakeDur: 2.0, sleepDur: 3.2, sleepOffset: 1.5, phase: 1.0 },
+                { x: 414, y: 612, type: 'ong2', radarMode: 'sweep', baseLook: 1.85,  sweepAmp: 1.05, radarSpeed: 0.95, coneLen: 86, canSleep: true, awakeDur: 2.1, sleepDur: 3.1, sleepOffset: 0.8, phase: 2.4 },
+                { x: 248, y: 372, type: 'ong2', radarMode: 'sweep', baseLook: 1.57,  sweepAmp: 1.05, radarSpeed: 0.95, coneLen: 86, canSleep: true, awakeDur: 2.0, sleepDur: 3.2, sleepOffset: 2.0, phase: 4.9 },
+                { x: 412, y: 152, type: 'ong3', radarMode: 'sweep', baseLook: 1.75,  sweepAmp: 1.05, radarSpeed: 0.95, coneLen: 86, canSleep: true, awakeDur: 2.1, sleepDur: 3.2, sleepOffset: 1.2, phase: 3.5 }
+            ]
+            : GUARD_POSTS;
+        return sourcePosts.map(function (gp, idx) {
             var initLook = (typeof gp.startAngle === 'number') ? gp.startAngle : (gp.baseLook || 1.57);
             return {
                 id: idx,
@@ -610,6 +634,7 @@
         var st = ensureSaveMinigameState();
         var useTickets = !!opts.useTickets && st.honey >= TICKET_TARGET;
         var stageNum = st.honeyStage || 1;
+        var isEasyTutorialRun = (typeof ONBOARDING !== 'undefined' && typeof ONBOARDING.ensureState === 'function' && !ONBOARDING.ensureState().honeyFirstEasyDone);
 
         var HONEY_TIME_LIMIT_SEC = 180; // 3 phút đếm ngược
 
@@ -658,7 +683,11 @@
                 '<div class="honey-mg-guide-banner" id="honey-mg-guide-banner">' +
                     'Kéo muỗng đi theo đường zíc zắc — đứng im khi ra-đa quét qua hoặc chờ ong ngủ!' +
                 '</div>' +
-                '<div class="honey-mg-footer-tip">Mẹo: Đứng im để không bị ong đốt</div>' +
+                '<div class="honey-mg-footer-tip">' +
+                    (isEasyTutorialRun
+                        ? 'Lượt hướng dẫn: Kéo muỗng lên Tổ Mật — đứng im khi ra-đa quét qua!'
+                        : 'Mẹo: Đứng im để không bị ong đốt') +
+                '</div>' +
                 '<div class="honey-mg-result-layer" id="honey-mg-result-layer" style="display:none;"></div>' +
             '</div>';
 
@@ -714,7 +743,7 @@
                 lastPointerY: 0
             },
             keys: {},
-            bees: createStageBees(stageNum),
+            bees: createStageBees(stageNum, isEasyTutorialRun),
             fireflies: [],
             particles: [],
             floatingTexts: [],
@@ -1006,10 +1035,18 @@
         function showCaughtResultCard(reason) {
             if (!resultLayerEl) return;
             var isTimeout = (reason === 'timeout');
-            var canRevive = !isTimeout && !state.reviveUsed && typeof simulateWatchAd === 'function';
-            var reviveBtnHtml = canRevive
-                ? '<button class="modal-btn primary kw-wide-action-btn" id="btn-honey-revive">Xem Ads Ngụy Trang Tiếp (2.8s)</button>'
-                : '';
+            var canWatchAd = (typeof simulateWatchAd === 'function');
+            var hasReplayTickets = (st.honey >= TICKET_TARGET);
+
+            var reviveBtnHtml = canWatchAd
+                ? '<button type="button" class="modal-btn gem-btn honey-lose-revive-btn" id="btn-honey-revive">Xem Ads Để Tiếp Tục</button>'
+                : '<button type="button" class="modal-btn disabled-btn honey-lose-revive-btn" id="btn-honey-revive" disabled>Xem Ads Để Tiếp Tục</button>';
+
+            var retryBtnHtml = hasReplayTickets
+                ? '<button type="button" class="modal-btn primary honey-lose-half-btn" id="btn-honey-retry">Chơi Lại</button>'
+                : '<button type="button" class="modal-btn disabled-btn honey-lose-half-btn" id="btn-honey-retry" disabled>Chơi Lại</button>';
+
+            var quitBtnHtml = '<button type="button" class="modal-btn danger-btn honey-lose-half-btn" id="btn-honey-quit">Thoát</button>';
 
             resultLayerEl.style.display = 'flex';
             resultLayerEl.innerHTML = buildHoneyKemModalHtml(
@@ -1017,28 +1054,33 @@
                 '<div class="kw-summary-banner honey-result-info-card">' +
                     '<div class="honey-result-sub">' +
                         (isTimeout
-                            ? 'Đã hết 3 phút rồi! Hãy thử lại và di chuyển nhanh hơn để kịp lấy mật nhé!'
-                            : (canRevive
-                                ? 'Ra-đa ong vừa quét trúng chiếc muỗng! Bạn có muốn ngụy trang dưới tán lá để đi tiếp ngay tại chỗ không?'
-                                : 'Ra-đa ong vừa quét trúng chiếc muỗng! Hãy canh lúc ra-đa quay đi hoặc chờ chú ong ngủ (Zzz) để chạy qua nhé!')) +
+                            ? 'Đã hết 3 phút rồi! Bạn có thể xem Ads để thêm thời gian đi tiếp hoặc chơi lại nhé!'
+                            : 'Ra-đa ong vừa quét trúng chiếc muỗng! Bạn có muốn xem Ads ngụy trang dưới tán lá để đi tiếp ngay tại chỗ không?') +
                     '</div>' +
                 '</div>' +
-                '<div class="honey-result-actions">' +
-                    reviveBtnHtml +
-                    '<button class="modal-btn gem-btn kw-wide-action-btn" id="btn-honey-retry">Thử Lại Từ Đầu</button>' +
-                    '<button class="kw-subtle-link-btn" id="btn-honey-quit" type="button">Quay về bàn chơi</button>' +
+                '<div class="honey-result-actions honey-lose-actions">' +
+                    '<div class="honey-lose-row1">' + reviveBtnHtml + '</div>' +
+                    '<div class="honey-lose-row2">' +
+                        retryBtnHtml +
+                        quitBtnHtml +
+                    '</div>' +
                 '</div>'
             );
 
             if (typeof enhanceAll3sButtons === 'function') enhanceAll3sButtons(resultLayerEl);
 
             var revBtn = resultLayerEl.querySelector('#btn-honey-revive');
-            if (revBtn) {
+            if (revBtn && canWatchAd) {
                 revBtn.onclick = function () {
-                    simulateWatchAd('Ngụy Trang Lá Rừng Đi Tiếp (2.8s Bất Tử)', function () {
+                    var adTitle = isTimeout ? 'Thêm 60s Đi Tiếp Lấy Mật' : 'Ngụy Trang Lá Rừng Đi Tiếp (2.8s Bất Tử)';
+                    simulateWatchAd(adTitle, function () {
                         if (!activeSession) return;
                         state.reviveUsed = true;
                         state.camouflageTimer = 2.8;
+                        if (isTimeout || state.timeRemaining <= 1) {
+                            state.timeRemaining = 60;
+                            updateTimerHUD(true);
+                        }
                         state.suspicion = 0;
                         state.bees.forEach(function (b) {
                             b.alertLevel = 0;
@@ -1048,15 +1090,22 @@
                         resultLayerEl.style.display = 'none';
                         state.status = 'playing';
                         state.lastTs = performance.now();
-                        spawnFloatingText(state.spoon.x, state.spoon.y - 45, 'NGỤY TRANG 2.8s!', '#69f0ae');
+                        spawnFloatingText(state.spoon.x, state.spoon.y - 45, isTimeout ? '+60 GIÂY ĐI TIẾP!' : 'NGỤY TRANG 2.8s!', '#69f0ae');
                     });
                 };
             }
 
             var retryBtn = resultLayerEl.querySelector('#btn-honey-retry');
-            if (retryBtn) {
+            if (retryBtn && hasReplayTickets) {
                 retryBtn.onclick = function () {
+                    if (st.honey < TICKET_TARGET) return;
                     if (typeof playSound === 'function') playSound('click');
+                    st.honey = Math.max(0, st.honey - TICKET_TARGET);
+                    state.useTickets = true;
+                    state.ticketsConsumed = true;
+                    state.reviveUsed = false;
+                    updateTicketHUD();
+                    if (typeof saveGame === 'function') saveGame();
                     resetRunInPlace();
                 };
             }
@@ -1072,9 +1121,13 @@
 
         function grantHoneyRewards(multiplier) {
             var mul = multiplier || 1;
-            var energyGain = 35 * mul;
-            var goldGain = 20 * mul;
+            var energyGain = (isEasyTutorialRun ? 40 : 35) * mul;
+            var goldGain = (isEasyTutorialRun ? 35 : 20) * mul;
             var gemGain = 3 * mul;
+
+            if (isEasyTutorialRun && typeof ONBOARDING !== 'undefined' && typeof ONBOARDING.ensureState === 'function') {
+                ONBOARDING.ensureState().honeyFirstEasyDone = true;
+            }
 
             if (typeof playerEnergy !== 'undefined') {
                 var eCap = (typeof getEnergyOverflowCap === 'function') ? getEnergyOverflowCap() : 999;
@@ -1116,8 +1169,8 @@
 
         function showWinResultCard() {
             if (!resultLayerEl) return;
-            var baseEnergy = 35;
-            var baseGold = 20;
+            var baseEnergy = isEasyTutorialRun ? 40 : 35;
+            var baseGold = isEasyTutorialRun ? 35 : 20;
             var baseGem = 3;
 
             resultLayerEl.style.display = 'flex';
@@ -1181,7 +1234,7 @@
             state.suspicion = 0;
             state.camouflageTimer = 0;
             state.caughtByBee = null;
-            state.bees = createStageBees(stageNum);
+            state.bees = createStageBees(stageNum, isEasyTutorialRun);
             state.bees.forEach(function (b) {
                 b.x = b.homeX;
                 b.y = b.homeY;

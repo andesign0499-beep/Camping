@@ -132,6 +132,9 @@ function closeModal() {
     modals.forEach(function (m) {
         m.remove();
     });
+    if (typeof ONBOARDING !== 'undefined' && typeof ONBOARDING.checkMyCampReadyGuide === 'function') {
+        ONBOARDING.checkMyCampReadyGuide();
+    }
 }
 
 function createModal(innerHtml, extraClass, titleText) {
@@ -1749,6 +1752,23 @@ function showEnergyShopModal(opts) {
     var adAmt = (typeof AD_REWARDS !== 'undefined' && AD_REWARDS.energy) ? AD_REWARDS.energy.amount : 25;
     var adLeftText = typeof opts.adsLeft === 'number' ? ' • Còn ' + opts.adsLeft + ' lượt hôm nay' : '';
 
+    // 0. Quà Miễn Phí Mỗi Ngày (+20 Năng lượng, mở từ Cấp 3 — tạo thói quen ghé Cửa hàng mỗi ngày)
+    var hasDailyFreeHook = (typeof opts.onClaimDailyFreeEnergy === 'function');
+    var dailyFreeAvail = !!opts.dailyFreeEnergyAvailable;
+    var dailyFreeHtml = hasDailyFreeHook
+        ? '<div class="shop-card starter-card has-badge">' +
+            '<div class="shop-badge kw-badge-wood">QUÀ MỖI NGÀY</div>' +
+            '<div class="shop-card-left">' +
+                '<div class="shop-card-title">+20 ' + ICON_ENERGY_HTML + ' Quà Miễn Phí</div>' +
+                '<div class="shop-card-desc">Ghé Cửa hàng mỗi ngày để nhận ngay +20 Năng lượng miễn phí!</div>' +
+            '</div>' +
+            (dailyFreeAvail
+                ? '<button class="modal-btn primary" id="btn-shop-daily-free">NHẬN NGAY</button>'
+                : '<button class="modal-btn disabled-btn" disabled>ĐÃ NHẬN</button>'
+            ) +
+          '</div>'
+        : '';
+
     var energyGemPacks = (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.energyShop && Array.isArray(GAME_CONFIG.energyShop.gemPacks))
         ? GAME_CONFIG.energyShop.gemPacks
         : [
@@ -1789,6 +1809,7 @@ function showEnergyShopModal(opts) {
             '</div>' +
             '<div class="shop-scroll kw-scroll-area">' +
                 '<div class="kw-card-panel kw-shop-panel">' +
+                    dailyFreeHtml +
                     // 1. Xem Ads nhận năng lượng
                     '<div class="shop-card popular-card has-badge">' +
                         '<div class="shop-badge kw-badge-wood">MIỄN PHÍ</div>' +
@@ -1825,6 +1846,14 @@ function showEnergyShopModal(opts) {
             if (opts.onBuyGems) opts.onBuyGems(pack);
         };
     });
+
+    var dailyFreeBtn = overlay.querySelector('#btn-shop-daily-free');
+    if (dailyFreeBtn && typeof opts.onClaimDailyFreeEnergy === 'function') {
+        dailyFreeBtn.onclick = function () {
+            closeModal();
+            opts.onClaimDailyFreeEnergy();
+        };
+    }
 
     var adBtn = overlay.querySelector('#btn-shop-ad');
     if (adBtn) {
@@ -2487,14 +2516,12 @@ function openDailyPassModal() {
 
         // 2. Khung Nhiệm Vụ Hàng Ngày bên dưới (cuộn xuống để xem & nhận quà)
         var tasks = cfg.dailyTasks || [];
-        var doneTaskCount = 0;
         var tasksHtml = '';
         tasks.forEach(function (t) {
             var cur = Math.min(t.target, (dp.progress && dp.progress[t.type]) || 0);
             var pct = Math.min(100, Math.round((cur / Math.max(1, t.target)) * 100));
             var isDone = cur >= t.target;
             var isClaimed = !!(dp.claimedTasks && dp.claimedTasks[t.id]);
-            if (isDone) doneTaskCount++;
 
             var tBtnHtml = '';
             if (isClaimed) {
@@ -2521,17 +2548,6 @@ function openDailyPassModal() {
                 '</div>';
         });
 
-        var allClear = cfg.dailyAllClearChest || { energy: 40, coins: 600, gems: 5 };
-        var canClaimAllClear = (tasks.length > 0 && doneTaskCount >= tasks.length && !dp.claimedDailyChest);
-        var chestImg = dp.claimedDailyChest
-            ? 'assets/images_webp/ui/icon_ruongmo.webp'
-            : 'assets/images_webp/ui/icon_ruongdong.webp';
-        var allClearBtn = dp.claimedDailyChest
-            ? '<button type="button" class="dp-dt-btn is-done" disabled>✓ Xong</button>'
-            : (canClaimAllClear
-                ? '<button type="button" class="dp-dt-btn is-claim" id="btn-claim-daily-chest">Nhận</button>'
-                : '<button type="button" class="dp-dt-btn is-locked" disabled>' + doneTaskCount + '/' + tasks.length + '</button>');
-
         var dailyTasksSectionHtml = tasks.length > 0 ? (
             '<div class="dp-daily-tasks-card">' +
                 '<div class="dp-dt-head">' +
@@ -2542,14 +2558,6 @@ function openDailyPassModal() {
                     '<span class="dp-dt-reset-pill">' + (isEn ? 'Reset 00:00' : 'Làm mới 00:00') + '</span>' +
                 '</div>' +
                 '<div class="dp-dt-list">' + tasksHtml + '</div>' +
-                '<div class="dp-dt-chest-bar">' +
-                    '<div class="dp-dt-chest-info">' +
-                        '<div class="dp-dt-chest-title">🎁 ' + (isEn ? 'Daily Clear Chest' : 'Rương Hoàn Thành Ngày') + ' (' + doneTaskCount + '/' + tasks.length + ')</div>' +
-                        '<div class="dp-dt-inline-rws">' + formatInlineRewards(allClear) + '</div>' +
-                    '</div>' +
-                    '<img src="' + chestImg + '" class="dp-dt-chest-img" alt="Rương">' +
-                    allClearBtn +
-                '</div>' +
             '</div>'
         ) : '';
 
@@ -2604,20 +2612,6 @@ function openDailyPassModal() {
                 renderPassContent();
             };
         });
-
-        // Gắn sự kiện mở Rương Hoàn Thành Ngày (3/3)
-        var chestBtn = bodyEl.querySelector('#btn-claim-daily-chest');
-        if (chestBtn) {
-            chestBtn.onclick = function (e) {
-                e.stopPropagation();
-                if (dp.claimedDailyChest) return;
-                dp.claimedDailyChest = true;
-                if (typeof playSound === 'function') playSound('win');
-                grantBundleReward(allClear, chestBtn);
-                showToast('🎁 Đã mở Rương Hoàn Thành Ngày!');
-                renderPassContent();
-            };
-        }
     }
 
     renderPassContent();
@@ -3984,9 +3978,6 @@ function openMyCamp() {
         }
     });
     renderMyCampScene();
-    if (typeof recordDailyTaskProgress === 'function') {
-        recordDailyTaskProgress('camp', 1);
-    }
     if (typeof updateBookBadge === 'function') updateBookBadge();
     if (typeof updateStarChestUI === 'function') updateStarChestUI();
     if (window.VISUAL_FX && typeof window.VISUAL_FX.resumeCampPixiFx === 'function') {
@@ -3994,6 +3985,9 @@ function openMyCamp() {
     }
 
     if (typeof playSound === 'function') playSound('click');
+    if (typeof ONBOARDING !== 'undefined' && typeof ONBOARDING.onEnteredMyCamp === 'function') {
+        ONBOARDING.onEnteredMyCamp();
+    }
     runMyCampAutoUpgradeSequence();
 }
 
@@ -4012,6 +4006,13 @@ function closeMyCamp() {
     }
 
     if (typeof playSound === 'function') playSound('click');
+    if (typeof ONBOARDING !== 'undefined' && typeof ONBOARDING.onClosedMyCamp === 'function') {
+        ONBOARDING.onClosedMyCamp(function (newLv) {
+            if (typeof triggerLevelUp === 'function') {
+                setTimeout(function () { triggerLevelUp(newLv); }, 260);
+            }
+        });
+    }
 }
 
 var campAnimTimers = {};
@@ -4356,10 +4357,6 @@ function startCampAnimators() {
                             container.style.transform = 'scale(' + (1.14 + claimed * 0.03) + ') translateY(-' + (6 + claimed * 1.5) + 'px)';
                         }
 
-                        if (claimed === 1 && typeof recordDailyTaskProgress === 'function') {
-                            recordDailyTaskProgress('camp', 1);
-                        }
-
                         if (isFinishedCycle) {
                             updatePetReadyBadge();
                             if (typeof window.updateMyCampNotifyBadge === 'function') window.updateMyCampNotifyBadge();
@@ -4397,6 +4394,9 @@ function startCampAnimators() {
                         container.style.transition = 'transform 0.15s cubic-bezier(0.18, 0.89, 0.32, 1.28)';
                         container.style.transform = 'scale(1.15) translateY(-6px)';
                         if (typeof playSound === 'function') playSound('tap');
+                        if (typeof recordDailyTaskProgress === 'function') {
+                            recordDailyTaskProgress('camp', 1);
+                        }
 
                         if (!isPetRewardReady()) {
                             // Đang trong thời gian hồi 10 phút: chỉ phản hồi hoạt ảnh, không hiện chữ
