@@ -650,6 +650,30 @@ var MYCAMP_CONFIG = {
             height: 'auto',
             zIndex: 13
         },
+        {
+            id: 'caugo',
+            name: 'Cầu gỗ bắc suối (Mua trong mục Trang trí)',
+            type: 'shop_decor',
+            decorId: 'decor_caugo',
+            src: 'assets/images_webp/items_khutrai/item_caugo.webp',
+            left: 245,               // Tọa độ ngang cầu gỗ (px) - BẠN CHỦ ĐỘNG SỬA TẠI ĐÂY
+            top: 255,                // Tọa độ dọc cầu gỗ (px)   - BẠN CHỦ ĐỘNG SỬA TẠI ĐÂY
+            width: 78,               // Chiều rộng cầu gỗ (px)   - BẠN CHỦ ĐỘNG SỬA TẠI ĐÂY
+            height: 'auto',
+            zIndex: 11
+        },
+        {
+            id: 'thuyensup',
+            name: 'Thuyền SUP dã ngoại (Mua trong mục Trang trí)',
+            type: 'shop_decor',
+            decorId: 'decor_thuyensup',
+            src: 'assets/images_webp/items_khutrai/item_thuyensub.webp',
+            left: 315,               // Tọa độ ngang thuyền SUP (px) - BẠN CHỦ ĐỘNG SỬA TẠI ĐÂY
+            top: 304,                // Tọa độ dọc thuyền SUP (px)   - BẠN CHỦ ĐỘNG SỬA TẠI ĐÂY
+            width: 68,               // Chiều rộng thuyền SUP (px)   - BẠN CHỦ ĐỘNG SỬA TẠI ĐÂY
+            height: 'auto',
+            zIndex: 13
+        },
 
         // ==========================================
         // 2. CÁC VẬT DỤNG TRANG BỊ LINH HOẠT (SLOTS)

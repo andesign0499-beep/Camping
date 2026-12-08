@@ -3407,6 +3407,35 @@ body {
     box-sizing: border-box;
 }
 
+.camp-decor-shop-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+}
+
+.camp-decor-shop-thumb {
+    width: auto;
+    height: 56px;
+    padding: 0;
+    margin-bottom: 2px;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    overflow: visible;
+}
+
+.camp-decor-shop-img {
+    width: 52px;
+    height: auto;
+    max-height: 52px;
+    object-fit: contain;
+    filter: drop-shadow(0 2px 4px rgba(58, 32, 12, 0.22));
+}
+
 .pet-card {
     background: #fff8e7;
     border: 2px solid #bcaaa4;

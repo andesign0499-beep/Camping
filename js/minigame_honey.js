@@ -67,6 +67,7 @@
         catWin: ASSET_DIR + 'meo_win.png',
         catLose: ASSET_DIR + 'meo_lose.png',
         goBtn: ASSET_DIR + 'btn_go.webp',
+        bubble: 'assets/images_webp/items/icon_bongbong.webp',
         ticketIcon: ASSET_DIR + 'icon_nhiemvu.png',
         entryThumb: ASSET_DIR + 'img_ve.png',
         popupBg: ASSET_DIR + 'popup_bg.jpg',
@@ -811,6 +812,7 @@
             cat: {
                 pathDist: 0,
                 animDist: 0,
+                lastStepFrame: -1,
                 speed: 0,
                 isMoving: false,
                 x: initPathPt.x,
@@ -1345,6 +1347,7 @@
             updateTimerHUD(true);
             state.cat.pathDist = 0;
             state.cat.animDist = 0;
+            state.cat.lastStepFrame = -1;
             state.cat.speed = 0;
             state.cat.isMoving = false;
             state.cat.x = startPt.x;
@@ -1415,6 +1418,11 @@
                     if (movedDist > 0.01) {
                         state.cat.animDist += movedDist;
                         isCatMoving = true;
+                        var curStepFrame = Math.floor(state.cat.animDist / CAT_STRIDE_PX);
+                        if (curStepFrame !== state.cat.lastStepFrame) {
+                            state.cat.lastStepFrame = curStepFrame;
+                            if (typeof playSound === 'function') playSound('cat_crawl', curStepFrame % 2);
+                        }
                     }
                 } else {
                     state.cat.speed = 0;
@@ -1916,24 +1924,28 @@
                 ctx.translate(px, py);
 
                 var pkGlow = ctx.createRadialGradient(0, 0, 4, 0, 0, 24);
-                pkGlow.addColorStop(0, 'rgba(255, 241, 118, 0.72)');
+                pkGlow.addColorStop(0, 'rgba(255, 241, 118, 0.58)');
                 pkGlow.addColorStop(1, 'rgba(255, 213, 79, 0)');
                 ctx.fillStyle = pkGlow;
                 ctx.beginPath();
                 ctx.arc(0, 0, 24, 0, Math.PI * 2);
                 ctx.fill();
 
-                ctx.fillStyle = 'rgba(255, 250, 232, 0.92)';
-                ctx.strokeStyle = '#f59e0b';
-                ctx.lineWidth = 2;
+                // Nền màu be ấm chuẩn ô bàn chơi (#EFE1C6), bỏ viền ngoài
+                ctx.fillStyle = '#EFE1C6';
                 ctx.beginPath();
                 ctx.arc(0, 0, 17, 0, Math.PI * 2);
                 ctx.fill();
-                ctx.stroke();
 
                 var pkIm = loadImg(pk.imgSrc);
                 if (pkIm && pkIm.complete && pkIm.naturalWidth) {
-                    ctx.drawImage(pkIm, -13, -13, 26, 26);
+                    ctx.drawImage(pkIm, -12, -12, 24, 24);
+                }
+
+                // Lớp bong bóng phủ phía trên giống vật phẩm bong bóng trong game
+                var bblIm = loadImg(SCENE_IMAGES_SRC.bubble);
+                if (bblIm && bblIm.complete && bblIm.naturalWidth) {
+                    ctx.drawImage(bblIm, -19, -19, 38, 38);
                 }
 
                 ctx.fillStyle = '#78350f';

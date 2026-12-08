@@ -14,6 +14,7 @@
         merges: 0,
         taps: 0,
         generatorsPlaced: 0,
+        restSkips: 0,
         energySpent: 0
     };
 
@@ -608,9 +609,50 @@
             if (modalEl2) modalEl2.remove();
         }
 
-        // 5.3. Chọn máy phát thông minh: Ưu tiên hoàn thành món đơn hàng nào cần ÍT năng lượng/đơn vị còn thiếu nhất trước
-        // để nhanh chóng cất món đó lên khay, giải phóng tối đa mặt bằng cho món khó!
-        var targetGen = 'generator_cooler';
+        // 5.3. Chọn máy phát thông minh & tự đổi máy phát khi hết lượt bấm / mua thêm lượt bấm ngay
+        function isGenResting(cellObj) {
+            if (!cellObj || !cellObj.id) return false;
+            if (typeof getGeneratorRestState === 'function') {
+                return !!getGeneratorRestState(cellObj, boardData).isResting;
+            }
+            return !!(typeof cellObj.restUntil === 'number' && cellObj.restUntil > Date.now());
+        }
+
+        function findGenIdxOnBoard(genId, requireReady) {
+            for (var gi = 0; gi < boardData.length; gi++) {
+                var gc = boardData[gi];
+                if (gc && gc.id === genId && !gc.isRock && !gc.isLocked && !gc.isBubble) {
+                    if (!requireReady || !isGenResting(gc)) return gi;
+                }
+            }
+            return -1;
+        }
+
+        function wakeRestingGenForBot(cellObj) {
+            if (!cellObj || !isGenResting(cellObj)) return false;
+            var cost = (typeof getGeneratorRestState === 'function')
+                ? (getGeneratorRestState(cellObj, boardData).skipGemCost || 2)
+                : 2;
+            if (typeof playerGems !== 'undefined') {
+                if (playerGems < cost) playerGems += 20;
+                playerGems -= cost;
+                if (typeof SAVE !== 'undefined' && SAVE) SAVE.gems = playerGems;
+            }
+            if (typeof finishGeneratorRestImmediately === 'function') {
+                finishGeneratorRestImmediately(cellObj);
+            } else {
+                cellObj.restUntil = 0;
+                cellObj.restTotalMs = 0;
+                cellObj.chargesLeft = 99;
+            }
+            autoBotStats.restSkips = (autoBotStats.restSkips || 0) + 1;
+            if (typeof persistCurrentBoardState === 'function') persistCurrentBoardState();
+            if (typeof renderBoard === 'function') renderBoard();
+            if (typeof updateUIStats === 'function') updateUIStats();
+            return true;
+        }
+
+        var candidateGens = [];
         if (unsatisfied.length > 0) {
             var sortedUnsatisfied = unsatisfied.slice().sort(function (oA, oB) {
                 var lnA = getItemLineHelper(oA.id);
@@ -623,54 +665,74 @@
                 return reqA - reqB;
             });
 
-            var bestMissing = sortedUnsatisfied[0];
-            var fLine = getItemLineHelper(bestMissing.id);
-            if (typeof getGeneratorForLine === 'function') {
-                targetGen = getGeneratorForLine(fLine);
-            } else if (typeof GENERATOR_BRANCH_MAP !== 'undefined') {
-                for (var gId in GENERATOR_BRANCH_MAP) {
-                    if (GENERATOR_BRANCH_MAP[gId].indexOf(fLine) !== -1) {
-                        targetGen = gId;
-                        break;
+            sortedUnsatisfied.forEach(function (ordItem) {
+                var fLine = getItemLineHelper(ordItem.id);
+                var gForLine = 'generator_cooler';
+                if (typeof getGeneratorForLine === 'function') {
+                    gForLine = getGeneratorForLine(fLine);
+                } else if (typeof GENERATOR_BRANCH_MAP !== 'undefined') {
+                    for (var gId in GENERATOR_BRANCH_MAP) {
+                        if (GENERATOR_BRANCH_MAP[gId].indexOf(fLine) !== -1) {
+                            gForLine = gId;
+                            break;
+                        }
                     }
                 }
-            }
+                if (gForLine && candidateGens.indexOf(gForLine) === -1) {
+                    candidateGens.push(gForLine);
+                }
+            });
         }
+        if (candidateGens.length === 0) candidateGens.push('generator_cooler');
 
-        // 4.4. Tìm ô chứa máy phát mục tiêu trên bàn cờ
+        // Ưu tiên 1: Chọn máy phát đang CÒN LƯỢT BẤM (tự đổi sang máy phát khác nếu máy ưu tiên đang nghỉ)
         var genCellIdx = -1;
-        boardData.forEach(function (c, idx) {
-            if (c && c.id === targetGen && !c.isRock && !c.isLocked) {
-                genCellIdx = idx;
+        for (var cg = 0; cg < candidateGens.length; cg++) {
+            var readyIdx = findGenIdxOnBoard(candidateGens[cg], true);
+            if (readyIdx !== -1) {
+                genCellIdx = readyIdx;
+                break;
             }
-        });
-
-        // Nếu máy phát chưa có trên bàn cờ, lập tức lôi vào
-        if (genCellIdx === -1) {
-            if (typeof placePendingGeneratorOnBoard === 'function') {
-                placePendingGeneratorOnBoard(targetGen, -1);
-            }
-            boardData.forEach(function (c, idx) {
-                if (c && c.id === targetGen && !c.isRock && !c.isLocked) {
-                    genCellIdx = idx;
-                }
-            });
         }
 
-        // Fallback nếu vẫn không thấy máy phát đó, dùng máy phát bất kỳ có trên bàn
+        // Ưu tiên 2: Nếu chưa có máy phát mục tiêu nào sẵn sàng -> thử đặt máy phát chờ hoặc chọn máy ưu tiên để mua hồi ngay
         if (genCellIdx === -1) {
-            boardData.forEach(function (c, idx) {
-                if (c && GENERATORS[c.id] && !c.isRock && !c.isLocked) {
-                    genCellIdx = idx;
-                }
-            });
+            var primaryGen = candidateGens[0];
+            genCellIdx = findGenIdxOnBoard(primaryGen, false);
+            if (genCellIdx === -1 && typeof placePendingGeneratorOnBoard === 'function') {
+                placePendingGeneratorOnBoard(primaryGen, -1);
+                genCellIdx = findGenIdxOnBoard(primaryGen, false);
+            }
         }
 
-        // 4.5. Thực hiện bấm máy phát
+        // Ưu tiên 3: Fallback sang bất kỳ máy phát nào đang rảnh trên bàn, hoặc máy phát bất kỳ
+        if (genCellIdx === -1) {
+            for (var fi = 0; fi < boardData.length; fi++) {
+                var fc = boardData[fi];
+                if (fc && GENERATORS[fc.id] && !fc.isRock && !fc.isLocked && !fc.isBubble && !isGenResting(fc)) {
+                    genCellIdx = fi;
+                    break;
+                }
+            }
+        }
+        if (genCellIdx === -1) {
+            for (var ai = 0; ai < boardData.length; ai++) {
+                var ac = boardData[ai];
+                if (ac && GENERATORS[ac.id] && !ac.isRock && !ac.isLocked && !ac.isBubble) {
+                    genCellIdx = ai;
+                    break;
+                }
+            }
+        }
+
+        // 4.5. Nếu máy phát đã chọn đang nghỉ -> mua hồi ngay để bấm tiếp; sau đó thực hiện bấm máy phát
         if (genCellIdx !== -1) {
             var gridBoard = document.getElementById('grid-board');
-            var cellEl = gridBoard && gridBoard.children[genCellIdx];
             var genItem = boardData[genCellIdx];
+            if (genItem && isGenResting(genItem)) {
+                wakeRestingGenForBot(genItem);
+            }
+            var cellEl = gridBoard && gridBoard.children[genCellIdx];
             if (cellEl && genItem) {
                 if (typeof handleGeneratorClick === 'function') {
                     handleGeneratorClick(genItem, cellEl);
@@ -679,7 +741,7 @@
                 }
                 autoBotStats.taps++;
                 autoBotStats.energySpent++;
-                // Đóng trạm năng lượng nếu vô tình mở ra
+                // Đóng popup nếu vô tình mở ra
                 var modalEl3 = document.getElementById('modal-overlay');
                 if (modalEl3) {
                     if (typeof closeModal === 'function') closeModal();
@@ -728,6 +790,7 @@
         }
         if (statsEl) {
             statsEl.innerHTML = 'Đã giao: <b>' + autoBotStats.ordersDelivered + '</b> đơn | Ghép: <b>' + autoBotStats.merges + '</b> | Bấm máy: <b>' + autoBotStats.taps + '</b>' +
+                (autoBotStats.restSkips ? ' | Hồi máy: <b>' + autoBotStats.restSkips + '</b>' : '') +
                 (autoBotStats.generatorsPlaced ? ' | Đặt máy: <b>' + autoBotStats.generatorsPlaced + '</b>' : '');
         }
         if (floatingPill) {

@@ -854,7 +854,22 @@ if (typeof window !== 'undefined') {
     window.getActiveCampLampItemData = getActiveCampLampItemData;
 }
 
-// ---------- 3. CỬA HÀNG (THÚ CƯNG & ĐIỂM ĐẾN) ----------
+// ---------- 3. CỬA HÀNG (ĐIỂM ĐẾN, THÚ CƯNG & TRANG TRÍ) ----------
+var CAMP_DECORS = [
+    {
+        id: 'decor_caugo',
+        name: 'Cầu Gỗ',
+        img: 'assets/images_webp/items_khutrai/item_caugo.webp',
+        price: 35
+    },
+    {
+        id: 'decor_thuyensup',
+        name: 'Thuyền SUP',
+        img: 'assets/images_webp/items_khutrai/item_thuyensub.webp',
+        price: 50
+    }
+];
+
 function openCamp(highlightLevel, onBack, initialTab) {
     var petsList = (typeof PET_CHARACTERS !== 'undefined') ? PET_CHARACTERS : [
         { id: 'character01', name: 'Golden', img: 'assets/images_webp/ui/character01.webp', price: 0 },
@@ -865,12 +880,13 @@ function openCamp(highlightLevel, onBack, initialTab) {
         { id: 'character06', name: 'Xiêm', img: 'assets/images_webp/ui/character06.webp', price: 250 }
     ];
 
-    var defaultTab = (initialTab === 'pets') ? 'pets' : 'locations';
+    var defaultTab = (initialTab === 'pets' || initialTab === 'decor') ? initialTab : 'locations';
 
     var overlay = createModal(
         '<div class="camp-tab-nav">' +
             '<button class="camp-tab-btn btn-3s' + (defaultTab === 'locations' ? ' active' : '') + '" id="tab-btn-locations">' + (typeof I18N !== 'undefined' ? I18N.t('camp.tab_destinations') : 'Điểm đến') + '</button>' +
             '<button class="camp-tab-btn btn-3s' + (defaultTab === 'pets' ? ' active' : '') + '" id="tab-btn-pets">' + (typeof I18N !== 'undefined' ? I18N.t('camp.tab_pets') : 'Thú cưng') + '</button>' +
+            '<button class="camp-tab-btn btn-3s' + (defaultTab === 'decor' ? ' active' : '') + '" id="tab-btn-decor">Trang trí</button>' +
         '</div>' +
         '<div id="camp-pane-locations" class="camp-tab-pane" style="' + (defaultTab === 'locations' ? '' : 'display:none;') + '">' +
             '<div class="modal-sub" id="loc-unlocked-sub">' + (typeof I18N !== 'undefined' ? I18N.t('camp.dest_sub', { count: (SAVE.ownedLocations ? SAVE.ownedLocations.length : 1), total: (typeof CAMP_LOCATIONS !== 'undefined' ? CAMP_LOCATIONS.length : 9) }) : 'Bộ sưu tập bối cảnh điểm đến') + '</div>' +
@@ -884,6 +900,12 @@ function openCamp(highlightLevel, onBack, initialTab) {
                 '<div class="pets-grid" id="pets-grid-container"></div>' +
             '</div>' +
         '</div>' +
+        '<div id="camp-pane-decor" class="camp-tab-pane" style="' + (defaultTab === 'decor' ? '' : 'display:none;') + '">' +
+            '<div class="modal-sub" id="decor-unlocked-sub">Bộ sưu tập đồ trang trí khu trại</div>' +
+            '<div class="pets-scroll-wrap">' +
+                '<div class="pets-grid camp-decor-shop-grid" id="decor-grid-container"></div>' +
+            '</div>' +
+        '</div>' +
         '<div class="modal-buttons dp-bottom-btn-row" id="camp-modal-buttons">' +
             '<button class="modal-btn primary" id="mb-close">' + (typeof I18N !== 'undefined' ? I18N.t('camp.btn_close') : 'Đóng') + '</button>' +
         '</div>',
@@ -893,29 +915,38 @@ function openCamp(highlightLevel, onBack, initialTab) {
 
     var tabBtnPets = overlay.querySelector('#tab-btn-pets');
     var tabBtnLocations = overlay.querySelector('#tab-btn-locations');
+    var tabBtnDecor = overlay.querySelector('#tab-btn-decor');
     var panePets = overlay.querySelector('#camp-pane-pets');
     var paneLocations = overlay.querySelector('#camp-pane-locations');
+    var paneDecor = overlay.querySelector('#camp-pane-decor');
     var petsGridContainer = overlay.querySelector('#pets-grid-container');
     var petsSub = overlay.querySelector('#pets-unlocked-sub');
     var locationsListContainer = overlay.querySelector('#locations-list-container');
     var locSub = overlay.querySelector('#loc-unlocked-sub');
+    var decorGridContainer = overlay.querySelector('#decor-grid-container');
+    var decorSub = overlay.querySelector('#decor-unlocked-sub');
 
     function switchTab(tab) {
         tabBtnPets.classList.toggle('active', tab === 'pets');
         tabBtnLocations.classList.toggle('active', tab === 'locations');
+        if (tabBtnDecor) tabBtnDecor.classList.toggle('active', tab === 'decor');
 
         panePets.style.display = (tab === 'pets') ? '' : 'none';
         paneLocations.style.display = (tab === 'locations') ? '' : 'none';
+        if (paneDecor) paneDecor.style.display = (tab === 'decor') ? '' : 'none';
 
         if (tab === 'pets') {
             renderPetsGrid();
         } else if (tab === 'locations') {
             renderLocationsList();
+        } else if (tab === 'decor') {
+            renderDecorsGrid();
         }
     }
 
     tabBtnPets.onclick = function () { switchTab('pets'); };
     tabBtnLocations.onclick = function () { switchTab('locations'); };
+    if (tabBtnDecor) tabBtnDecor.onclick = function () { switchTab('decor'); };
 
     function renderPetsGrid() {
         if (!SAVE.ownedPets || !Array.isArray(SAVE.ownedPets)) SAVE.ownedPets = ['character01'];
@@ -1158,8 +1189,107 @@ function openCamp(highlightLevel, onBack, initialTab) {
         });
     }
 
+    function renderDecorsGrid() {
+        if (!decorGridContainer) return;
+        if (!SAVE.ownedDecors || !Array.isArray(SAVE.ownedDecors)) SAVE.ownedDecors = [];
+        if (!SAVE.activeDecors || !Array.isArray(SAVE.activeDecors)) SAVE.activeDecors = SAVE.ownedDecors.slice();
+
+        var ownedCount = SAVE.ownedDecors.length;
+        if (decorSub) {
+            decorSub.innerHTML = 'Đã sở hữu: <b>' + ownedCount + '/' + CAMP_DECORS.length + '</b> đồ trang trí';
+        }
+
+        var html = '';
+        CAMP_DECORS.forEach(function (dc) {
+            var isOwned = SAVE.ownedDecors.includes(dc.id);
+            var isActive = isOwned && SAVE.activeDecors.includes(dc.id);
+            var cardCls = 'pet-card camp-decor-shop-card' + (isActive ? ' is-active' : '');
+
+            var priceHtml = '';
+            if (isOwned) {
+                priceHtml = '<div class="pet-price owned">' + (isActive ? 'Đang hiển thị' : 'Đã sở hữu') + '</div>';
+            } else {
+                priceHtml = '<div class="pet-price">' + dc.price.toLocaleString('vi-VN') + ' ' + ICON_RUBY_HTML + '</div>';
+            }
+
+            var btnHtml = '';
+            if (isActive) {
+                btnHtml = '<button class="pet-action-btn btn-equip" data-decor-toggle="' + dc.id + '">Ẩn đi</button>';
+            } else if (isOwned) {
+                btnHtml = '<button class="pet-action-btn btn-equip" data-decor-toggle="' + dc.id + '">Sử dụng</button>';
+            } else {
+                btnHtml = '<button class="pet-action-btn btn-buy" data-decor-buy="' + dc.id + '">Mua</button>';
+            }
+
+            html += '<div class="' + cardCls + '">' +
+                '<div class="camp-decor-shop-thumb">' +
+                    '<img src="' + dc.img + '" alt="' + dc.name + '" class="camp-decor-shop-img">' +
+                '</div>' +
+                '<div class="pet-name">' + dc.name + '</div>' +
+                priceHtml +
+                btnHtml +
+            '</div>';
+        });
+
+        decorGridContainer.innerHTML = html;
+        enhanceAll3sButtons(decorGridContainer);
+
+        decorGridContainer.querySelectorAll('[data-decor-buy]').forEach(function (btn) {
+            btn.onclick = function () {
+                var decorId = btn.getAttribute('data-decor-buy');
+                var dc = CAMP_DECORS.find(function (x) { return x.id === decorId; });
+                if (!dc) return;
+                var currentGems = (typeof playerGems !== 'undefined') ? playerGems : (SAVE.gems || 0);
+                if (currentGems < dc.price) {
+                    if (typeof playSound === 'function') playSound('error');
+                    showToast('Chưa đủ Kim Cương để mua ' + dc.name + '!');
+                    return;
+                }
+                if (typeof playerGems !== 'undefined') {
+                    playerGems -= dc.price;
+                    SAVE.gems = playerGems;
+                } else {
+                    SAVE.gems = Math.max(0, (SAVE.gems || 0) - dc.price);
+                }
+                if (!SAVE.ownedDecors.includes(decorId)) SAVE.ownedDecors.push(decorId);
+                if (!SAVE.activeDecors.includes(decorId)) SAVE.activeDecors.push(decorId);
+                saveGame();
+
+                if (typeof updateUIStats === 'function') updateUIStats();
+                if (typeof playSound === 'function') playSound('camp_equip');
+                showToast('Đã mua và đặt ' + dc.name + ' vào khu trại!', '#2e7d32');
+                renderDecorsGrid();
+                if (typeof renderMyCampScene === 'function') renderMyCampScene();
+            };
+        });
+
+        decorGridContainer.querySelectorAll('[data-decor-toggle]').forEach(function (btn) {
+            btn.onclick = function () {
+                var decorId = btn.getAttribute('data-decor-toggle');
+                var dc = CAMP_DECORS.find(function (x) { return x.id === decorId; });
+                if (!dc || !SAVE.ownedDecors.includes(decorId)) return;
+                if (!Array.isArray(SAVE.activeDecors)) SAVE.activeDecors = [];
+                var idx = SAVE.activeDecors.indexOf(decorId);
+                if (idx !== -1) {
+                    SAVE.activeDecors.splice(idx, 1);
+                    if (typeof playSound === 'function') playSound('tap');
+                    showToast('Đã cất ' + dc.name + ' khỏi khu trại');
+                } else {
+                    SAVE.activeDecors.push(decorId);
+                    if (typeof playSound === 'function') playSound('camp_equip');
+                    showToast('Đã đặt ' + dc.name + ' vào khu trại!', '#2e7d32');
+                }
+                saveGame();
+                renderDecorsGrid();
+                if (typeof renderMyCampScene === 'function') renderMyCampScene();
+            };
+        });
+    }
+
     if (defaultTab === 'pets') {
         renderPetsGrid();
+    } else if (defaultTab === 'decor') {
+        renderDecorsGrid();
     } else {
         renderLocationsList();
     }
@@ -4731,6 +4861,21 @@ function renderMyCampScene() {
             // Đồng xu bé trên đầu thú cưng (hiển thị khi hết chu kỳ 10 phút để người chơi biết chạm vào nhận tiền)
             html += '<div id="mycamp-pet-ready-coin" class="pet-ready-coin" style="display:none;"><img src="assets/images_webp/ui/icon_glod.webp" class="pet-ready-coin-img" alt="Vàng"></div>';
             html += '</div>';
+            return;
+        }
+
+        if (item.type === 'shop_decor') {
+            var ownedDecors = (SAVE && Array.isArray(SAVE.ownedDecors)) ? SAVE.ownedDecors : [];
+            var activeDecors = (SAVE && Array.isArray(SAVE.activeDecors)) ? SAVE.activeDecors : [];
+            var isDecorShown = ownedDecors.indexOf(item.decorId) !== -1 && activeDecors.indexOf(item.decorId) !== -1;
+            var sElemId = 'mycamp-decor-' + item.id;
+            if (isDecorShown) {
+                html += '<div id="' + sElemId + '" class="mycamp-item mycamp-shop-decor mycamp-' + item.id + '" style="' + style + '" title="' + (item.name || '') + '">';
+                html += '<img src="' + item.src + '" class="mycamp-prop-img" style="' + imgFit + '" alt="' + (item.name || '') + '">';
+                html += '</div>';
+            } else {
+                html += '<div id="' + sElemId + '" class="mycamp-item mycamp-shop-decor mycamp-' + item.id + '" style="' + style + 'display:none;" title="' + (item.name || '') + '"></div>';
+            }
             return;
         }
 

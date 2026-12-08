@@ -937,6 +937,11 @@ function playSound(type, itemId) {
             triggerVibrate([14, 24, 18]);
         } else if (type === 'coin') {
             playCoinChime(typeof itemId === 'number' ? itemId : 0);
+        } else if (type === 'cat_crawl') {
+            // Tiếng bước chân mèo bò êm nhẹ trên cỏ (luân phiên trái/phải)
+            var stepPitch = (itemId === 1) ? 1.07 : 0.95;
+            playTransientSweep(165 * stepPitch, 92 * stepPitch, 0.032, 0.065, 'triangle', 880, 0);
+            playTransientSweep(310 * stepPitch, 200 * stepPitch, 0.018, 0.032, 'sine', 1200, 0);
         } else if (type === 'win') {
             // Khúc nhạc Kalimba Sáng Trong hoàn thành đơn hàng / thắng màn tươi vui (C5 -> E5 -> G5 -> C6 -> E6)
             var winNotes = [523.25, 659.25, 783.99, 1046.50, 1318.51];

@@ -82,6 +82,8 @@ function defaultSave() {
         activePet: 'character01',
         ownedLocations: ['loc_dongdo'],
         activeLocation: 'loc_dongdo',
+        ownedDecors: [],
+        activeDecors: [],
         campItems: [],
         campItemsMigrated: false,
         myCampEquipped: {},
@@ -227,6 +229,8 @@ function loadSave() {
             s.ownedLocations = s.ownedLocations.filter(function (id) { return id !== 'loc_doibu'; });
             if (!s.ownedLocations.includes('loc_dongdo')) s.ownedLocations.unshift('loc_dongdo');
             if (!s.activeLocation || s.activeLocation === 'loc_doibu') s.activeLocation = 'loc_dongdo';
+            if (!Array.isArray(s.ownedDecors)) s.ownedDecors = [];
+            if (!Array.isArray(s.activeDecors)) s.activeDecors = s.ownedDecors.slice();
             if (!Array.isArray(s.campItems)) s.campItems = [];
             if (!s.myCampEquipped || typeof s.myCampEquipped !== 'object') {
                 s.myCampEquipped = {};
