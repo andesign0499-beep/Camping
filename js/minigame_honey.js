@@ -40,13 +40,33 @@
         }
     };
 
+    // Cấu hình chú mèo bò đi lấy mật (6 frame bò liên tục, chiều rộng 44px, tỷ lệ gốc 100x151)
+    var CAT_DRAW_W = 44;
+    var CAT_DRAW_H = 66.44;
+    var CAT_WIN_DRAW_W = 56;
+    var CAT_WIN_DRAW_H = 58;
+    var CAT_MIN_START_SPEED = 42;
+    var CAT_MAX_SPEED = 248;
+    var CAT_ACCEL = 195;
+    var CAT_STRIDE_PX = 14;
+    var CAT_CRAWL_FRAMES = [
+        ASSET_DIR + 'meo2.png',
+        ASSET_DIR + 'meo3.png',
+        ASSET_DIR + 'meo4.png',
+        ASSET_DIR + 'meo5.png',
+        ASSET_DIR + 'meo6.png',
+        ASSET_DIR + 'meo1.png'
+    ];
+
     var SCENE_IMAGES_SRC = {
         bg: ASSET_DIR + 'bg_matong.jpg',
         branch: ASSET_DIR + 'caylon.png',
         hive: ASSET_DIR + 'toong.png',
         bushLeft: ASSET_DIR + 'cauduoi_trai.png',
         bushRight: ASSET_DIR + 'cayduoi_phai.png',
-        spoon: ASSET_DIR + 'muong.png',
+        catWin: ASSET_DIR + 'meo_win.png',
+        catLose: ASSET_DIR + 'meo_lose.png',
+        goBtn: ASSET_DIR + 'btn_go.webp',
         ticketIcon: ASSET_DIR + 'icon_nhiemvu.png',
         entryThumb: ASSET_DIR + 'img_ve.png',
         popupBg: ASSET_DIR + 'popup_bg.jpg',
@@ -75,6 +95,7 @@
         Object.keys(BEE_SPRITE_CONFIG).forEach(function (bk) {
             BEE_SPRITE_CONFIG[bk].frames.forEach(loadImg);
         });
+        CAT_CRAWL_FRAMES.forEach(loadImg);
     }
 
     function ensureSaveMinigameState() {
@@ -626,6 +647,62 @@
         });
     }
 
+    var PATH_REWARD_LEVELS = [2, 4, 6];
+    var PATH_REWARD_FRACTIONS = [0.24, 0.54, 0.81];
+
+    function getRewardItemImgSrc(itemId) {
+        if (typeof getItemImagePath === 'function') return getItemImagePath(itemId);
+        return 'assets/images_webp/items/' + itemId + '.webp';
+    }
+
+    function pickHoneyPathRewardIds() {
+        var lines = [];
+        if (typeof getActiveGeneratorsForOrders === 'function' && typeof GENERATORS !== 'undefined') {
+            var activeGens = getActiveGeneratorsForOrders(typeof boardData !== 'undefined' ? boardData : null);
+            activeGens.forEach(function (gId) {
+                (GENERATORS[gId] || []).forEach(function (dropId) {
+                    var ln = String(dropId).split('_lv')[0];
+                    if (ln && lines.indexOf(ln) === -1) lines.push(ln);
+                });
+            });
+        }
+        if (lines.length === 0) lines = ['ban', 'ghe', 'trai'];
+
+        var pool = lines.slice();
+        for (var i = pool.length - 1; i > 0; i--) {
+            var j = Math.floor(Math.random() * (i + 1));
+            var tmp = pool[i];
+            pool[i] = pool[j];
+            pool[j] = tmp;
+        }
+        return PATH_REWARD_LEVELS.map(function (lv, idx) {
+            var ln = pool[idx % pool.length] || 'ban';
+            return ln + '_lv' + lv;
+        });
+    }
+
+    function createPathPickups() {
+        var ids = pickHoneyPathRewardIds();
+        return ids.map(function (itemId, idx) {
+            var lv = PATH_REWARD_LEVELS[idx] || 2;
+            var dist = ZIGZAG_PATH.totalLen * (PATH_REWARD_FRACTIONS[idx] || 0.5);
+            var pt = getPathPointAtDist(dist);
+            var imgSrc = getRewardItemImgSrc(itemId);
+            loadImg(imgSrc);
+            var cleanName = (typeof getItemCleanName === 'function') ? getItemCleanName(itemId) : ('Cấp ' + lv);
+            return {
+                id: itemId,
+                lv: lv,
+                name: cleanName,
+                imgSrc: imgSrc,
+                dist: dist,
+                x: pt.x,
+                y: pt.y,
+                collected: false
+            };
+        });
+    }
+
     function openHoneyMinigame(opts) {
         opts = opts || {};
         preloadAllAssets();
@@ -681,11 +758,14 @@
                     '</div>' +
                 '</div>' +
                 '<div class="honey-mg-guide-banner" id="honey-mg-guide-banner">' +
-                    'Kéo muỗng đi theo đường zíc zắc — đứng im khi ra-đa quét qua hoặc chờ ong ngủ!' +
+                    'Nhấn giữ nút Go để mèo bò theo đường zíc zắc — buông tay dừng lại khi ra-đa quét qua!' +
                 '</div>' +
+                '<button type="button" class="honey-mg-go-btn" id="btn-honey-go" aria-label="Nhấn giữ để mèo chạy">' +
+                    '<span class="honey-mg-go-label">Go</span>' +
+                '</button>' +
                 '<div class="honey-mg-footer-tip">' +
                     (isEasyTutorialRun
-                        ? 'Lượt hướng dẫn: Kéo muỗng lên Tổ Mật — đứng im khi ra-đa quét qua!'
+                        ? 'Lượt hướng dẫn: Nhấn giữ nút Go cho mèo bò lên Tổ Mật — buông tay để đứng im né ong!'
                         : 'Mẹo: Đứng im để không bị ong đốt') +
                 '</div>' +
                 '<div class="honey-mg-result-layer" id="honey-mg-result-layer" style="display:none;"></div>' +
@@ -701,8 +781,10 @@
         var timerPillEl = root.querySelector('#honey-mg-timer-pill');
         var timerTxtEl = root.querySelector('#honey-mg-timer-txt');
         var bestTxtEl = root.querySelector('#honey-mg-best-txt');
+        var goBtnEl = root.querySelector('#btn-honey-go');
 
         var initPathPt = getPathPointAtDist(0);
+        var initCatAngle = Math.atan2(initPathPt.ty, initPathPt.tx) + Math.PI / 2;
         var state = {
             status: 'playing', // 'playing' | 'sting_attack' | 'caught_anim' | 'caught_modal' | 'win_anim' | 'win_modal'
             elapsed: 0,
@@ -720,27 +802,23 @@
             shakeTimer: 0,
             shakeMag: 0,
             hasMovedOnce: false,
+            goBtnHeld: false,
+            goPointerId: null,
             hive: { x: 262, y: 157, hitY: 198, hitR: 32, bounce: 0 },
-            spoon: {
+            pathPickups: createPathPickups(),
+            collectedPickups: [],
+            pickupsFlushed: false,
+            cat: {
                 pathDist: 0,
-                targetPathDist: 0,
-                movingTimer: 0,
-                x: initPathPt.x + 16,
-                y: initPathPt.y + 30,
-                targetX: initPathPt.x + 16,
-                targetY: initPathPt.y + 30,
-                vx: 0,
-                vy: 0,
-                tilt: 0,
-                headOffsetX: -16,
-                headOffsetY: -30,
-                headRadius: 10
-            },
-            drag: {
-                active: false,
-                pointerId: null,
-                lastPointerX: 0,
-                lastPointerY: 0
+                animDist: 0,
+                speed: 0,
+                isMoving: false,
+                x: initPathPt.x,
+                y: initPathPt.y,
+                targetX: initPathPt.x,
+                targetY: initPathPt.y,
+                angle: initCatAngle,
+                hitRadius: 12
             },
             keys: {},
             bees: createStageBees(stageNum, isEasyTutorialRun),
@@ -810,26 +888,7 @@
         resizeCanvas();
         window.addEventListener('resize', resizeCanvas);
 
-        function clientToLogical(clientX, clientY) {
-            var rect = canvas.getBoundingClientRect();
-            var sx = W / Math.max(1, rect.width);
-            var sy = H / Math.max(1, rect.height);
-            return {
-                x: (clientX - rect.left) * sx,
-                y: (clientY - rect.top) * sy
-            };
-        }
-
-        function onPointerDown(e) {
-            if (state.status !== 'playing') return;
-            if (e.target && e.target.closest && e.target.closest('.honey-mg-topbar, .honey-mg-result-layer')) return;
-            e.preventDefault();
-            var pt = clientToLogical(e.clientX, e.clientY);
-            state.drag.active = true;
-            state.drag.pointerId = e.pointerId;
-            state.drag.lastPointerX = pt.x;
-            state.drag.lastPointerY = pt.y;
-
+        function markFirstMoveAndConsumeTicket() {
             if (!state.hasMovedOnce) {
                 state.hasMovedOnce = true;
                 if (guideBannerEl) guideBannerEl.classList.add('is-faded');
@@ -842,41 +901,67 @@
             }
         }
 
-        function onPointerMove(e) {
-            if (!state.drag.active || e.pointerId !== state.drag.pointerId) return;
-            if (state.status !== 'playing') return;
-            e.preventDefault();
-            var pt = clientToLogical(e.clientX, e.clientY);
-            var stepDx = pt.x - state.drag.lastPointerX;
-            var stepDy = pt.y - state.drag.lastPointerY;
-            state.drag.lastPointerX = pt.x;
-            state.drag.lastPointerY = pt.y;
-            var nextPathDist = projectMoveOntoZigzagPath(state.spoon.targetPathDist, stepDx, stepDy);
-            if (Math.abs(nextPathDist - state.spoon.targetPathDist) > 0.35) {
-                state.spoon.movingTimer = 0.09;
-            }
-            state.spoon.targetPathDist = nextPathDist;
+        function releaseGoHold() {
+            state.goBtnHeld = false;
+            state.goPointerId = null;
+            state.cat.speed = 0;
+            state.cat.isMoving = false;
+            if (goBtnEl) goBtnEl.classList.remove('is-pressed');
         }
 
-        function onPointerUp(e) {
-            if (state.drag.active && e.pointerId === state.drag.pointerId) {
-                state.drag.active = false;
-                state.drag.pointerId = null;
-                state.spoon.movingTimer = 0;
+        function onGoPointerDown(e) {
+            if (state.status !== 'playing') return;
+            if (e.button !== undefined && e.button !== 0) return;
+            e.preventDefault();
+            e.stopPropagation();
+            state.goBtnHeld = true;
+            state.goPointerId = e.pointerId;
+            if (goBtnEl) {
+                goBtnEl.classList.add('is-pressed');
+                if (goBtnEl.setPointerCapture && e.pointerId !== undefined) {
+                    try { goBtnEl.setPointerCapture(e.pointerId); } catch (err) {}
+                }
             }
+            markFirstMoveAndConsumeTicket();
+        }
+
+        function onGoPointerUp(e) {
+            if (!state.goBtnHeld) return;
+            if (e && e.pointerId !== undefined && state.goPointerId !== null && e.pointerId !== state.goPointerId) return;
+            releaseGoHold();
+        }
+
+        function onWindowBlur() {
+            releaseGoHold();
+            state.keys = {};
+        }
+
+        function isGoKeyHeld() {
+            return !!(state.keys[' '] || state.keys.Spacebar || state.keys.ArrowUp || state.keys.w || state.keys.W);
         }
 
         function onKeyDown(e) {
             state.keys[e.key] = true;
+            if (state.status === 'playing' && isGoKeyHeld()) {
+                if (goBtnEl) goBtnEl.classList.add('is-pressed');
+                markFirstMoveAndConsumeTicket();
+            }
         }
         function onKeyUp(e) {
             state.keys[e.key] = false;
+            if (!state.goBtnHeld && !isGoKeyHeld()) {
+                if (goBtnEl) goBtnEl.classList.remove('is-pressed');
+            }
         }
 
-        canvas.addEventListener('pointerdown', onPointerDown, { passive: false });
-        window.addEventListener('pointermove', onPointerMove, { passive: false });
-        window.addEventListener('pointerup', onPointerUp);
-        window.addEventListener('pointercancel', onPointerUp);
+        if (goBtnEl) {
+            goBtnEl.addEventListener('pointerdown', onGoPointerDown, { passive: false });
+            goBtnEl.addEventListener('lostpointercapture', releaseGoHold);
+            goBtnEl.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+        }
+        window.addEventListener('pointerup', onGoPointerUp);
+        window.addEventListener('pointercancel', onGoPointerUp);
+        window.addEventListener('blur', onWindowBlur);
         window.addEventListener('keydown', onKeyDown);
         window.addEventListener('keyup', onKeyUp);
 
@@ -918,10 +1003,17 @@
             });
         }
 
+        function getCatHeadPoint() {
+            return {
+                x: state.cat.x + Math.sin(state.cat.angle) * 8,
+                y: state.cat.y - Math.cos(state.cat.angle) * 8
+            };
+        }
+
         function triggerStingAttack(bee) {
             if (state.status !== 'playing') return;
             state.status = 'sting_attack';
-            state.drag.active = false;
+            releaseGoHold();
             state.caughtByBee = bee;
             bee.aiState = 'sting';
             bee.isSleeping = false;
@@ -934,16 +1026,15 @@
         function triggerCaught(bee) {
             if (state.status !== 'playing' && state.status !== 'sting_attack') return;
             state.status = 'caught_anim';
-            state.drag.active = false;
+            releaseGoHold();
             state.caughtByBee = bee;
             bee.alertLevel = 1;
             state.shakeTimer = 0.42;
             state.shakeMag = 10;
             if (typeof playSound === 'function') playSound('error');
-            var hx = state.spoon.x + state.spoon.headOffsetX;
-            var hy = state.spoon.y + state.spoon.headOffsetY;
-            spawnBurst(hx, hy, ['#ff5252', '#ffab00', '#ffffff'], 22, 185);
-            spawnFloatingText(hx, hy - 34, 'BỊ ONG ĐỐT!', '#ff5252');
+            var hp = getCatHeadPoint();
+            spawnBurst(hp.x, hp.y, ['#ff5252', '#ffab00', '#ffffff'], 22, 185);
+            spawnFloatingText(hp.x, hp.y - 34, 'BỊ ONG ĐỐT!', '#ff5252');
 
             setTimeout(function () {
                 if (!activeSession || state.status !== 'caught_anim') return;
@@ -970,15 +1061,14 @@
         function triggerTimeoutLose() {
             if (state.status !== 'playing') return;
             state.status = 'caught_anim';
-            state.drag.active = false;
+            releaseGoHold();
             state.timeRemaining = 0;
             updateTimerHUD(true);
             state.shakeTimer = 0.36;
             state.shakeMag = 7;
             if (typeof playSound === 'function') playSound('error');
-            var hx = state.spoon.x + state.spoon.headOffsetX;
-            var hy = state.spoon.y + state.spoon.headOffsetY;
-            spawnFloatingText(hx, hy - 34, 'HẾT GIỜ!', '#ff5252');
+            var hp = getCatHeadPoint();
+            spawnFloatingText(hp.x, hp.y - 34, 'HẾT GIỜ!', '#ff5252');
 
             setTimeout(function () {
                 if (!activeSession || state.status !== 'caught_anim') return;
@@ -990,7 +1080,7 @@
         function triggerWinHarvest() {
             if (state.status !== 'playing') return;
             state.status = 'win_anim';
-            state.drag.active = false;
+            releaseGoHold();
             state.hive.bounce = 1;
             if (typeof playSound === 'function') playSound('win');
 
@@ -1005,9 +1095,9 @@
             }
             updateTimerHUD(true);
 
-            // Hút đầu muỗng vào đúng giọt mật tổ ong & nổ pháo hoa mật vàng rực rỡ
-            state.spoon.targetX = state.hive.x - state.spoon.headOffsetX;
-            state.spoon.targetY = state.hive.hitY - state.spoon.headOffsetY + 14;
+            // Đưa chú mèo tiến vào chạm Tổ Mật & nổ pháo hoa mật vàng rực rỡ
+            state.cat.targetX = state.hive.x;
+            state.cat.targetY = state.hive.hitY + 14;
             spawnBurst(state.hive.x, state.hive.hitY + 12, ['#ffd54f', '#ffb300', '#fff9c4', '#ffffff', '#ff8f00'], 36, 230);
             spawnFloatingText(state.hive.x, state.hive.hitY - 30, state.isNewRecord ? 'KỶ LỤC MỚI!' : 'LẤY ĐƯỢC MẬT ONG RỒI!', '#ffd54f');
 
@@ -1051,11 +1141,12 @@
             resultLayerEl.style.display = 'flex';
             resultLayerEl.innerHTML = buildHoneyKemModalHtml(
                 isTimeout ? 'HẾT THỜI GIAN!' : 'BỊ ONG ĐỐT RỒI!',
-                '<div class="kw-summary-banner honey-result-info-card">' +
+                '<div class="kw-summary-banner honey-result-info-card is-lose">' +
+                    '<img src="' + SCENE_IMAGES_SRC.catLose + '" class="honey-result-cat-img is-lose" alt="Mèo thua cuộc">' +
                     '<div class="honey-result-sub">' +
                         (isTimeout
                             ? 'Đã hết 3 phút rồi! Bạn có thể xem Ads để thêm thời gian đi tiếp hoặc chơi lại nhé!'
-                            : 'Ra-đa ong vừa quét trúng chiếc muỗng! Bạn có muốn xem Ads ngụy trang dưới tán lá để đi tiếp ngay tại chỗ không?') +
+                            : 'Ra-đa ong vừa phát hiện chú mèo! Bạn có muốn xem Ads ngụy trang dưới tán lá để đi tiếp ngay tại chỗ không?') +
                     '</div>' +
                 '</div>' +
                 '<div class="honey-result-actions honey-lose-actions">' +
@@ -1086,11 +1177,12 @@
                             b.alertLevel = 0;
                             b.aiState = 'return';
                         });
+                        releaseGoHold();
                         state.caughtByBee = null;
                         resultLayerEl.style.display = 'none';
                         state.status = 'playing';
                         state.lastTs = performance.now();
-                        spawnFloatingText(state.spoon.x, state.spoon.y - 45, isTimeout ? '+60 GIÂY ĐI TIẾP!' : 'NGỤY TRANG 2.8s!', '#69f0ae');
+                        spawnFloatingText(state.cat.x, state.cat.y - 42, isTimeout ? '+60 GIÂY ĐI TIẾP!' : 'NGỤY TRANG 2.8s!', '#69f0ae');
                     });
                 };
             }
@@ -1117,6 +1209,26 @@
                     closeHoneyMinigame();
                 };
             }
+        }
+
+        function flushCollectedPickupsToPouch(showNoticeToast) {
+            if (state.pickupsFlushed || !Array.isArray(state.collectedPickups) || state.collectedPickups.length === 0) return 0;
+            state.pickupsFlushed = true;
+            var added = state.collectedPickups.slice();
+            added.forEach(function (itemId) {
+                if (typeof enqueueRewardItemToPouch === 'function') {
+                    enqueueRewardItemToPouch(itemId);
+                } else if (typeof SAVE !== 'undefined' && SAVE) {
+                    if (!Array.isArray(SAVE.rewardQueue)) SAVE.rewardQueue = [];
+                    SAVE.rewardQueue.push(itemId);
+                }
+            });
+            if (typeof saveGame === 'function') saveGame();
+            if (typeof syncPendingGeneratorDock === 'function') syncPendingGeneratorDock();
+            if (showNoticeToast && typeof showToast === 'function') {
+                showToast('🎁 Đã gửi ' + added.length + ' vật phẩm thưởng vào khay bên trái nút Nhiệm vụ!');
+            }
+            return added.length;
         }
 
         function grantHoneyRewards(multiplier) {
@@ -1147,6 +1259,7 @@
                 st.honeyStage = (st.honeyStage || 1) + 1;
                 st.honeyWins = (typeof st.honeyWins === 'number' ? st.honeyWins : 0) + 1;
             }
+            flushCollectedPickupsToPouch(false);
             if (typeof updateUIStats === 'function') updateUIStats();
             if (typeof saveGame === 'function') saveGame();
 
@@ -1173,16 +1286,22 @@
             var baseGold = isEasyTutorialRun ? 35 : 20;
             var baseGem = 3;
 
+            var pickupRwChips = (state.collectedPickups || []).map(function (pid) {
+                var pLv = parseInt(String(pid).split('_lv')[1], 10) || 2;
+                return '<div class="honey-win-rw-chip"><img src="' + getRewardItemImgSrc(pid) + '" alt=""><span>Lv.' + pLv + '</span></div>';
+            }).join('');
+
             resultLayerEl.style.display = 'flex';
             resultLayerEl.innerHTML = buildHoneyKemModalHtml(
                 'THU HOẠCH MẬT ONG',
                 '<div class="kw-summary-banner honey-result-info-card is-win">' +
-                    '<img src="' + SCENE_IMAGES_SRC.hive + '" class="honey-win-hive-img" alt="Tổ Mật">' +
+                    '<img src="' + SCENE_IMAGES_SRC.catWin + '" class="honey-result-cat-img is-win" alt="Mèo lấy được mật">' +
                     '<div class="honey-result-sub">Tuyệt đỉnh! Bạn đã khéo léo vượt qua đội hình đàn ong và lấy trọn mật vàng óng!<br><b>Thời gian: ' + formatRecordTime(state.lastClearTimeSec) + '</b>' + (state.isNewRecord ? ' <span style="color:var(--popup-status-warning-text, #9C5918);font-weight:600;">(Kỷ lục mới!)</span>' : ' • Kỷ lục: ' + formatRecordTime(st.honeyBestTimeSec)) + '</div>' +
                     '<div class="honey-win-rewards">' +
                         '<div class="honey-win-rw-chip"><img src="assets/images_webp/ui/icon_nangluong.webp" alt=""><span>+' + baseEnergy + '</span></div>' +
                         '<div class="honey-win-rw-chip"><img src="assets/images_webp/ui/icon_glod.webp" alt=""><span>+' + baseGold.toLocaleString('vi-VN') + '</span></div>' +
                         '<div class="honey-win-rw-chip"><img src="assets/images_webp/ui/icon_ruby.webp" alt=""><span>+' + baseGem + '</span></div>' +
+                        pickupRwChips +
                     '</div>' +
                 '</div>' +
                 '<div class="honey-result-actions">' +
@@ -1217,23 +1336,28 @@
 
         function resetRunInPlace() {
             var startPt = getPathPointAtDist(0);
+            releaseGoHold();
             state.status = 'playing';
             state.hasMovedOnce = false;
             state.runElapsed = 0;
             state.timeRemaining = HONEY_TIME_LIMIT_SEC;
             state.isNewRecord = false;
             updateTimerHUD(true);
-            state.spoon.pathDist = 0;
-            state.spoon.targetPathDist = 0;
-            state.spoon.movingTimer = 0;
-            state.spoon.x = startPt.x - state.spoon.headOffsetX;
-            state.spoon.y = startPt.y - state.spoon.headOffsetY;
-            state.spoon.targetX = state.spoon.x;
-            state.spoon.targetY = state.spoon.y;
-            state.spoon.tilt = 0;
+            state.cat.pathDist = 0;
+            state.cat.animDist = 0;
+            state.cat.speed = 0;
+            state.cat.isMoving = false;
+            state.cat.x = startPt.x;
+            state.cat.y = startPt.y;
+            state.cat.targetX = startPt.x;
+            state.cat.targetY = startPt.y;
+            state.cat.angle = Math.atan2(startPt.ty, startPt.tx) + Math.PI / 2;
             state.suspicion = 0;
             state.camouflageTimer = 0;
             state.caughtByBee = null;
+            state.pathPickups = createPathPickups();
+            state.collectedPickups = [];
+            state.pickupsFlushed = false;
             state.bees = createStageBees(stageNum, isEasyTutorialRun);
             state.bees.forEach(function (b) {
                 b.x = b.homeX;
@@ -1275,82 +1399,64 @@
                 state.camouflageTimer = Math.max(0, state.camouflageTimer - dt);
             }
 
-            // Hỗ trợ phím mũi tên / WASD di chuyển dọc theo đường zíc zắc khi test trên máy tính
+            // Nhấn giữ nút Go (hoặc Space / Mũi tên lên): chú mèo tăng tốc dần tới tốc độ tối đa; buông tay dừng ngay lập tức
+            var isCatMoving = false;
             if (state.status === 'playing') {
-                var kbDx = 0;
-                var kbDy = 0;
-                var kbSpeed = 340 * dt;
-                if (state.keys.ArrowLeft || state.keys.a || state.keys.A) kbDx -= kbSpeed;
-                if (state.keys.ArrowRight || state.keys.d || state.keys.D) kbDx += kbSpeed;
-                if (state.keys.ArrowUp || state.keys.w || state.keys.W) kbDy -= kbSpeed;
-                if (state.keys.ArrowDown || state.keys.s || state.keys.S) kbDy += kbSpeed;
-                if (kbDx !== 0 || kbDy !== 0) {
-                    if (!state.hasMovedOnce) {
-                        state.hasMovedOnce = true;
-                        if (guideBannerEl) guideBannerEl.classList.add('is-faded');
-                        if (state.useTickets && !state.ticketsConsumed) {
-                            st.honey = Math.max(0, st.honey - TICKET_TARGET);
-                            state.ticketsConsumed = true;
-                            updateTicketHUD();
-                            if (typeof saveGame === 'function') saveGame();
-                        }
+                var pressingGo = state.goBtnHeld || isGoKeyHeld();
+                if (pressingGo) {
+                    markFirstMoveAndConsumeTicket();
+                    state.cat.speed = Math.min(
+                        CAT_MAX_SPEED,
+                        Math.max(CAT_MIN_START_SPEED, state.cat.speed) + CAT_ACCEL * dt
+                    );
+                    var nextDist = Math.min(ZIGZAG_PATH.totalLen, state.cat.pathDist + state.cat.speed * dt);
+                    var movedDist = nextDist - state.cat.pathDist;
+                    state.cat.pathDist = nextDist;
+                    if (movedDist > 0.01) {
+                        state.cat.animDist += movedDist;
+                        isCatMoving = true;
                     }
-                    var nextKbDist = projectMoveOntoZigzagPath(state.spoon.targetPathDist, kbDx, kbDy);
-                    if (Math.abs(nextKbDist - state.spoon.targetPathDist) > 0.35) {
-                        state.spoon.movingTimer = 0.09;
-                    }
-                    state.spoon.targetPathDist = nextKbDist;
-                }
-            }
-
-            if (state.spoon.movingTimer > 0) {
-                state.spoon.movingTimer = Math.max(0, state.spoon.movingTimer - dt);
-            }
-
-            // Đầu muỗng bám siêu mịn dọc theo đường zíc zắc cố định bo góc 32px; chỉ hút vào tổ khi win_anim
-            var prevX = state.spoon.x;
-            var prevY = state.spoon.y;
-            if (state.status === 'playing') {
-                var diffS = state.spoon.targetPathDist - state.spoon.pathDist;
-                if (Math.abs(diffS) <= 0.05) {
-                    state.spoon.pathDist = state.spoon.targetPathDist;
                 } else {
-                    var smoothAlpha = 1 - Math.exp(-26 * dt);
-                    state.spoon.pathDist += diffS * smoothAlpha;
+                    state.cat.speed = 0;
                 }
-                var curPathPt = getPathPointAtDist(state.spoon.pathDist);
-                state.spoon.x = curPathPt.x - state.spoon.headOffsetX;
-                state.spoon.y = curPathPt.y - state.spoon.headOffsetY;
-                state.spoon.targetX = state.spoon.x;
-                state.spoon.targetY = state.spoon.y;
-            } else if (state.status === 'win_anim' || state.status === 'win_modal') {
-                var toTx = state.spoon.targetX - state.spoon.x;
-                var toTy = state.spoon.targetY - state.spoon.y;
-                var toDist = Math.hypot(toTx, toTy);
-                if (toDist > 0.2) {
-                    var maxSpoonStep = 560 * dt;
-                    var desiredStep = Math.min(toDist, toDist * Math.min(1, dt * 18), maxSpoonStep);
-                    state.spoon.x += (toTx / toDist) * desiredStep;
-                    state.spoon.y += (toTy / toDist) * desiredStep;
+                state.cat.isMoving = isCatMoving;
+
+                var curPathPt = getPathPointAtDist(state.cat.pathDist);
+                state.cat.x = curPathPt.x;
+                state.cat.y = curPathPt.y;
+                state.cat.targetX = state.cat.x;
+                state.cat.targetY = state.cat.y;
+                var desiredAngle = Math.atan2(curPathPt.ty, curPathPt.tx) + Math.PI / 2;
+                state.cat.angle = lerpAngle(state.cat.angle, desiredAngle, Math.min(1, dt * 22));
+            } else {
+                state.cat.speed = 0;
+                state.cat.isMoving = false;
+                if (state.status === 'win_anim' || state.status === 'win_modal') {
+                    var toTx = state.cat.targetX - state.cat.x;
+                    var toTy = state.cat.targetY - state.cat.y;
+                    var toDist = Math.hypot(toTx, toTy);
+                    if (toDist > 0.2) {
+                        var maxCatStep = 420 * dt;
+                        var desiredStep = Math.min(toDist, toDist * Math.min(1, dt * 16), maxCatStep);
+                        state.cat.x += (toTx / toDist) * desiredStep;
+                        state.cat.y += (toTy / toDist) * desiredStep;
+                        state.cat.animDist += desiredStep;
+                    }
                 }
             }
-            var vxSpoon = (state.spoon.x - prevX) / Math.max(0.001, dt);
-            var vySpoon = (state.spoon.y - prevY) / Math.max(0.001, dt);
-            var spoonSpeedNow = Math.hypot(vxSpoon, vySpoon);
-            var isSpoonMoving = (state.spoon.movingTimer > 0 && spoonSpeedNow > 18);
-            var targetTilt = clamp(vxSpoon * 0.0011, -0.30, 0.30);
-            state.spoon.tilt += (targetTilt - state.spoon.tilt) * Math.min(1, dt * 12);
 
-            // Hạt bụi sáng nhẹ bay ra khi kéo muỗng di chuyển
-            if (state.status === 'playing' && Math.hypot(vxSpoon, vySpoon) > 45 && Math.random() < 0.45) {
+            // Hạt bụi cỏ nhỏ bay ra sau chân khi chú mèo bò nhanh
+            if (state.status === 'playing' && isCatMoving && state.cat.speed > 110 && Math.random() < 0.42) {
+                var backX = state.cat.x - Math.sin(state.cat.angle) * 18;
+                var backY = state.cat.y + Math.cos(state.cat.angle) * 18;
                 state.particles.push({
-                    x: state.spoon.x + state.spoon.headOffsetX + (Math.random() - 0.5) * 12,
-                    y: state.spoon.y + state.spoon.headOffsetY + (Math.random() - 0.5) * 12,
-                    vx: (Math.random() - 0.5) * 20,
-                    vy: 14 + Math.random() * 18,
-                    r: 2.2 + Math.random() * 2.4,
+                    x: backX + (Math.random() - 0.5) * 10,
+                    y: backY + (Math.random() - 0.5) * 10,
+                    vx: (Math.random() - 0.5) * 18,
+                    vy: (Math.random() - 0.5) * 18,
+                    r: 2.0 + Math.random() * 2.0,
                     life: 0,
-                    maxLife: 0.35,
+                    maxLife: 0.32,
                     color: '#fff59d'
                 });
             }
@@ -1403,9 +1509,10 @@
                 if (ft.life >= ft.maxLife) state.floatingTexts.splice(ti, 1);
             }
 
-            // Tọa độ tâm đầu muỗng mật (đang nằm đúng trên đường zíc zắc)
-            var headX = state.spoon.x + state.spoon.headOffsetX;
-            var headY = state.spoon.y + state.spoon.headOffsetY;
+            // Tọa độ đầu chú mèo đang bò trên đường zíc zắc
+            var catHp = getCatHeadPoint();
+            var headX = catHp.x;
+            var headY = catHp.y;
 
             // Cập nhật từng chú ong canh gác tại vị trí đặt sẵn (di chuyển trong ô 40x40px, xoay ra-đa hoặc ngủ Zzz)
             for (var bi = 0; bi < state.bees.length; bi++) {
@@ -1580,15 +1687,15 @@
                     });
                 }
 
-                // 4. Kiểm tra ra-đa quét thấy cái muỗng ĐANG DI CHUYỂN -> ong bay tới đốt ngay lập tức! (Đứng im sẽ không bị đốt)
-                if (state.status === 'playing' && state.camouflageTimer <= 0 && state.hasMovedOnce && isSpoonMoving && !b.isSleeping && b.aiState === 'guard') {
+                // 4. Kiểm tra ra-đa quét thấy chú mèo ĐANG BÒ DI CHUYỂN -> ong bay tới đốt ngay lập tức! (Buông nút Go đứng im sẽ không bị đốt)
+                if (state.status === 'playing' && state.camouflageTimer <= 0 && state.hasMovedOnce && isCatMoving && !b.isSleeping && b.aiState === 'guard') {
                     var eyeX = b.x + b.facing * 8;
                     var eyeY = b.y + 2;
                     var toHeadX = headX - eyeX;
                     var toHeadY = headY - eyeY;
                     var coneDist = Math.hypot(toHeadX, toHeadY);
 
-                    if (coneDist <= b.coneLen + state.spoon.headRadius * 0.42 && coneDist > 2) {
+                    if (coneDist <= b.coneLen + state.cat.hitRadius * 0.45 && coneDist > 2) {
                         var angToHead = Math.atan2(toHeadY, toHeadX);
                         var angDiff = Math.abs(normalizeAngleDiff(angToHead, b.lookAngle));
                         if (angDiff <= b.coneHalfAngle) {
@@ -1606,9 +1713,22 @@
             if (state.status === 'playing') {
                 state.suspicion = Math.max(0, state.suspicion - dt * 3);
 
-                // Kiểm tra đã đi hết đường zíc zắc / chạm Tổ Mật Ong -> CHIẾN THẮNG!
+                // Kiểm tra chú mèo bò qua 3 vật phẩm thưởng (Lv.2, Lv.4, Lv.6) trên đường đi
+                for (var pik = 0; pik < state.pathPickups.length; pik++) {
+                    var pk = state.pathPickups[pik];
+                    if (pk.collected) continue;
+                    if (state.cat.pathDist >= pk.dist - 16 || Math.hypot(state.cat.x - pk.x, state.cat.y - pk.y) <= 28) {
+                        pk.collected = true;
+                        state.collectedPickups.push(pk.id);
+                        if (typeof playSound === 'function') playSound('coin');
+                        spawnBurst(pk.x, pk.y, ['#ffd54f', '#fff59d', '#ffffff', '#69f0ae'], 14, 130);
+                        spawnFloatingText(pk.x, pk.y - 22, '+Lv.' + pk.lv + '!', '#fff59d');
+                    }
+                }
+
+                // Kiểm tra chú mèo đã bò hết đường zíc zắc / chạm Tổ Mật Ong -> CHIẾN THẮNG!
                 var distToHive = Math.hypot(headX - state.hive.x, headY - state.hive.hitY);
-                if (state.spoon.pathDist >= ZIGZAG_PATH.totalLen - 14 || distToHive <= state.hive.hitR + state.spoon.headRadius) {
+                if (state.cat.pathDist >= ZIGZAG_PATH.totalLen - 12 || distToHive <= state.hive.hitR + state.cat.hitRadius) {
                     triggerWinHarvest();
                 }
             }
@@ -1623,27 +1743,35 @@
             ctx.save();
             ctx.clearRect(0, 0, cw, ch);
 
-            var scaleX = cw / W;
-            var scaleY = ch / H;
-            ctx.scale(scaleX, scaleY);
+            // 1. NỀN ĐỒNG CỎ (bg_matong.jpg): luôn phủ kín toàn màn hình (cover) theo mọi tỷ lệ
+            var bgIm = loadImg(SCENE_IMAGES_SRC.bg);
+            if (bgIm && bgIm.complete && bgIm.naturalWidth) {
+                var bgScale = Math.max(cw / W, ch / H);
+                var bgDrawW = W * bgScale;
+                var bgDrawH = H * bgScale;
+                var bgX = (cw - bgDrawW) * 0.5;
+                var bgY = (ch - bgDrawH) * 0.5;
+                ctx.drawImage(bgIm, bgX, bgY, bgDrawW, bgDrawH);
+            } else {
+                var skyG = ctx.createLinearGradient(0, 0, 0, ch);
+                skyG.addColorStop(0, '#b3e5fc');
+                skyG.addColorStop(0.28, '#aed581');
+                skyG.addColorStop(1, '#558b2f');
+                ctx.fillStyle = skyG;
+                ctx.fillRect(0, 0, cw, ch);
+            }
+
+            // Các đối tượng gameplay giữ nguyên tỷ lệ khung hình đồng nhất (contain 1:1, không bị kéo méo)
+            var uScale = Math.min(cw / W, ch / H);
+            var offsetX = (cw - W * uScale) * 0.5;
+            var offsetY = (ch - H * uScale) * 0.5;
+            ctx.translate(offsetX, offsetY);
+            ctx.scale(uScale, uScale);
 
             // Rung màn hình khi bị phát hiện
             if (state.shakeTimer > 0) {
                 var sAmt = state.shakeMag * (state.shakeTimer / 0.42);
                 ctx.translate((Math.random() - 0.5) * sAmt * 2, (Math.random() - 0.5) * sAmt * 2);
-            }
-
-            // 1. NỀN ĐỒNG CỎ (bg_matong.jpg)
-            var bgIm = loadImg(SCENE_IMAGES_SRC.bg);
-            if (bgIm && bgIm.complete && bgIm.naturalWidth) {
-                ctx.drawImage(bgIm, 0, 0, W, H);
-            } else {
-                var skyG = ctx.createLinearGradient(0, 0, 0, H);
-                skyG.addColorStop(0, '#b3e5fc');
-                skyG.addColorStop(0.28, '#aed581');
-                skyG.addColorStop(1, '#558b2f');
-                ctx.fillStyle = skyG;
-                ctx.fillRect(0, 0, W, H);
             }
 
             // Đom đóm nắng vàng lơ lửng
@@ -1660,9 +1788,10 @@
             var hiveIm = loadImg(SCENE_IMAGES_SRC.hive);
             var branchSway = Math.sin(state.elapsed * 1.4) * 0.009;
 
-            // Vòng sáng mục tiêu dưới Tổ Ong mời gọi người chơi kéo muỗng tới
-            var headX = state.spoon.x + state.spoon.headOffsetX;
-            var headY = state.spoon.y + state.spoon.headOffsetY;
+            // Vòng sáng mục tiêu dưới Tổ Ong mời gọi chú mèo bò tới
+            var rCatHp = getCatHeadPoint();
+            var headX = rCatHp.x;
+            var headY = rCatHp.y;
             var distHive = Math.hypot(headX - state.hive.x, headY - state.hive.hitY);
             var hiveGlowBoost = clamp(1 - (distHive - 70) / 220, 0.25, 1);
 
@@ -1755,14 +1884,14 @@
             ctx.stroke();
             ctx.setLineDash([]);
 
-            // Vệt mật vàng óng theo đoạn đường muỗng đã di chuyển qua
-            if (state.spoon.pathDist > 2) {
+            // Vệt mật vàng óng theo đoạn đường chú mèo đã bò qua
+            if (state.cat.pathDist > 2) {
                 var pSamples = ZIGZAG_PATH.samples;
                 ctx.beginPath();
                 ctx.moveTo(pSamples[0].x, pSamples[0].y);
                 for (var psi = 1; psi < pSamples.length; psi++) {
-                    if (pSamples[psi].s > state.spoon.pathDist) {
-                        var tipPt = getPathPointAtDist(state.spoon.pathDist);
+                    if (pSamples[psi].s > state.cat.pathDist) {
+                        var tipPt = getPathPointAtDist(state.cat.pathDist);
                         ctx.lineTo(tipPt.x, tipPt.y);
                         break;
                     }
@@ -1776,17 +1905,77 @@
             }
             ctx.restore();
 
-            // 3. BÓNG ĐỔ DƯỚI BÃI CỎ CHO ĐÀN ONG & MUỖNG MẬT
+            // 2.7. VẼ 3 VẬT PHẨM THƯỞNG CẤP 2, 4, 6 DỌC ĐƯỜNG ĐI
+            state.pathPickups.forEach(function (pk, pIdx) {
+                if (pk.collected) return;
+                var bobY = Math.sin(state.elapsed * 3.4 + pIdx * 1.4) * 3;
+                var px = pk.x;
+                var py = pk.y + bobY;
+
+                ctx.save();
+                ctx.translate(px, py);
+
+                var pkGlow = ctx.createRadialGradient(0, 0, 4, 0, 0, 24);
+                pkGlow.addColorStop(0, 'rgba(255, 241, 118, 0.72)');
+                pkGlow.addColorStop(1, 'rgba(255, 213, 79, 0)');
+                ctx.fillStyle = pkGlow;
+                ctx.beginPath();
+                ctx.arc(0, 0, 24, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = 'rgba(255, 250, 232, 0.92)';
+                ctx.strokeStyle = '#f59e0b';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(0, 0, 17, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                var pkIm = loadImg(pk.imgSrc);
+                if (pkIm && pkIm.complete && pkIm.naturalWidth) {
+                    ctx.drawImage(pkIm, -13, -13, 26, 26);
+                }
+
+                ctx.fillStyle = '#78350f';
+                if (typeof ctx.roundRect === 'function') {
+                    ctx.beginPath();
+                    ctx.roundRect(-12, 11, 24, 12, 6);
+                    ctx.fill();
+                } else {
+                    ctx.fillRect(-12, 11, 24, 12);
+                }
+                ctx.font = '800 8.5px "Nunito", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillStyle = '#fffef5';
+                ctx.fillText('Lv.' + pk.lv, 0, 17.5);
+                ctx.restore();
+            });
+
+            // 3. BÓNG ĐỔ DƯỚI BÃI CỎ CHO ĐÀN ONG & CHÚ MÈO
+            var isCatWinPose = (state.status === 'win_anim' || state.status === 'win_modal');
+            var isCatLosePose = (state.status === 'caught_anim' || state.status === 'caught_modal');
             state.bees.forEach(function (b) {
                 ctx.fillStyle = 'rgba(34, 68, 20, 0.17)';
                 ctx.beginPath();
                 ctx.ellipse(b.x, b.y + 23, 13, 4.4, 0, 0, Math.PI * 2);
                 ctx.fill();
             });
-            ctx.fillStyle = 'rgba(34, 68, 20, 0.22)';
-            ctx.beginPath();
-            ctx.ellipse(state.spoon.x - 4, state.spoon.y + 30, 22, 7.5, 0, 0, Math.PI * 2);
-            ctx.fill();
+            ctx.save();
+            if (isCatWinPose || isCatLosePose) {
+                ctx.fillStyle = 'rgba(34, 68, 20, 0.24)';
+                ctx.beginPath();
+                ctx.ellipse(state.cat.x, state.cat.y + 25, 19, 6.5, 0, 0, Math.PI * 2);
+                ctx.fill();
+            } else {
+                ctx.translate(state.cat.x, state.cat.y + 3);
+                ctx.rotate(state.cat.angle);
+                ctx.fillStyle = 'rgba(34, 68, 20, 0.24)';
+                ctx.beginPath();
+                ctx.ellipse(0, 2, 15.5, 23, 0, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.restore();
 
             // 4. RA-ĐA QUÉT XOAY CỦA ĐÀN ONG CANH GÁC (TẮT HOÀN TOÀN KHI ONG ĐANG NGỦ Zzz)
             state.bees.forEach(function (b) {
@@ -1861,35 +2050,43 @@
                 ctx.restore();
             });
 
-            // 5. VẼ MUỖNG MẬT ONG CỦA NGƯỜI CHƠI (muong.png)
-            var spoonIm = loadImg(SCENE_IMAGES_SRC.spoon);
+            // 5. VẼ CHÚ MÈO BÒ ĐI LẤY MẬT (thở nhẹ lúc nằm im, lúc chiến thắng meo_win.png và lúc thua cuộc meo_lose.png)
             ctx.save();
-            ctx.translate(state.spoon.x, state.spoon.y);
-            ctx.rotate(state.spoon.tilt);
+            ctx.translate(state.cat.x, state.cat.y);
+            if (isCatWinPose || isCatLosePose) {
+                var poseImg = loadImg(isCatWinPose ? SCENE_IMAGES_SRC.catWin : SCENE_IMAGES_SRC.catLose);
+                var poseBreath = Math.sin(state.elapsed * (isCatWinPose ? 3.6 : 2.9));
+                ctx.translate(0, poseBreath * (isCatWinPose ? -1.4 : 1.0));
+                ctx.scale(1 + poseBreath * 0.032, 1 - poseBreath * 0.026);
+                if (poseImg && poseImg.complete && poseImg.naturalWidth) {
+                    ctx.drawImage(poseImg, -CAT_WIN_DRAW_W / 2, -CAT_WIN_DRAW_H / 2, CAT_WIN_DRAW_W, CAT_WIN_DRAW_H);
+                }
+            } else {
+                var catFrameIdx = Math.floor(state.cat.animDist / CAT_STRIDE_PX) % CAT_CRAWL_FRAMES.length;
+                var catIm = loadImg(CAT_CRAWL_FRAMES[catFrameIdx]);
+                ctx.rotate(state.cat.angle);
 
-            // Hiệu ứng vòm lá ngụy trang nếu vừa hồi sinh bằng Ads
-            if (state.camouflageTimer > 0) {
-                var camoPulse = 0.55 + 0.25 * Math.sin(state.elapsed * 10);
-                ctx.fillStyle = 'rgba(105, 240, 174, ' + (camoPulse * 0.35).toFixed(2) + ')';
-                ctx.strokeStyle = 'rgba(185, 246, 202, 0.9)';
-                ctx.lineWidth = 2.5;
-                ctx.beginPath();
-                ctx.arc(state.spoon.headOffsetX, state.spoon.headOffsetY, 32, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.stroke();
-            }
+                // Thở nhẹ tự nhiên khi chú mèo nằm im chờ né ong
+                if (!state.cat.isMoving) {
+                    var idleBreath = Math.sin(state.elapsed * 3.1);
+                    ctx.scale(1 + idleBreath * 0.028, 1 - idleBreath * 0.022);
+                }
 
-            // Vòng chấm tâm siêu mờ (~10%) quanh đầu muỗng
-            ctx.strokeStyle = state.suspicion > 0.2
-                ? 'rgba(255, 82, 82, 0.45)'
-                : 'rgba(255, 255, 255, 0.10)';
-            ctx.lineWidth = 1.4;
-            ctx.beginPath();
-            ctx.arc(state.spoon.headOffsetX, state.spoon.headOffsetY, state.spoon.headRadius + 2, 0, Math.PI * 2);
-            ctx.stroke();
+                // Hiệu ứng vòm lá ngụy trang nếu vừa hồi sinh bằng Ads
+                if (state.camouflageTimer > 0) {
+                    var camoPulse = 0.55 + 0.25 * Math.sin(state.elapsed * 10);
+                    ctx.fillStyle = 'rgba(105, 240, 174, ' + (camoPulse * 0.35).toFixed(2) + ')';
+                    ctx.strokeStyle = 'rgba(185, 246, 202, 0.9)';
+                    ctx.lineWidth = 2.5;
+                    ctx.beginPath();
+                    ctx.arc(0, -2, 32, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+                }
 
-            if (spoonIm && spoonIm.complete && spoonIm.naturalWidth) {
-                ctx.drawImage(spoonIm, -36, -46, 72, 92);
+                if (catIm && catIm.complete && catIm.naturalWidth) {
+                    ctx.drawImage(catIm, -CAT_DRAW_W / 2, -CAT_DRAW_H / 2, CAT_DRAW_W, CAT_DRAW_H);
+                }
             }
             ctx.restore();
 
@@ -1997,11 +2194,12 @@
         activeSession = {
             root: root,
             cleanup: function () {
+                flushCollectedPickupsToPouch(true);
                 if (state.rafId) cancelAnimationFrame(state.rafId);
                 window.removeEventListener('resize', resizeCanvas);
-                window.removeEventListener('pointermove', onPointerMove);
-                window.removeEventListener('pointerup', onPointerUp);
-                window.removeEventListener('pointercancel', onPointerUp);
+                window.removeEventListener('pointerup', onGoPointerUp);
+                window.removeEventListener('pointercancel', onGoPointerUp);
+                window.removeEventListener('blur', onWindowBlur);
                 window.removeEventListener('keydown', onKeyDown);
                 window.removeEventListener('keyup', onKeyUp);
                 if (root && root.parentNode) root.remove();

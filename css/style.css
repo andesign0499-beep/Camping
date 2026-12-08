@@ -11175,11 +11175,6 @@ button.hint-pulse {
     height: 100%;
     display: block;
     touch-action: none;
-    cursor: grab;
-}
-
-.honey-mg-canvas:active {
-    cursor: grabbing;
 }
 
 .honey-mg-topbar {
@@ -11296,7 +11291,7 @@ button.hint-pulse {
 
 .honey-mg-footer-tip {
     position: absolute;
-    bottom: max(14px, env(safe-area-inset-bottom, 0px));
+    bottom: max(10px, env(safe-area-inset-bottom, 0px));
     left: 50%;
     transform: translateX(-50%);
     width: max-content;
@@ -11305,13 +11300,54 @@ button.hint-pulse {
     border: none;
     color: rgba(255, 255, 255, 0.95);
     font-family: 'Nunito', sans-serif;
-    font-size: 12.5px;
+    font-size: 12.2px;
     font-weight: 600;
     text-align: center;
     line-height: 1.3;
     text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65), 0 0 2px rgba(0, 0, 0, 0.45);
     pointer-events: none;
-    z-index: 8;
+    z-index: 10;
+}
+
+.honey-mg-go-btn {
+    position: absolute;
+    left: 20px;
+    bottom: max(32px, calc(env(safe-area-inset-bottom, 0px) + 20px));
+    z-index: 12;
+    pointer-events: auto;
+    width: 72px;
+    height: 72px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: transparent url('../assets/Minigame/matong/btn_go.webp') center / contain no-repeat;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.38));
+    transition: transform 0.08s ease, filter 0.08s ease;
+}
+
+.honey-mg-go-label {
+    font-family: 'Baloo 2', 'Nunito', sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: 0.5px;
+    color: #fffef5;
+    text-shadow: 0 2px 3px rgba(72, 34, 10, 0.72);
+    pointer-events: none;
+}
+
+.honey-mg-go-btn.is-pressed,
+.honey-mg-go-btn:active {
+    transform: translateY(2px) scale(0.93) !important;
+    filter: brightness(0.94) drop-shadow(0 2px 5px rgba(0, 0, 0, 0.34));
 }
 
 /* Màn hình Thắng / Bị Phát Hiện ngay trên sân khấu Mini-game (Chuẩn Kem-Gỗ) */
@@ -11390,12 +11426,32 @@ button.hint-pulse {
     border: 1.5px solid #9e3600;
 }
 
-.honey-win-hive-img {
-    width: 68px;
+.honey-win-hive-img,
+.honey-result-cat-img {
+    width: 96px;
     height: 100px;
     object-fit: contain;
     margin: 2px 0 6px;
-    filter: drop-shadow(0 4px 8px rgba(140, 72, 10, 0.32));
+    transform-origin: center bottom;
+    filter: drop-shadow(0 4px 10px rgba(105, 58, 16, 0.30));
+}
+
+.honey-result-cat-img.is-win {
+    animation: honeyCatWinBreath 1.5s ease-in-out infinite alternate;
+}
+
+.honey-result-cat-img.is-lose {
+    animation: honeyCatLoseBreath 1.75s ease-in-out infinite alternate;
+}
+
+@keyframes honeyCatWinBreath {
+    0% { transform: translateY(0) scaleX(1.02) scaleY(0.985); }
+    100% { transform: translateY(-2px) scaleX(0.985) scaleY(1.035); }
+}
+
+@keyframes honeyCatLoseBreath {
+    0% { transform: translateY(0) scaleX(1.025) scaleY(0.98); }
+    100% { transform: translateY(1px) scaleX(0.985) scaleY(1.025); }
 }
 
 .honey-result-sub {

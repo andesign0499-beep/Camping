@@ -4807,20 +4807,19 @@ function syncPendingGeneratorDock() {
     dock.className = 'pending-gen-dock';
     dock.dataset.gensKey = key;
 
-    // 1. Khay Thưởng Tạm (Reward Queue / Pouch Trick): Chạm lấy từng món xuống bàn (hỗ trợ xoay vòng khi Hoàn tác bán!)
+    // 1. Khay Thưởng Tạm (Reward Queue / Pouch Trick): Chạm hoặc kéo thả từng món xuống bàn chơi
     if (pouchQueue.length > 0) {
         var topPouchId = pouchQueue[0];
         var topPouchName = (typeof getItemCleanName === 'function') ? getItemCleanName(topPouchId) : 'Phần thưởng';
         var pouchSlot = document.createElement('button');
         pouchSlot.type = 'button';
         pouchSlot.className = 'pending-gen-slot reward-pouch-slot';
-        pouchSlot.title = 'Khay Thưởng Tạm (' + pouchQueue.length + ' món): Chạm để lấy ' + topPouchName + ' xuống bàn!';
+        pouchSlot.title = 'Khay Thưởng Tạm (' + pouchQueue.length + ' món): Chạm hoặc kéo thả ' + topPouchName + ' vào bàn chơi!';
         pouchSlot.innerHTML =
             '<img class="pending-gen-img" src="' + getItemImagePath(topPouchId) + '" alt="' + topPouchName + '" draggable="false">' +
             '<span class="reward-pouch-count">x' + pouchQueue.length + '</span>';
-        pouchSlot.addEventListener('click', function (ev) {
-            ev.stopPropagation();
-            popNextRewardFromPouchToBoard();
+        pouchSlot.addEventListener('pointerdown', function (ev) {
+            onPouchItemPointerDown(ev, topPouchId, pouchSlot);
         });
         dock.appendChild(pouchSlot);
     }
@@ -4933,6 +4932,29 @@ function placePendingGeneratorOnBoard(genId, preferredCellIdx) {
         showToast('🧹 Đã đặt ' + genName + '! Hãy hoàn thành 2 đơn dọn bàn trước khi khui túi đồ mới nhé!', 4200);
     }
     return true;
+}
+
+function onPouchItemPointerDown(e, itemId, slotEl) {
+    if (dragState) endDrag();
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    e.stopPropagation();
+
+    clearHintVisuals();
+    hideNpcBubble();
+
+    dragState = {
+        from: -1,
+        fromPouchItem: itemId,
+        sourceEl: slotEl,
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        active: false,
+        ghost: null
+    };
+    document.addEventListener('pointermove', onPointerMove, { passive: false });
+    document.addEventListener('pointerup', onPointerUp);
+    document.addEventListener('pointercancel', onPointerCancel);
 }
 
 function onPendingGenPointerDown(e, genId, slotEl) {
@@ -5230,8 +5252,8 @@ function startDragging() {
     var imgSrc = '';
     var size = 56;
 
-    if (dragState.fromPendingGen) {
-        imgSrc = getItemImagePath(dragState.fromPendingGen);
+    if (dragState.fromPendingGen || dragState.fromPouchItem) {
+        imgSrc = getItemImagePath(dragState.fromPendingGen || dragState.fromPouchItem);
         var refCell = boardElement.children[24] || boardElement.children[0];
         if (refCell) {
             size = refCell.getBoundingClientRect().width || 56;
@@ -5373,10 +5395,32 @@ function onPointerUp(e) {
     var wasActive = dragState.active;
     var from = dragState.from;
     var pendingGenId = dragState.fromPendingGen || null;
+    var pouchItemId = dragState.fromPouchItem || null;
     var target = wasActive ? cellFromPoint(e.clientX, e.clientY) : null;
     var underPoint = wasActive ? document.elementFromPoint(e.clientX, e.clientY) : null;
     var draggedCard = underPoint ? underPoint.closest('.order-card') : null;
     endDrag();
+
+    // Nếu người chơi chạm hoặc kéo thả vật phẩm từ Khay Thưởng Tạm (bên trái nút Nhiệm vụ) vào bàn chơi
+    if (pouchItemId) {
+        suppressNextClick = true;
+        setTimeout(() => { suppressNextClick = false; }, 0);
+        if (wasActive) {
+            if (target && boardElement && boardElement.contains(target)) {
+                popNextRewardFromPouchToBoard(parseInt(target.dataset.index, 10));
+            } else if (underPoint && boardElement && boardElement.contains(underPoint)) {
+                popNextRewardFromPouchToBoard(-1);
+            } else {
+                var pName = (typeof getItemCleanName === 'function') ? getItemCleanName(pouchItemId) : 'Vật phẩm';
+                if (typeof showToast === 'function') {
+                    showToast('👇 Hãy chạm hoặc kéo ' + pName + ' thả vào ô trống trên bàn chơi nhé!');
+                }
+            }
+        } else {
+            popNextRewardFromPouchToBoard(-1);
+        }
+        return;
+    }
 
     // Nếu người chơi kéo thả (hoặc chạm vào) máy phát mới ở bên trái chú chó để đưa vào bàn chơi
     if (pendingGenId) {
@@ -6340,7 +6384,7 @@ function enqueueRewardItemToPouch(itemId) {
 }
 window.enqueueRewardItemToPouch = enqueueRewardItemToPouch;
 
-function popNextRewardFromPouchToBoard() {
+function popNextRewardFromPouchToBoard(preferredCellIdx) {
     if (typeof SAVE === 'undefined' || !SAVE || !Array.isArray(SAVE.rewardQueue) || SAVE.rewardQueue.length === 0) return;
     var empties = (typeof getEmptyIndexes === 'function') ? getEmptyIndexes(boardData) : [];
     if (!empties.length) {
@@ -6350,9 +6394,23 @@ function popNextRewardFromPouchToBoard() {
         }
         return;
     }
-    var targetIdx = (lastSoldUndoState && empties.indexOf(lastSoldUndoState.cellIdx) !== -1)
-        ? lastSoldUndoState.cellIdx
-        : empties[0];
+    var targetIdx = -1;
+    if (typeof preferredCellIdx === 'number' && preferredCellIdx >= 0 && preferredCellIdx < boardData.length) {
+        var tc = boardData[preferredCellIdx];
+        if (tc && !tc.isRock && !tc.isLocked) {
+            if (!tc.id) {
+                targetIdx = preferredCellIdx;
+            } else if ((typeof GENERATORS === 'undefined' || !GENERATORS[tc.id]) && empties.length > 0) {
+                boardData[empties[0]] = tc;
+                targetIdx = preferredCellIdx;
+            }
+        }
+    }
+    if (targetIdx === -1) {
+        targetIdx = (lastSoldUndoState && empties.indexOf(lastSoldUndoState.cellIdx) !== -1)
+            ? lastSoldUndoState.cellIdx
+            : empties[0];
+    }
     var poppedId = SAVE.rewardQueue.shift();
     boardData[targetIdx] = { id: poppedId, isRock: false, isLocked: false };
     lastPouchPoppedState = { cellIdx: targetIdx, itemId: poppedId, ts: Date.now() };
