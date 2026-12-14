@@ -4078,7 +4078,8 @@ function initMyCampViewportInteractions() {
     });
 }
 
-function openMyCamp() {
+function openMyCamp(opts) {
+    opts = opts || {};
     var screen = document.getElementById('my-camp-screen');
     if (!screen) return;
 
@@ -4086,7 +4087,7 @@ function openMyCamp() {
     var myCampBtn = document.getElementById('btn-my-camp');
     if (myCampBtn) myCampBtn.classList.remove('hint-pulse');
     if (typeof hideNpcBubble === 'function') hideNpcBubble();
-    if (typeof SAVE !== 'undefined' && SAVE && !SAVE.tutTentLv4Seen) {
+    if (!opts.isInitialBoot && typeof SAVE !== 'undefined' && SAVE && !SAVE.tutTentLv4Seen) {
         SAVE.tutTentLv4Seen = true;
         if (typeof saveGame === 'function') saveGame();
     }
@@ -4114,11 +4115,13 @@ function openMyCamp() {
         window.VISUAL_FX.resumeCampPixiFx();
     }
 
-    if (typeof playSound === 'function') playSound('click');
+    if (!opts.silent && typeof playSound === 'function') playSound('click');
     if (typeof ONBOARDING !== 'undefined' && typeof ONBOARDING.onEnteredMyCamp === 'function') {
-        ONBOARDING.onEnteredMyCamp();
+        ONBOARDING.onEnteredMyCamp(opts);
     }
-    runMyCampAutoUpgradeSequence();
+    if (!opts.isInitialBoot) {
+        runMyCampAutoUpgradeSequence();
+    }
 }
 
 function closeMyCamp() {
@@ -4126,6 +4129,9 @@ function closeMyCamp() {
     if (!screen) return;
     screen.style.display = 'none';
     clearCampAutoUpgradeTimers();
+
+    var playBtn = document.getElementById('btn-mycamp-play');
+    if (playBtn) playBtn.classList.remove('hint-pulse');
 
     stopCampAnimators();
     if (typeof window.updateMyCampNotifyBadge === 'function') {
@@ -4142,6 +4148,9 @@ function closeMyCamp() {
                 setTimeout(function () { triggerLevelUp(newLv); }, 260);
             }
         });
+    }
+    if (typeof scheduleHint === 'function' && typeof ONBOARDING !== 'undefined' && ONBOARDING.isLv1TutorialActive && ONBOARDING.isLv1TutorialActive()) {
+        setTimeout(function () { scheduleHint(); }, 120);
     }
 }
 
@@ -4720,7 +4729,7 @@ function renderMyCampScene() {
     var bgColor = bgCfg.color || '#566443';
     var bgSrc = (typeof getMyCampBackgroundSrc === 'function')
         ? getMyCampBackgroundSrc()
-        : (bgCfg.src || 'assets/images_webp/items_khutrai/bg_khutrai.jpg');
+        : (bgCfg.src || 'assets/images_webp/background/bg_nuimatthan.webp');
 
     // 1. Cấu hình 3 lớp nền: Lớp 1 (đáy): bg_game_all.jpg 100% cover; Lớp 2: hòn đảo trại; Lớp 3: gradient overlay đè 20% chân đảo
     if (screen) {

@@ -569,46 +569,178 @@
         return clamp(bestS, 0, ZIGZAG_PATH.totalLen);
     }
 
-    // 10 chú ong: 8 chú canh gác cố định trong ô 40x40px + 2 chú bay tự do khắp bản đồ (lúc ngủ lúc thức)
-    // radarMode: 'spin' (xoay tròn 360°) | 'sweep' (quét qua lại)
+    // Kho 14 vị trí ứng viên rải đều 5 tầng bản đồ (mỗi lần vào sẽ xáo trộn, dịch chuyển ngẫu nhiên & đảo hành vi)
+    // radarMode: 'spin' (xoay tròn 360°) | 'sweep' (quét qua lại) | 'roam' (bay tự do)
     // canSleep: true -> định kỳ ngủ Zzz (tắt hoàn toàn ra-đa) để người chơi canh chạy qua
     // roamFree: true -> bay tự do khắp bản đồ, luân phiên ngủ Zzz và thức đi tuần
-    var GUARD_POSTS = [
-        // Khúc cua dưới trái
-        { x: 78,  y: 706, type: 'ong2', radarMode: 'sweep', baseLook: -1.35, sweepAmp: 1.15, radarSpeed: 1.35, coneLen: 92, canSleep: true, awakeDur: 2.7, sleepDur: 2.3, sleepOffset: 0.4, phase: 1.0 },
-        // Hàng 2 (giữa dưới) — 1 chú bay tự do khắp bản đồ (lúc ngủ lúc thức) + 1 chú canh gác phải
-        { x: 248, y: 612, type: 'ong1', roamFree: true, roamSpeed: 74, radarMode: 'roam', radarSpeed: 1.35, coneLen: 96, canSleep: true, awakeDur: 3.4, sleepDur: 2.4, sleepOffset: 0.6, startAngle: -1.4, phase: 1.8 },
-        { x: 414, y: 612, type: 'ong3', radarMode: 'sweep', baseLook: 1.85,  sweepAmp: 1.25, radarSpeed: 1.25, coneLen: 100, canSleep: true, awakeDur: 3.1, sleepDur: 2.1, sleepOffset: 1.9, phase: 2.4 },
-        // Hàng 3 (giữa)
-        { x: 82,  y: 494, type: 'ong2', radarMode: 'sweep', baseLook: 1.25,  sweepAmp: 1.15, radarSpeed: 1.30, coneLen: 96,  canSleep: true, awakeDur: 2.6, sleepDur: 2.4, sleepOffset: 1.2, phase: 3.0 },
-        { x: 312, y: 494, type: 'ong1', radarMode: 'spin',  spinDir: -1, radarSpeed: 1.40, coneLen: 98,  canSleep: false, startAngle: 0.4,  phase: 3.7 },
-        // Hàng 4 (giữa trên) — 1 chú bay tự do khắp bản đồ (lúc ngủ lúc thức) + 2 chú canh gác
-        { x: 82,  y: 372, type: 'ong1', roamFree: true, roamSpeed: 78, radarMode: 'roam', radarSpeed: 1.32, coneLen: 96, canSleep: true, awakeDur: 3.2, sleepDur: 2.5, sleepOffset: 2.8, startAngle: -0.6, phase: 4.3 },
-        { x: 248, y: 372, type: 'ong2', radarMode: 'sweep', baseLook: 1.57,  sweepAmp: 1.25, radarSpeed: 1.38, coneLen: 96,  canSleep: true, awakeDur: 2.5, sleepDur: 2.4, sleepOffset: 2.6, phase: 4.9 },
-        { x: 414, y: 372, type: 'ong3', radarMode: 'spin',  spinDir: -1, radarSpeed: 1.38, coneLen: 100, canSleep: false, startAngle: -2.2, phase: 5.4 },
-        // Hàng 5 (trên)
-        { x: 146, y: 258, type: 'ong2', radarMode: 'sweep', baseLook: 1.50,  sweepAmp: 1.20, radarSpeed: 1.35, coneLen: 96,  canSleep: true, awakeDur: 2.6, sleepDur: 2.3, sleepOffset: 0.9, phase: 0.7 },
-        // Góc trên phải sát Tổ Ong
-        { x: 412, y: 152, type: 'ong3', radarMode: 'sweep', baseLook: 1.75,  sweepAmp: 1.25, radarSpeed: 1.35, coneLen: 98,  canSleep: true, awakeDur: 2.8, sleepDur: 2.2, sleepOffset: 1.5, phase: 3.5 }
+    var GUARD_POST_POOL = [
+        // Tầng 1 (dưới - tránh sát điểm xuất phát của mèo 250,760)
+        { x: 78,  y: 706, baseLook: -1.35 },
+        { x: 416, y: 706, baseLook: -1.85 },
+        // Tầng 2 (giữa dưới)
+        { x: 112, y: 612, baseLook: 1.30 },
+        { x: 248, y: 612, baseLook: -1.40 },
+        { x: 414, y: 612, baseLook: 1.85 },
+        // Tầng 3 (giữa)
+        { x: 82,  y: 494, baseLook: 1.25 },
+        { x: 210, y: 494, baseLook: 1.57 },
+        { x: 332, y: 494, baseLook: -1.45 },
+        { x: 418, y: 494, baseLook: 2.05 },
+        // Tầng 4 (giữa trên)
+        { x: 82,  y: 372, baseLook: -0.60 },
+        { x: 248, y: 372, baseLook: 1.57 },
+        { x: 414, y: 372, baseLook: -2.20 },
+        // Tầng 5 & đỉnh (sát Tổ Ong)
+        { x: 146, y: 258, baseLook: 1.50 },
+        { x: 336, y: 254, baseLook: 1.75 },
+        { x: 120, y: 158, baseLook: 1.30 },
+        { x: 412, y: 152, baseLook: 1.75 }
     ];
 
+    var BEE_TYPES = ['ong1', 'ong2', 'ong3'];
     var GUARD_BOX_HALF = 36; // Khoảng di chuyển 72x72px (±36px quanh tâm canh gác)
     var BEE_STING_SPEED = 580;
+
+    function shuffleArray(arr) {
+        var copy = arr.slice();
+        for (var i = copy.length - 1; i > 0; i--) {
+            var j = Math.floor(Math.random() * (i + 1));
+            var tmp = copy[i];
+            copy[i] = copy[j];
+            copy[j] = tmp;
+        }
+        return copy;
+    }
 
     function createStageBees(stageNum, isEasyTutorialRun) {
         var speedMul = isEasyTutorialRun ? 0.62 : (1 + Math.min(0.24, (stageNum - 1) * 0.04));
         var coneHalf = (Math.PI / 7.2) * (isEasyTutorialRun ? 0.72 : 0.85);
-        // Lượt chơi hướng dẫn đầu tiên ở Level 4: chỉ 4 chú ong chậm & ngủ lâu để người chơi dễ thắng và nhận ngay Năng lượng!
-        var sourcePosts = isEasyTutorialRun
-            ? [
-                { x: 78,  y: 706, type: 'ong2', radarMode: 'sweep', baseLook: -1.35, sweepAmp: 1.0,  radarSpeed: 0.95, coneLen: 84, canSleep: true, awakeDur: 2.0, sleepDur: 3.2, sleepOffset: 1.5, phase: 1.0 },
-                { x: 414, y: 612, type: 'ong2', radarMode: 'sweep', baseLook: 1.85,  sweepAmp: 1.05, radarSpeed: 0.95, coneLen: 86, canSleep: true, awakeDur: 2.1, sleepDur: 3.1, sleepOffset: 0.8, phase: 2.4 },
-                { x: 248, y: 372, type: 'ong2', radarMode: 'sweep', baseLook: 1.57,  sweepAmp: 1.05, radarSpeed: 0.95, coneLen: 86, canSleep: true, awakeDur: 2.0, sleepDur: 3.2, sleepOffset: 2.0, phase: 4.9 },
-                { x: 412, y: 152, type: 'ong3', radarMode: 'sweep', baseLook: 1.75,  sweepAmp: 1.05, radarSpeed: 0.95, coneLen: 86, canSleep: true, awakeDur: 2.1, sleepDur: 3.2, sleepOffset: 1.2, phase: 3.5 }
-            ]
-            : GUARD_POSTS;
-        return sourcePosts.map(function (gp, idx) {
-            var initLook = (typeof gp.startAngle === 'number') ? gp.startAngle : (gp.baseLook || 1.57);
+        var catStartX = ZIGZAG_VERTICES[0].x;
+        var catStartY = ZIGZAG_VERTICES[0].y;
+
+        // Lượt chơi hướng dẫn đầu tiên ở Level 4: chỉ 4 chú ong chậm & ngủ lâu, vẫn random nhẹ vị trí/nhịp ngủ
+        if (isEasyTutorialRun) {
+            var easyPosts = [
+                { x: 78,  y: 706, baseLook: -1.35 },
+                { x: 414, y: 612, baseLook: 1.85 },
+                { x: 248, y: 372, baseLook: 1.57 },
+                { x: 412, y: 152, baseLook: 1.75 }
+            ];
+            return easyPosts.map(function (gp, idx) {
+                var hx = clamp(gp.x + (Math.random() * 2 - 1) * 24, 48, W - 48);
+                var hy = clamp(gp.y + (Math.random() * 2 - 1) * 14, 148, 718);
+                var initLook = gp.baseLook + (Math.random() * 2 - 1) * 0.35;
+                var awakeDur = 1.9 + Math.random() * 0.4;
+                var sleepDur = 3.0 + Math.random() * 0.5;
+                return {
+                    id: idx,
+                    homeX: hx,
+                    homeY: hy,
+                    x: hx,
+                    y: hy,
+                    wpX: hx,
+                    wpY: hy,
+                    vx: 0,
+                    vy: 0,
+                    type: BEE_TYPES[Math.floor(Math.random() * BEE_TYPES.length)],
+                    radarMode: 'sweep',
+                    spinDir: (Math.random() < 0.5) ? 1 : -1,
+                    baseLook: initLook,
+                    sweepAmp: 0.95 + Math.random() * 0.2,
+                    radarSpeed: (0.88 + Math.random() * 0.16) * speedMul,
+                    lookAngle: initLook,
+                    facing: (Math.cos(initLook) >= 0) ? 1 : -1,
+                    coneLen: Math.round((84 + Math.random() * 6) * 0.75),
+                    coneHalfAngle: coneHalf,
+                    canSleep: true,
+                    roamFree: false,
+                    roamSpeed: 64 * speedMul,
+                    curveSign: (Math.random() < 0.5) ? 1 : -1,
+                    awakeDuration: awakeDur,
+                    sleepDuration: sleepDur,
+                    sleepCycle: Math.random() * (awakeDur + sleepDur),
+                    isSleeping: false,
+                    patrolSpeed: 24 + Math.random() * 10,
+                    patrolTimer: 0.3 + Math.random() * 0.8,
+                    behaviorTimer: 3.5 + Math.random() * 3.0,
+                    hoverPauseTimer: 0,
+                    phase: Math.random() * Math.PI * 2,
+                    alertLevel: 0,
+                    aiState: 'guard',
+                    zzzParticles: [],
+                    zzzSpawnAcc: 0
+                };
+            });
+        }
+
+        // Lượt chơi bình thường: ngẫu nhiên hóa vị trí (có thể lật gương X), loại ong, chế độ ra-đa, bay tự do & nhịp ngủ
+        var mirrorX = (Math.random() < 0.5);
+        var shuffledPool = shuffleArray(GUARD_POST_POOL);
+        var chosenSpots = [];
+
+        for (var pi = 0; pi < shuffledPool.length && chosenSpots.length < 10; pi++) {
+            var cand = shuffledPool[pi];
+            var baseX = mirrorX ? (W - cand.x) : cand.x;
+            var baseLookCand = mirrorX ? (Math.PI - cand.baseLook) : cand.baseLook;
+            var jx = clamp(baseX + (Math.random() * 2 - 1) * 32, 46, W - 46);
+            var jy = clamp(cand.y + (Math.random() * 2 - 1) * 18, 145, 718);
+
+            // Tránh spawn sát vị trí xuất phát của chú mèo
+            if (Math.hypot(jx - catStartX, jy - catStartY) < 130) continue;
+
+            // Tránh chồng chéo quá gần với ong khác
+            var tooClose = chosenSpots.some(function (s) {
+                return Math.hypot(s.x - jx, s.y - jy) < 76;
+            });
+            if (tooClose) continue;
+
+            chosenSpots.push({
+                x: jx,
+                y: jy,
+                baseLook: baseLookCand + (Math.random() * 2 - 1) * 0.45
+            });
+        }
+
+        // Bù đủ 10 chú ong nếu lọc quá chặt
+        for (var fi = 0; fi < shuffledPool.length && chosenSpots.length < 10; fi++) {
+            var fb = shuffledPool[fi];
+            var fbx = clamp((mirrorX ? (W - fb.x) : fb.x) + (Math.random() * 2 - 1) * 18, 46, W - 46);
+            var fby = clamp(fb.y + (Math.random() * 2 - 1) * 12, 145, 718);
+            if (Math.hypot(fbx - catStartX, fby - catStartY) < 120) continue;
+            var dup = chosenSpots.some(function (s) { return Math.hypot(s.x - fbx, s.y - fby) < 48; });
+            if (!dup) {
+                chosenSpots.push({
+                    x: fbx,
+                    y: fby,
+                    baseLook: (mirrorX ? (Math.PI - fb.baseLook) : fb.baseLook) + (Math.random() * 2 - 1) * 0.45
+                });
+            }
+        }
+
+        // Chọn ngẫu nhiên 2 hoặc 3 chú ong bay tự do (ưu tiên khu vực giữa bản đồ)
+        var roamTargetCount = (Math.random() < 0.45) ? 3 : 2;
+        var midIndices = [];
+        chosenSpots.forEach(function (sp, idx) {
+            if (sp.y >= 240 && sp.y <= 640) midIndices.push(idx);
+        });
+        midIndices = shuffleArray(midIndices);
+        var roamSet = {};
+        for (var ri = 0; ri < Math.min(roamTargetCount, midIndices.length); ri++) {
+            roamSet[midIndices[ri]] = true;
+        }
+
+        return chosenSpots.map(function (gp, idx) {
+            var isRoam = !!roamSet[idx];
+            var radarMode = isRoam ? 'roam' : ((Math.random() < 0.34) ? 'spin' : 'sweep');
+            var canSleep = isRoam ? true : (Math.random() < 0.80);
+            var awakeDur = 2.1 + Math.random() * 1.3;
+            var sleepDur = 1.9 + Math.random() * 1.0;
+            var scaledAwake = Math.max(2.0, awakeDur / Math.min(1.18, speedMul));
+            var scaledSleep = Math.max(1.7, sleepDur / Math.min(1.12, speedMul));
+            var initLook = (radarMode === 'spin' || isRoam)
+                ? (Math.random() * Math.PI * 2 - Math.PI)
+                : gp.baseLook;
+
             return {
                 id: idx,
                 homeX: gp.x,
@@ -619,27 +751,29 @@
                 wpY: gp.y,
                 vx: 0,
                 vy: 0,
-                type: gp.type,
-                radarMode: gp.radarMode,
-                spinDir: gp.spinDir || 1,
-                baseLook: (typeof gp.baseLook === 'number') ? gp.baseLook : 1.57,
-                sweepAmp: gp.sweepAmp || 1.15,
-                radarSpeed: (gp.radarSpeed || 1.3) * speedMul,
+                type: BEE_TYPES[Math.floor(Math.random() * BEE_TYPES.length)],
+                radarMode: radarMode,
+                spinDir: (Math.random() < 0.5) ? 1 : -1,
+                baseLook: gp.baseLook,
+                sweepAmp: 0.88 + Math.random() * 0.55,
+                radarSpeed: (1.14 + Math.random() * 0.38) * speedMul,
                 lookAngle: initLook,
                 facing: (Math.cos(initLook) >= 0) ? 1 : -1,
-                coneLen: Math.round((gp.coneLen || 96) * 0.75),
+                coneLen: Math.round((90 + Math.random() * 14) * 0.75),
                 coneHalfAngle: coneHalf,
-                canSleep: !!gp.canSleep,
-                roamFree: !!gp.roamFree,
-                roamSpeed: (gp.roamSpeed || 74) * speedMul,
-                curveSign: (idx % 2 === 0) ? 1 : -1,
-                awakeDuration: Math.max(2.0, (gp.awakeDur || 2.8) / Math.min(1.18, speedMul)),
-                sleepDuration: Math.max(1.7, (gp.sleepDur || 2.2) / Math.min(1.12, speedMul)),
-                sleepCycle: gp.sleepOffset || 0,
+                canSleep: canSleep,
+                roamFree: isRoam,
+                roamSpeed: (66 + Math.random() * 26) * speedMul,
+                curveSign: (Math.random() < 0.5) ? 1 : -1,
+                awakeDuration: scaledAwake,
+                sleepDuration: scaledSleep,
+                sleepCycle: Math.random() * (scaledAwake + scaledSleep),
                 isSleeping: false,
-                patrolSpeed: 28 + (idx % 3) * 6,
-                patrolTimer: 0.4 + (idx % 4) * 0.35,
-                phase: gp.phase || (idx * 0.7),
+                patrolSpeed: 24 + Math.random() * 18,
+                patrolTimer: 0.25 + Math.random() * 1.1,
+                behaviorTimer: 3.2 + Math.random() * 3.5,
+                hoverPauseTimer: 0,
+                phase: Math.random() * Math.PI * 2,
                 alertLevel: 0,
                 aiState: 'guard', // 'guard' | 'sting' | 'return'
                 zzzParticles: [],
@@ -1603,16 +1737,60 @@
                         b.isSleeping = false;
                     }
 
-                    // Di chuyển: ong bay tự do (roamFree) lượn khắp bản đồ, ong canh gác cố định đi trong ô 40x40px
-                    if (b.isSleeping) {
-                        b.vx *= Math.max(0, 1 - dt * 5);
-                        b.vy *= Math.max(0, 1 - dt * 5);
+                    // Đổi nhịp hành vi ngẫu nhiên theo thời gian để đàn ong sinh động, không lặp lại máy móc
+                    if (!b.isSleeping) {
+                        if (b.hoverPauseTimer > 0) {
+                            b.hoverPauseTimer -= dt;
+                        } else {
+                            b.behaviorTimer -= dt;
+                            if (b.behaviorTimer <= 0) {
+                                b.behaviorTimer = 3.2 + Math.random() * 3.8;
+                                var rollAction = Math.random();
+                                if (rollAction < 0.35) {
+                                    // Dừng lơ lửng quan sát một nhịp ngắn
+                                    b.hoverPauseTimer = 0.55 + Math.random() * 0.65;
+                                } else if (rollAction < 0.70) {
+                                    // Đổi hướng lượn / hướng xoay ra-đa
+                                    if (b.roamFree) {
+                                        b.curveSign = -b.curveSign;
+                                        b.roamSpeed = clamp((b.roamSpeed || 74) * (0.88 + Math.random() * 0.24), 56, 102);
+                                        pickGuardWaypoint(b);
+                                    } else {
+                                        b.spinDir = -b.spinDir;
+                                        b.patrolSpeed = 22 + Math.random() * 20;
+                                        pickGuardWaypoint(b);
+                                    }
+                                } else if (!b.roamFree) {
+                                    // Đảo nhẹ giữa quét qua lại và xoay vòng (nếu không phải lượt hướng dẫn dễ)
+                                    if (!isEasyTutorialRun && Math.random() < 0.45) {
+                                        b.radarMode = (b.radarMode === 'spin') ? 'sweep' : 'spin';
+                                        if (b.radarMode === 'sweep') b.baseLook = b.lookAngle;
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Di chuyển: ong bay tự do (roamFree) lượn khắp bản đồ, ong canh gác cố định đi trong ô 72x72px
+                    if (b.isSleeping || b.hoverPauseTimer > 0) {
+                        b.vx *= Math.max(0, 1 - dt * 5.5);
+                        b.vy *= Math.max(0, 1 - dt * 5.5);
                         if (b.roamFree) {
                             b.x = clamp(b.x + b.vx * dt, 34, W - 34);
                             b.y = clamp(b.y + b.vy * dt + hoverY * dt * 1.4, 195, 745);
                         } else {
                             b.x = clamp(b.x + b.vx * dt, b.homeX - GUARD_BOX_HALF, b.homeX + GUARD_BOX_HALF);
                             b.y = clamp(b.y + b.vy * dt + hoverY * dt * 1.4, b.homeY - GUARD_BOX_HALF, b.homeY + GUARD_BOX_HALF);
+                        }
+                        if (!b.isSleeping) {
+                            if (b.radarMode === 'spin') {
+                                b.lookAngle += b.spinDir * b.radarSpeed * dt;
+                            } else if (b.roamFree) {
+                                b.lookAngle += Math.sin(state.elapsed * (b.radarSpeed || 1.3) + b.phase) * 0.9 * dt;
+                            } else {
+                                b.lookAngle = b.baseLook + Math.sin(state.elapsed * b.radarSpeed + b.phase) * b.sweepAmp;
+                            }
+                            b.facing = (Math.cos(b.lookAngle) >= 0) ? 1 : -1;
                         }
                     } else if (b.roamFree) {
                         b.patrolTimer -= dt;

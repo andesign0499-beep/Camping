@@ -163,7 +163,7 @@
         var ob = ensureOnboardingState();
         switch (feature) {
             case 'myCamp':
-                return lv >= 5 || !!ob.lv1VisitedCamp || !!ob.myCampGuideShown || hasEarnedTableChairTent() || (Array.isArray(SAVE && SAVE.campItems) && SAVE.campItems.length > 0);
+                return true;
             case 'storage':
                 return lv >= LEVEL_UNLOCKS.storage || !!ob.storageEarlyUnlocked;
             case 'sell':
@@ -711,8 +711,9 @@
         return true;
     }
 
-    // Khi người chơi vào Khu Trại lần đầu sau khi kiếm đủ Bàn, Ghế, Lều
-    function onEnteredMyCamp() {
+    // Khi người chơi vào Khu Trại lần đầu sau khi kiếm đủ Bàn, Ghế, Lều (hoặc khi mở game vào Trại)
+    function onEnteredMyCamp(opts) {
+        opts = opts || {};
         var ob = ensureOnboardingState();
         if (myCampGuidePendingTimer) {
             clearTimeout(myCampGuidePendingTimer);
@@ -722,7 +723,20 @@
         clearSoftPointer();
         applyProgressiveVisibility();
 
-        if (!ob.lv1VisitedCamp) {
+        // Nếu vừa vào game ở Level 1 trước khi hoàn thành Tutorial trên bàn chơi:
+        // Không đánh dấu lv1VisitedCamp để tránh nhảy cóc qua Level 2 khi bấm Play
+        var readyForCampGraduation = !opts.isInitialBoot && (
+            ob.lv1Step >= 5 ||
+            hasEarnedTableChairTent() ||
+            (SAVE && Array.isArray(SAVE.campItems) && SAVE.campItems.length > 0)
+        );
+        if (opts.isInitialBoot && getPlayerLevelSafe() === 1 && !ob.lv1VisitedCamp && ob.lv1Step <= 4) {
+            var playBtn = document.getElementById('btn-mycamp-play');
+            if (playBtn) playBtn.classList.add('hint-pulse');
+            return { shouldGraduateToLevel2: false };
+        }
+
+        if (!ob.lv1VisitedCamp && readyForCampGraduation) {
             ob.lv1VisitedCamp = true;
             ob.myCampGuideShown = true;
             ob.lv1Step = 6;

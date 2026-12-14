@@ -938,10 +938,19 @@ function playSound(type, itemId) {
         } else if (type === 'coin') {
             playCoinChime(typeof itemId === 'number' ? itemId : 0);
         } else if (type === 'cat_crawl') {
-            // Tiếng bước chân mèo bò êm nhẹ trên cỏ (luân phiên trái/phải)
-            var stepPitch = (itemId === 1) ? 1.07 : 0.95;
-            playTransientSweep(165 * stepPitch, 92 * stepPitch, 0.032, 0.065, 'triangle', 880, 0);
-            playTransientSweep(310 * stepPitch, 200 * stepPitch, 0.018, 0.032, 'sine', 1200, 0);
+            // Tiếng bước chân mèo rón rén theo đúng bộ âm sắc Kalimba Sáng Trong & giọt nước của game (luân phiên E5 / G5)
+            var isRightPaw = (itemId === 1);
+            var pawJitter = 0.985 + Math.random() * 0.03;
+            var pawNote = (isRightPaw ? 783.99 : 659.25) * pawJitter; // G5 / E5 (ngũ cung C trưởng)
+            var sweepStart = (isRightPaw ? 490 : 430) * pawJitter;
+            var sweepEnd = (isRightPaw ? 780 : 680) * pawJitter;
+            // Lớp 1: Chạm đệm chân nhẹ hướng lên (cùng chất liệu với tiếng move/tap)
+            playTransientSweep(sweepStart, sweepEnd, 0.020, 0.032, 'sine', 2600, 0);
+            // Lớp 2: Nốt Kalimba ngắn êm dịu tạo nhịp rón rén vui tai
+            playKalimbaPluck(pawNote, now + 0.002, 0.045, 0.055, 0.82, {
+                filterCutoff: 2500,
+                harmonic2Gain: 0.20
+            });
         } else if (type === 'win') {
             // Khúc nhạc Kalimba Sáng Trong hoàn thành đơn hàng / thắng màn tươi vui (C5 -> E5 -> G5 -> C6 -> E6)
             var winNotes = [523.25, 659.25, 783.99, 1046.50, 1318.51];
@@ -7669,14 +7678,20 @@ function initGame() {
     if (typeof ONBOARDING !== 'undefined' && typeof ONBOARDING.applyVisibility === 'function') {
         ONBOARDING.applyVisibility();
     }
-    // Đồng bộ lại tọa độ lớp tối Spotlight & bàn tay sau khi bố cục & splash ổn định
+    // Mở Trại của tôi làm màn chơi chính ngay khi vào game
+    if (typeof openMyCamp === 'function') {
+        openMyCamp({ isInitialBoot: true, silent: true });
+    }
+    // Đồng bộ lại tọa độ lớp tối Spotlight & bàn tay sau khi bố cục & splash ổn định (chỉ chạy khi đang ở bàn chơi)
     setTimeout(function () {
-        if (typeof ONBOARDING !== 'undefined' && ONBOARDING.isLv1TutorialActive && ONBOARDING.isLv1TutorialActive()) {
+        var campEl = document.getElementById('my-camp-screen');
+        if ((!campEl || campEl.style.display === 'none') && typeof ONBOARDING !== 'undefined' && ONBOARDING.isLv1TutorialActive && ONBOARDING.isLv1TutorialActive()) {
             scheduleHint();
         }
     }, 300);
     setTimeout(function () {
-        if (typeof ONBOARDING !== 'undefined' && ONBOARDING.isLv1TutorialActive && ONBOARDING.isLv1TutorialActive()) {
+        var campEl = document.getElementById('my-camp-screen');
+        if ((!campEl || campEl.style.display === 'none') && typeof ONBOARDING !== 'undefined' && ONBOARDING.isLv1TutorialActive && ONBOARDING.isLv1TutorialActive()) {
             scheduleHint();
         }
     }, 1100);

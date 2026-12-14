@@ -33,9 +33,9 @@ function getActiveLocationBackground() {
 }
 
 // Lấy ảnh nền cho màn hình "Trại của bạn" dựa trên địa điểm người dùng đang kích hoạt
-// Nếu địa điểm chưa có ảnh _bg thì mặc định dùng bg_khutrai.jpg
+// Nếu địa điểm chưa có ảnh _bg thì mặc định dùng bg_nuimatthan.webp
 function getMyCampBackgroundSrc() {
-    var defaultSrc = 'assets/images_webp/items_khutrai/bg_khutrai.jpg';
+    var defaultSrc = 'assets/images_webp/background/bg_nuimatthan.webp';
     if (typeof MYCAMP_CONFIG !== 'undefined' && MYCAMP_CONFIG.background && MYCAMP_CONFIG.background.src) {
         defaultSrc = MYCAMP_CONFIG.background.src;
     }
