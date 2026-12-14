@@ -132,6 +132,9 @@ function closeModal() {
     modals.forEach(function (m) {
         m.remove();
     });
+    if (typeof maybeRestoreMyCampPlayHandGuide === 'function') {
+        maybeRestoreMyCampPlayHandGuide();
+    }
     if (typeof ONBOARDING !== 'undefined' && typeof ONBOARDING.checkMyCampReadyGuide === 'function') {
         ONBOARDING.checkMyCampReadyGuide();
     }
@@ -142,6 +145,7 @@ function createModal(innerHtml, extraClass, titleText) {
     var oldToast = document.getElementById('game-toast');
     if (oldToast) oldToast.remove();
     if (typeof hideNpcBubble === 'function') hideNpcBubble();
+    if (typeof hideMyCampGoldenSpeech === 'function') hideMyCampGoldenSpeech();
     if (typeof clearHintVisuals === 'function') clearHintVisuals();
 
     // Triệt để dọn dẹp các lớp overlay hoặc modal-box cũ còn sót
@@ -4078,6 +4082,208 @@ function initMyCampViewportInteractions() {
     });
 }
 
+// Chỉ bật tính năng vuốt ve thú cưng tặng Vàng sau khi người chơi đã ghép xong bộ Lều, Bàn và Ghế đầu tiên
+function isPetRewardFeatureUnlocked() {
+    if (typeof ONBOARDING !== 'undefined' && ONBOARDING && typeof ONBOARDING.hasEarnedTableChairTent === 'function') {
+        return !!ONBOARDING.hasEarnedTableChairTent();
+    }
+    if (typeof SAVE === 'undefined' || !SAVE) return false;
+    var hasTable = false, hasChair = false, hasTent = false;
+    function checkId(id) {
+        if (!id || typeof id !== 'string') return;
+        var parts = id.split('_lv');
+        var line = parts[0];
+        var lv = parseInt(parts[1], 10) || 1;
+        if (line === 'ban' && lv >= 1) hasTable = true;
+        else if (line === 'ghe' && lv >= 1) hasChair = true;
+        else if (line === 'trai' && lv >= 4) hasTent = true;
+    }
+    if (SAVE.itemCompletedCounts && typeof SAVE.itemCompletedCounts === 'object') {
+        Object.keys(SAVE.itemCompletedCounts).forEach(function (id) {
+            if (SAVE.itemCompletedCounts[id] > 0) checkId(id);
+        });
+    }
+    if (Array.isArray(SAVE.campItems)) {
+        SAVE.campItems.forEach(function (it) { if (it && it.id) checkId(it.id); });
+    }
+    if (SAVE.myCampEquipped && typeof SAVE.myCampEquipped === 'object') {
+        Object.keys(SAVE.myCampEquipped).forEach(function (k) {
+            var v = SAVE.myCampEquipped[k];
+            checkId(v && typeof v === 'object' ? v.id : v);
+        });
+    }
+    return hasTable && hasChair && hasTent;
+}
+window.isPetRewardFeatureUnlocked = isPetRewardFeatureUnlocked;
+
+var myCampGoldenSpeechTimer = null;
+var myCampSplashObserver = null;
+var myCampPlayGuideUnlockedAfterSpeech = false;
+
+function showMyCampPlayHandGuide() {
+    var screen = document.getElementById('my-camp-screen');
+    if (!screen || screen.style.display === 'none') return;
+    if (document.getElementById('modal-overlay')) return;
+    if (document.getElementById('mycamp-golden-speech')) return;
+    if (isPetRewardFeatureUnlocked()) return;
+
+    var playBtn = document.getElementById('btn-mycamp-play');
+    if (!playBtn) return;
+    playBtn.classList.add('hint-pulse');
+    if (typeof showTutorialHandTap === 'function') {
+        showTutorialHandTap(playBtn, 'mycamp_play', true);
+    }
+}
+
+function maybeRestoreMyCampPlayHandGuide() {
+    if (!myCampPlayGuideUnlockedAfterSpeech) return;
+    setTimeout(function () {
+        showMyCampPlayHandGuide();
+    }, 80);
+}
+
+function hideMyCampGoldenSpeech(pointToPlayAfter) {
+    if (myCampGoldenSpeechTimer) {
+        clearTimeout(myCampGoldenSpeechTimer);
+        myCampGoldenSpeechTimer = null;
+    }
+    if (myCampSplashObserver) {
+        try { myCampSplashObserver.disconnect(); } catch (e) {}
+        myCampSplashObserver = null;
+    }
+    var bubble = document.getElementById('mycamp-golden-speech');
+    if (bubble && bubble.parentNode) {
+        bubble.parentNode.removeChild(bubble);
+    }
+    var stage = document.getElementById('mycamp-stage');
+    if (stage) stage.classList.remove('has-golden-speech');
+
+    if (pointToPlayAfter) {
+        myCampPlayGuideUnlockedAfterSpeech = true;
+        showMyCampPlayHandGuide();
+    }
+}
+
+function runAfterSplashReady(callback) {
+    var splash = document.getElementById('splash-screen');
+    if (!splash || splash.classList.contains('is-hiding')) {
+        setTimeout(callback, 180);
+        return;
+    }
+    var fired = false;
+    function fireOnce() {
+        if (fired) return;
+        fired = true;
+        if (myCampSplashObserver) {
+            try { myCampSplashObserver.disconnect(); } catch (e) {}
+            myCampSplashObserver = null;
+        }
+        setTimeout(callback, 220);
+    }
+    if (typeof MutationObserver !== 'undefined') {
+        myCampSplashObserver = new MutationObserver(function () {
+            var cur = document.getElementById('splash-screen');
+            if (!cur || cur.classList.contains('is-hiding')) {
+                fireOnce();
+            }
+        });
+        myCampSplashObserver.observe(document.getElementById('game-app') || document.body, {
+            childList: true,
+            subtree: true,
+            attributes: true,
+            attributeFilter: ['class']
+        });
+    }
+    // Dự phòng tối đa theo thời lượng splash (5.6s)
+    setTimeout(fireOnce, 5600);
+}
+
+function showMyCampGoldenWelcome(autoHideMs, guidePlayOnClose) {
+    hideMyCampGoldenSpeech(false);
+    var screen = document.getElementById('my-camp-screen');
+    var stage = document.getElementById('mycamp-stage');
+    if (!screen || screen.style.display === 'none' || !stage) return;
+    if (document.getElementById('modal-overlay')) return;
+
+    var activePetId = (typeof SAVE !== 'undefined' && SAVE && SAVE.activePet) ? SAVE.activePet : 'character01';
+    if (activePetId !== 'character01') return;
+
+    var shouldGuidePlay = (guidePlayOnClose !== undefined) ? !!guidePlayOnClose : !isPetRewardFeatureUnlocked();
+    if (shouldGuidePlay) {
+        // Trong 5s Golden đang nói lời chào, tạm ẩn ngón tay ở nút Play để người chơi tập trung đọc thoại trước
+        if (typeof clearTutorialHand === 'function') clearTutorialHand();
+        var playBtnInit = document.getElementById('btn-mycamp-play');
+        if (playBtnInit) playBtnInit.classList.remove('hint-pulse');
+    }
+
+    var cfg = (typeof MYCAMP_CONFIG !== 'undefined' && MYCAMP_CONFIG) ? MYCAMP_CONFIG : null;
+    var petCfg = (cfg && cfg.pets && cfg.pets['character01']) ? cfg.pets['character01'] : { left: 108, top: 320, width: 76, height: 90 };
+    var bgHeight = (cfg && cfg.background && cfg.background.height) ? cfg.background.height : 569;
+
+    var petLeft = (typeof petCfg.left === 'number' ? petCfg.left : 108);
+    var petWidth = (typeof petCfg.width === 'number' ? petCfg.width : 76);
+    var petTopY = (typeof petCfg.top === 'number' ? petCfg.top : 320);
+    // Tọa độ tâm của đồng xu vàng (#mycamp-pet-ready-coin: top -20px, cao 24px, căn giữa theo chiều ngang pet)
+    var coinCenterX = petLeft + Math.round(petWidth * 0.5);
+    var coinCenterY = petTopY - 8;
+
+    var welcomeText = (typeof I18N !== 'undefined' && typeof I18N.t === 'function' && I18N.t('npc.welcome_mycamp') !== 'npc.welcome_mycamp')
+        ? I18N.t('npc.welcome_mycamp')
+        : 'Chào mừng bạn đến khu trại, hãy ghép đồ và giúp Golden có 1 khu trại đẹp nhé!';
+
+    var bubble = document.createElement('div');
+    bubble.id = 'mycamp-golden-speech';
+    bubble.className = 'npc-speech-bubble mycamp-golden-speech';
+    bubble.title = 'Chạm để đóng';
+    bubble.innerHTML =
+        '<div class="talk-bg-3slice" aria-hidden="true">' +
+            '<div class="t3-left"></div>' +
+            '<div class="t3-mid"></div>' +
+            '<div class="t3-right"></div>' +
+        '</div>' +
+        '<div class="npc-speech-text mycamp-golden-speech-text"></div>';
+
+    var txtEl = bubble.querySelector('.mycamp-golden-speech-text');
+    if (txtEl) txtEl.textContent = welcomeText;
+
+    bubble.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (typeof playSound === 'function') playSound('tap');
+        hideMyCampGoldenSpeech(shouldGuidePlay);
+    });
+    bubble.addEventListener('mousedown', function (e) { e.stopPropagation(); });
+    bubble.addEventListener('touchstart', function (e) { e.stopPropagation(); }, { passive: true });
+
+    stage.classList.add('has-golden-speech');
+    stage.appendChild(bubble);
+
+    // Đặt đầu nhọn mũi tên của talk_bg_left (pixel X=5, Y=133 trên ảnh gốc 101x185) khớp đúng vị trí đồng xu vàng
+    var bH = bubble.offsetHeight || 61;
+    var tipOffsetX = Math.round(bH * (5 / 185));
+    var tipOffsetFromBottom = Math.round(bH * ((185 - 133) / 185));
+    bubble.style.left = Math.max(16, coinCenterX - tipOffsetX) + 'px';
+    bubble.style.bottom = Math.max(60, (bgHeight - coinCenterY) - tipOffsetFromBottom) + 'px';
+
+    // Nhún nhẹ chú chó Golden chào mừng người chơi
+    var petEl = document.getElementById('mycamp-anim-pet');
+    if (petEl) {
+        petEl.style.transition = 'transform 0.22s cubic-bezier(0.18, 0.89, 0.32, 1.28)';
+        petEl.style.transform = 'scale(1.12) translateY(-5px)';
+        setTimeout(function () {
+            if (petEl && !petHoldState.isHolding) petEl.style.transform = '';
+        }, 280);
+    }
+
+    var duration = (typeof autoHideMs === 'number') ? autoHideMs : 5000;
+    if (duration > 0) {
+        myCampGoldenSpeechTimer = setTimeout(function () {
+            hideMyCampGoldenSpeech(shouldGuidePlay);
+        }, duration);
+    }
+}
+window.showMyCampGoldenWelcome = showMyCampGoldenWelcome;
+window.hideMyCampGoldenSpeech = hideMyCampGoldenSpeech;
+
 function openMyCamp(opts) {
     opts = opts || {};
     var screen = document.getElementById('my-camp-screen');
@@ -4087,6 +4293,7 @@ function openMyCamp(opts) {
     var myCampBtn = document.getElementById('btn-my-camp');
     if (myCampBtn) myCampBtn.classList.remove('hint-pulse');
     if (typeof hideNpcBubble === 'function') hideNpcBubble();
+    hideMyCampGoldenSpeech();
     if (!opts.isInitialBoot && typeof SAVE !== 'undefined' && SAVE && !SAVE.tutTentLv4Seen) {
         SAVE.tutTentLv4Seen = true;
         if (typeof saveGame === 'function') saveGame();
@@ -4119,7 +4326,17 @@ function openMyCamp(opts) {
     if (typeof ONBOARDING !== 'undefined' && typeof ONBOARDING.onEnteredMyCamp === 'function') {
         ONBOARDING.onEnteredMyCamp(opts);
     }
-    if (!opts.isInitialBoot) {
+    if (opts.isInitialBoot) {
+        if (!isPetRewardFeatureUnlocked()) {
+            var playBtnBoot = document.getElementById('btn-mycamp-play');
+            if (playBtnBoot) playBtnBoot.classList.remove('hint-pulse');
+            runAfterSplashReady(function () {
+                if (!isPetRewardFeatureUnlocked()) {
+                    showMyCampGoldenWelcome(5000, true);
+                }
+            });
+        }
+    } else {
         runMyCampAutoUpgradeSequence();
     }
 }
@@ -4127,6 +4344,9 @@ function openMyCamp(opts) {
 function closeMyCamp() {
     var screen = document.getElementById('my-camp-screen');
     if (!screen) return;
+    myCampPlayGuideUnlockedAfterSpeech = false;
+    hideMyCampGoldenSpeech(false);
+    if (typeof clearTutorialHand === 'function') clearTutorialHand();
     screen.style.display = 'none';
     clearCampAutoUpgradeTimers();
 
@@ -4388,6 +4608,7 @@ function startCampAnimators() {
                 var coinValue = rwdCfg.coinValue || 1;
 
                 function isPetRewardReady() {
+                    if (!isPetRewardFeatureUnlocked()) return false;
                     var lastClaim = (SAVE && SAVE.lastPetRewardTime) ? SAVE.lastPetRewardTime : 0;
                     var elapsed = Date.now() - lastClaim;
                     if (elapsed < cooldownMs) return false;
@@ -4538,7 +4759,10 @@ function startCampAnimators() {
                         }
 
                         if (!isPetRewardReady()) {
-                            // Đang trong thời gian hồi 10 phút: chỉ phản hồi hoạt ảnh, không hiện chữ
+                            // Khi chưa mở khóa vuốt ve nhận Vàng (chưa ghép xong bộ Lều, Bàn, Ghế đầu tiên), chạm vào Golden sẽ nhắc lời chào 5s rồi chỉ tay vào nút Play
+                            if (!isPetRewardFeatureUnlocked() && activePetId === 'character01' && !document.getElementById('mycamp-golden-speech')) {
+                                showMyCampGoldenWelcome(5000, true);
+                            }
                             setTimeout(function () {
                                 if (container && !petHoldState.isHolding) container.style.transform = '';
                             }, 200);
@@ -4973,7 +5197,31 @@ function renderMyCampScene() {
                 html += '<img src="' + itemData.path + '" class="mycamp-prop-img" style="' + imgFit + '" alt="' + (itemData.name || item.name || '') + '">';
                 html += '</div>';
             } else {
-                html += '<div id="' + elemId + '" class="mycamp-item mycamp-' + item.slotKey + '" style="' + style + 'display:none;" title="' + (item.name || '') + '"></div>';
+                var defaultSlotMap = {
+                    tent: 'assets/images_webp/items_khutrai/trai_lv0.webp',
+                    chair1: 'assets/images_webp/items_khutrai/ghe_lv0_1.webp',
+                    chair2: 'assets/images_webp/items_khutrai/ghe_lv0_2.webp',
+                    table: 'assets/images_webp/items_khutrai/ban_lv0.webp'
+                };
+                var defaultZMap = { tent: 8, chair2: 9, chair1: 10, table: 11 };
+                var placeholderSrc = item.defaultSrc || defaultSlotMap[item.slotKey] || '';
+                if (placeholderSrc) {
+                    var phZ = (item.placeholderZIndex !== undefined) ? item.placeholderZIndex : (defaultZMap[item.slotKey] !== undefined ? defaultZMap[item.slotKey] : (item.zIndex !== undefined ? item.zIndex : 10));
+                    var placeholderStyle = 'position:absolute;' +
+                        'left:' + (typeof item.left === 'number' ? item.left + 'px' : item.left) + ';' +
+                        'top:' + (typeof item.top === 'number' ? item.top + 'px' : item.top) + ';' +
+                        'width:' + (typeof item.width === 'number' ? item.width + 'px' : item.width) + ';' +
+                        'height:' + (typeof item.height === 'number' ? item.height + 'px' : item.height) + ';' +
+                        'z-index:' + phZ + ';';
+                    if (item.transform) placeholderStyle += 'transform:' + item.transform + ';';
+                    if (item.extraStyle) placeholderStyle += item.extraStyle + ';';
+                    var phTitle = item.defaultName || item.name || '';
+                    html += '<div id="' + elemId + '" class="mycamp-item mycamp-' + item.slotKey + ' is-placeholder-slot" data-placeholder="1" style="' + placeholderStyle + '" title="' + phTitle + '">';
+                    html += '<img src="' + placeholderSrc + '" class="mycamp-prop-img" style="' + imgFit + '" alt="' + phTitle + '">';
+                    html += '</div>';
+                } else {
+                    html += '<div id="' + elemId + '" class="mycamp-item mycamp-' + item.slotKey + '" style="' + style + 'display:none;" title="' + (item.name || '') + '"></div>';
+                }
             }
         }
     });
@@ -5036,6 +5284,28 @@ function triggerCampItemTapReaction(itemEl) {
     }
 
     var hasGSAP = typeof gsap !== 'undefined';
+
+    // 0. Ô ĐẤT MẶC ĐỊNH KHI CHƯA GHÉP ĐỒ (PLACEHOLDER GROUND PATCH)
+    if (itemEl.dataset.placeholder === '1' || itemEl.classList.contains('is-placeholder-slot')) {
+        if (hasGSAP) {
+            gsap.killTweensOf(itemEl);
+            gsap.fromTo(itemEl,
+                { scaleX: 1, scaleY: 1 },
+                {
+                    keyframes: [
+                        { scaleX: 1.04, scaleY: 0.97, duration: 0.09, ease: 'power1.out' },
+                        { scaleX: 0.99, scaleY: 1.01, duration: 0.11, ease: 'sine.inOut' },
+                        { scaleX: 1.00, scaleY: 1.00, duration: 0.10, ease: 'sine.out' }
+                    ],
+                    transformOrigin: '50% 80%',
+                    onComplete: function () {
+                        gsap.set(itemEl, { clearProps: 'scaleX,scaleY,transformOrigin' });
+                    }
+                }
+            );
+        }
+        return;
+    }
 
     // 1. CHIẾC ĐÈN LÚC LẮC (LAMP PENDULUM SWING)
     if (slotKey === 'lamp' || decorId === 'lamp' || itemEl.classList.contains('mycamp-lamp-item') || itemEl.classList.contains('mycamp-lamp')) {

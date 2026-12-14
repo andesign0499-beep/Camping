@@ -1258,7 +1258,7 @@
     function gsapDropCampItemOnIsland(slotKey) {
         if (!slotKey || typeof window === 'undefined' || !window.gsap) return;
         var slotEl = document.getElementById('mycamp-slot-' + slotKey);
-        if (!slotEl || slotEl.style.display === 'none') return;
+        if (!slotEl || slotEl.style.display === 'none' || slotEl.dataset.placeholder === '1') return;
 
         var gsap = window.gsap;
         var img = slotEl.querySelector('img') || slotEl;

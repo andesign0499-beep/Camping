@@ -385,6 +385,10 @@ var I18N_DATA = {
     npc: {
         // Mở đầu Level 1 - 10
         welcome_camp: { vi: 'Chào mừng bạn đến với khu trại nhỏ!', en: 'Welcome to the small camp!' },
+        welcome_mycamp: {
+            vi: 'Chào mừng bạn đến khu trại, hãy ghép đồ và giúp Golden có 1 khu trại đẹp nhé!',
+            en: 'Welcome to the camp! Merge items and help Golden build a beautiful campsite!'
+        },
         intro_lv1: { vi: 'Chạm Xe Kéo lấy đồ cắm trại và ghép giao đơn nhé!', en: 'Tap the wagon to get camping gear and complete quests!' },
         intro_lv2: { vi: 'Chạm Ba Lô để lấy bánh mì và pha cà phê ấm nóng nào!', en: 'Tap the Backpack to get sandwiches and warm coffee!' },
         intro_lv3: { vi: 'Chạm Thùng Đồ lấy thảm trải cỏ và bật bếp lửa sưởi ấm nhé!', en: 'Tap the Tool Crate to spread mats and light the fire!' },

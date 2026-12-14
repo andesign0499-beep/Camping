@@ -6780,6 +6780,43 @@ button.hint-pulse {
     filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.35));
 }
 
+/* Vị trí đất/cỏ mặc định khi người chơi chưa ghép Lều, Ghế, Bàn */
+.mycamp-item.is-placeholder-slot {
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.14));
+}
+
+.mycamp-item.is-placeholder-slot:hover {
+    filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.2));
+}
+
+/* Hộp thoại chào mừng của chú chó Golden trong màn hình Trại của tôi */
+.mycamp-golden-speech {
+    position: absolute;
+    bottom: 240px;
+    left: 144px;
+    width: 236px;
+    max-width: 236px;
+    z-index: 45;
+    pointer-events: auto;
+    transform-origin: 2px 72%;
+    filter: drop-shadow(0 4px 10px rgba(34, 20, 8, 0.28));
+}
+
+.mycamp-stage.has-golden-speech #mycamp-pet-ready-coin {
+    visibility: hidden;
+}
+
+.mycamp-golden-speech .mycamp-golden-speech-text {
+    font-size: 8.5pt !important;
+    line-height: 11.5pt !important;
+    font-weight: 700;
+    color: #5c3e29;
+    padding: 7px 12px 8px 22px;
+    text-align: left;
+    -webkit-line-clamp: 4;
+    max-height: none;
+}
+
 /* KEYFRAMES TƯƠNG TÁC CHẠM ĐỒ VẬT TRÊN ĐẢO TRẠI (FALLBACK) */
 @keyframes vfxCampTapLamp {
     0% { transform: rotate(0deg); }

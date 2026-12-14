@@ -2580,14 +2580,14 @@ function buildCharacterHintText(npcId, actionType, itemName) {
 }
 
 function showIdleHint(isManualClick) {
+    var myCampScreen = document.getElementById('my-camp-screen');
+    if (myCampScreen && myCampScreen.style.display !== 'none') return;
     if (!isBoardHintsEnabled() && !isNpcSpeechEnabled()) {
         clearHintVisuals();
         hideNpcBubble();
         return;
     }
     if (levelWon || dragState || document.getElementById('modal-overlay')) return;
-    var myCampScreen = document.getElementById('my-camp-screen');
-    if (myCampScreen && myCampScreen.style.display !== 'none') return;
 
     clearHintVisuals();
 
@@ -3012,8 +3012,11 @@ function updateMyCampNotifyBadge() {
         total += countUnclaimedBookRewards();
     }
 
-    // 2. Thú cưng trong Trại đã hết hồi chiêu nhận xu vàng
-    if (typeof SAVE !== 'undefined' && SAVE) {
+    // 2. Thú cưng trong Trại đã hết hồi chiêu nhận xu vàng (chỉ bật sau khi ghép xong Lều, Bàn, Ghế đầu tiên)
+    var petFeatureUnlocked = (typeof window.isPetRewardFeatureUnlocked === 'function')
+        ? window.isPetRewardFeatureUnlocked()
+        : (typeof ONBOARDING !== 'undefined' && ONBOARDING && typeof ONBOARDING.hasEarnedTableChairTent === 'function' ? ONBOARDING.hasEarnedTableChairTent() : false);
+    if (petFeatureUnlocked && typeof SAVE !== 'undefined' && SAVE) {
         var cfg = (typeof MYCAMP_CONFIG !== 'undefined' && MYCAMP_CONFIG) ? MYCAMP_CONFIG : null;
         var cdMin = (cfg && cfg.petReward && cfg.petReward.cooldownMinutes) ? cfg.petReward.cooldownMinutes : 10;
         var elapsed = Date.now() - (SAVE.lastPetRewardTime || 0);
