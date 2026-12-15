@@ -190,7 +190,7 @@ var PopupQueue = (function () {
     var observer = null;
 
     function isBusy() {
-        return !!document.querySelector('#modal-overlay, #star-chest-opening-overlay, .win-modal-overlay, .honey-mg-overlay');
+        return !!document.querySelector('#modal-overlay, #intro-story-overlay, #star-chest-opening-overlay, .win-modal-overlay, .honey-mg-overlay');
     }
     function schedule(delay) {
         if (timer || queue.length === 0) return;
@@ -4165,25 +4165,40 @@ function hideMyCampGoldenSpeech(pointToPlayAfter) {
 }
 
 function runAfterSplashReady(callback) {
-    var splash = document.getElementById('splash-screen');
-    if (!splash || splash.classList.contains('is-hiding')) {
+    function isBootOverlayBlocking() {
+        var sp = document.getElementById('splash-screen');
+        if (sp && !sp.classList.contains('is-hiding')) return true;
+        var intro = document.getElementById('intro-story-overlay');
+        if (intro && !intro.classList.contains('is-closing')) return true;
+        return false;
+    }
+
+    if (!isBootOverlayBlocking()) {
         setTimeout(callback, 180);
         return;
     }
     var fired = false;
+    var fallbackTimer = null;
     function fireOnce() {
         if (fired) return;
+        if (document.getElementById('intro-story-overlay') && !document.getElementById('intro-story-overlay').classList.contains('is-closing')) {
+            // Người chơi vẫn đang xem chuỗi 4 tranh Intro cốt truyện -> chờ xem xong mới cho Golden chào mừng ở Home
+            return;
+        }
         fired = true;
+        if (fallbackTimer) {
+            clearTimeout(fallbackTimer);
+            fallbackTimer = null;
+        }
         if (myCampSplashObserver) {
             try { myCampSplashObserver.disconnect(); } catch (e) {}
             myCampSplashObserver = null;
         }
-        setTimeout(callback, 220);
+        setTimeout(callback, 240);
     }
     if (typeof MutationObserver !== 'undefined') {
         myCampSplashObserver = new MutationObserver(function () {
-            var cur = document.getElementById('splash-screen');
-            if (!cur || cur.classList.contains('is-hiding')) {
+            if (!isBootOverlayBlocking()) {
                 fireOnce();
             }
         });
@@ -4194,8 +4209,12 @@ function runAfterSplashReady(callback) {
             attributeFilter: ['class']
         });
     }
-    // Dự phòng tối đa theo thời lượng splash (5.6s)
-    setTimeout(fireOnce, 5600);
+    // Dự phòng tối đa cho Splash nếu không có Intro cốt truyện đang mở (5.6s)
+    fallbackTimer = setTimeout(function () {
+        if (!document.getElementById('intro-story-overlay')) {
+            fireOnce();
+        }
+    }, 5600);
 }
 
 function showMyCampGoldenWelcome(autoHideMs, guidePlayOnClose) {

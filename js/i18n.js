@@ -389,6 +389,30 @@ var I18N_DATA = {
             vi: 'Chào mừng bạn đến khu trại, hãy ghép đồ và giúp Golden có 1 khu trại đẹp nhé!',
             en: 'Welcome to the camp! Merge items and help Golden build a beautiful campsite!'
         },
+        intro_story_badge: { vi: 'Câu chuyện mở đầu', en: 'Opening Story' },
+        intro_story_skip:  { vi: 'Bỏ qua ▸', en: 'Skip ▸' },
+        intro_story_next:  { vi: 'Tiếp theo ▸', en: 'Next ▸' },
+        intro_story_start: { vi: 'Giúp Golden ngay!', en: 'Help Golden!' },
+        intro_slide1_title: { vi: 'Khu Trại Trong Mơ', en: 'A Cozy Dream Camp' },
+        intro_slide1_text:  {
+            vi: 'Giữa đồi thông yên bình, chú chó Golden đã tự tay dựng nên một khu trại ấm áp dưới ánh trăng...',
+            en: 'Deep in the peaceful pine hills, Golden built a warm, cozy campsite beneath the moonlight...'
+        },
+        intro_slide2_title: { vi: 'Đêm Tiệc Bên Lửa Trại', en: 'Campfire Party Night' },
+        intro_slide2_text:  {
+            vi: 'Mỗi tối, bạn bè khắp rừng lại ghé chơi, quây quần nướng tiệc và trò chuyện rôm rả bên bếp lửa.',
+            en: 'Every evening, forest friends gathered around the campfire for tasty BBQ and joyful stories.'
+        },
+        intro_slide3_title: { vi: 'Cơn Giông Bất Ngờ!', en: 'A Sudden Thunderstorm!' },
+        intro_slide3_text:  {
+            vi: 'Nhưng rồi một đêm giông sét ập tới! Mưa lớn trút xuống khiến buổi tiệc của cả nhóm náo loạn...',
+            en: 'Then one night, a fierce thunderstorm struck! Pouring rain threw the party into chaos...'
+        },
+        intro_slide4_title: { vi: 'Dựng Lại Trại Cùng Golden', en: 'Rebuild With Golden' },
+        intro_slide4_text:  {
+            vi: 'Gió lốc cuốn bay cả lều và bàn ghế! Hãy ghép đồ giúp Golden dựng lại khu trại thật đẹp nhé!',
+            en: 'Fierce winds swept away the tent and chairs! Merge items to help Golden rebuild a beautiful camp!'
+        },
         intro_lv1: { vi: 'Chạm Xe Kéo lấy đồ cắm trại và ghép giao đơn nhé!', en: 'Tap the wagon to get camping gear and complete quests!' },
         intro_lv2: { vi: 'Chạm Ba Lô để lấy bánh mì và pha cà phê ấm nóng nào!', en: 'Tap the Backpack to get sandwiches and warm coffee!' },
         intro_lv3: { vi: 'Chạm Thùng Đồ lấy thảm trải cỏ và bật bếp lửa sưởi ấm nhé!', en: 'Tap the Tool Crate to spread mats and light the fire!' },

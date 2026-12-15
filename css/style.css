@@ -13408,3 +13408,339 @@ button.hint-pulse {
     text-align: center;
     box-shadow: 0 6px 16px rgba(45, 26, 10, 0.34);
 }
+
+/* =============================================================================
+   MÀN HÌNH TRUYỆN TRANH INTRO CỐT TRUYỆN LẦN ĐẦU VÀO GAME (4 SLIDES)
+   ============================================================================= */
+.intro-story-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 95000;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background: #141d38;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+    transition: opacity 0.44s ease, transform 0.44s ease, background-color 0.45s ease;
+}
+
+.intro-story-overlay.is-storm-theme {
+    background: #1b2533;
+}
+
+.intro-story-overlay.is-closing {
+    opacity: 0;
+    transform: scale(1.03);
+    pointer-events: none;
+}
+
+/* Lớp nền mờ tràn viền giúp mọi tỷ lệ màn hình đều liền mạch màu trời đêm / bão mà không cắt xén tranh chính */
+.intro-story-bleed-wrap {
+    position: absolute;
+    inset: -28px;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+.intro-story-bleed-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: blur(22px) brightness(0.55) saturate(1.1);
+    opacity: 0;
+    transition: opacity 0.5s ease;
+}
+
+.intro-story-bleed-img.is-active {
+    opacity: 1;
+}
+
+/* Chớp sét nhẹ khi chuyển sang trang 3 & 4 (Cơn bão ập tới) */
+.intro-story-lightning-flash {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    background: radial-gradient(circle at 58% 18%, rgba(235, 245, 255, 0.72) 0%, rgba(190, 218, 255, 0.25) 55%, rgba(255, 255, 255, 0) 100%);
+    opacity: 0;
+    pointer-events: none;
+}
+
+.intro-story-lightning-flash.is-flashing {
+    animation: introLightningFlash 0.62s ease-out;
+}
+
+@keyframes introLightningFlash {
+    0%   { opacity: 0; }
+    14%  { opacity: 0.85; }
+    28%  { opacity: 0.15; }
+    44%  { opacity: 0.55; }
+    100% { opacity: 0; }
+}
+
+/* Thanh trên: Nhãn cốt truyện (1/4) + Nút Bỏ qua */
+.intro-story-topbar {
+    position: relative;
+    z-index: 8;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: max(12px, calc(env(safe-area-inset-top, 0px) + 10px)) 14px 6px;
+    flex-shrink: 0;
+}
+
+.intro-story-step-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: rgba(18, 25, 46, 0.62);
+    border: 1px solid rgba(255, 232, 175, 0.28);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    color: #f6e7c4;
+    font-family: 'Nunito', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+}
+
+.intro-story-step-sep {
+    opacity: 0.6;
+}
+
+.intro-story-skip-btn {
+    padding: 5px 13px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    background: rgba(18, 25, 46, 0.55);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    color: rgba(255, 250, 238, 0.92);
+    font-family: 'Nunito', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.12s ease, background-color 0.15s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.intro-story-skip-btn:active {
+    transform: scale(0.95);
+    background: rgba(255, 255, 255, 0.2);
+}
+
+/* Khung tranh minh họa trung tâm — Hiển thị trọn vẹn 100% đảo nổi & nhân vật không bị cắt mép */
+.intro-story-art-stage {
+    position: relative;
+    z-index: 3;
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2px 10px 4px;
+    cursor: pointer;
+}
+
+.intro-story-art-frame {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    max-width: 420px;
+    border-radius: 22px;
+    overflow: hidden;
+    box-shadow: 0 14px 34px rgba(6, 10, 22, 0.58), 0 0 0 1.5px rgba(255, 234, 184, 0.22);
+    background: #18223f;
+}
+
+.intro-story-art-frame.is-storm-shaking {
+    animation: introStormShake 0.36s ease-out;
+}
+
+@keyframes introStormShake {
+    0%, 100% { transform: translate3d(0, 0, 0); }
+    20%      { transform: translate3d(-4px, 2px, 0) rotate(-0.4deg); }
+    45%      { transform: translate3d(4px, -2px, 0) rotate(0.4deg); }
+    70%      { transform: translate3d(-2px, 1px, 0); }
+}
+
+.intro-story-art-slide {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 0.45s ease;
+    pointer-events: none;
+}
+
+.intro-story-art-slide.is-active {
+    opacity: 1;
+}
+
+.intro-story-art-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 48%;
+    display: block;
+    transform: scale(1);
+    transition: transform 5.5s ease-out;
+}
+
+.intro-story-art-slide.is-active .intro-story-art-img {
+    transform: scale(1.035);
+}
+
+.intro-story-art-vignette {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg,
+        rgba(12, 18, 36, 0.14) 0%,
+        rgba(12, 18, 36, 0) 20%,
+        rgba(12, 18, 36, 0) 76%,
+        rgba(12, 18, 36, 0.48) 100%);
+    pointer-events: none;
+}
+
+/* Cụm hộp thoại & nút Tiếp theo dưới đáy */
+.intro-story-bottom-dock {
+    position: relative;
+    z-index: 8;
+    flex-shrink: 0;
+    width: 100%;
+    max-width: 440px;
+    margin: 0 auto;
+    padding: 6px 14px max(16px, calc(env(safe-area-inset-bottom, 0px) + 12px));
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.intro-story-card {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 11px 14px 11px 11px;
+    border-radius: 18px;
+    background: linear-gradient(180deg, #fff9ec 0%, #f6e7cb 100%);
+    border: 2px solid #d99b38;
+    box-shadow: 0 8px 22px rgba(8, 10, 20, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    cursor: pointer;
+}
+
+.intro-story-card.is-text-anim .intro-story-text-col {
+    animation: introTextFadeUp 0.28s ease-out;
+}
+
+@keyframes introTextFadeUp {
+    0%   { opacity: 0; transform: translateY(5px); }
+    100% { opacity: 1; transform: translateY(0); }
+}
+
+.intro-story-avatar-badge {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    background: radial-gradient(circle at 50% 38%, #ffe7a8 0%, #e7b35a 100%);
+    border: 2px solid #c98227;
+    box-shadow: 0 3px 8px rgba(74, 43, 13, 0.25);
+    overflow: hidden;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+}
+
+.intro-story-avatar-badge img {
+    width: 92%;
+    height: 92%;
+    object-fit: contain;
+    display: block;
+}
+
+.intro-story-text-col {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.intro-story-title {
+    font-family: 'Baloo 2', 'Nunito', sans-serif;
+    font-size: 14.5px;
+    line-height: 1.2;
+    font-weight: 800;
+    color: #8f4e14;
+}
+
+.intro-story-caption {
+    font-family: 'Nunito', sans-serif;
+    font-size: 12.8px;
+    line-height: 1.38;
+    font-weight: 700;
+    color: #4f331e;
+}
+
+.intro-story-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0 2px;
+}
+
+.intro-story-dots {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.intro-story-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 999px;
+    border: none;
+    padding: 0;
+    background: rgba(255, 245, 220, 0.34);
+    cursor: pointer;
+    transition: width 0.24s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
+}
+
+.intro-story-dot.is-passed {
+    background: rgba(255, 218, 128, 0.65);
+}
+
+.intro-story-dot.is-active {
+    width: 26px;
+    background: #ffca45;
+    box-shadow: 0 0 8px rgba(255, 202, 69, 0.7);
+}
+
+.intro-story-next-btn {
+    height: 44px !important;
+    min-width: 158px;
+    padding: 0 18px !important;
+}
+
+.intro-story-next-btn .btn-3s-text {
+    font-size: 15px !important;
+    padding: 0 16px !important;
+    letter-spacing: 0.2px;
+}
+
+.intro-story-overlay.is-last-slide .intro-story-next-btn {
+    min-width: 184px;
+    animation: introFinalBtnPulse 1.5s ease-in-out infinite;
+}
+
+@keyframes introFinalBtnPulse {
+    0%, 100% { transform: scale(1); }
+    50%      { transform: scale(1.045); }
+}

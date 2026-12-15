@@ -44,6 +44,7 @@
 
     function defaultOnboardingState() {
         return {
+            introStorySeen: false,
             lv1Step: 1, // 1..5 = Đang trong Tutorial Lv.1; 6 = Đã hoàn tất Tutorial Lv.1
             lv1SpawnTaps: 0,
             lv1MergedOnce: false,
@@ -73,6 +74,7 @@
             var st = defaultOnboardingState();
             if (hasHistory) {
                 // Tự động chuyển đổi an toàn cho tài khoản cũ (không ép học lại Lv.1)
+                st.introStorySeen = true;
                 st.lv1Step = 6;
                 st.lv1SpawnTaps = 2;
                 st.lv1MergedOnce = true;
@@ -101,10 +103,19 @@
             SAVE.onboarding = st;
         }
         var ob = SAVE.onboarding;
+        var existingMissingIntroFlag = (ob.introStorySeen === undefined);
         var def = defaultOnboardingState();
         Object.keys(def).forEach(function (k) {
             if (ob[k] === undefined) ob[k] = def[k];
         });
+        if (existingMissingIntroFlag) {
+            var alreadyProgressed = (getPlayerLevelSafe() >= 2) ||
+                ((SAVE.totalOrdersDelivered || 0) >= 1) ||
+                (Array.isArray(SAVE.campItems) && SAVE.campItems.length > 0);
+            if (alreadyProgressed) {
+                ob.introStorySeen = true;
+            }
+        }
         // Đảm bảo khi đã lên Level 2+ thì không bao giờ bị kẹt ở Tutorial Level 1
         if (getPlayerLevelSafe() >= 2 && ob.lv1Step < 6) {
             ob.lv1Step = 6;
@@ -363,37 +374,55 @@
         var rects = validEls.map(function (el) {
             var r = el.getBoundingClientRect();
             return {
-                left: r.left - 2,
-                top: r.top - 2,
-                right: r.right + 2,
-                bottom: r.bottom + 2,
-                width: r.width + 4,
-                height: r.height + 4
+                left: r.left,
+                top: r.top,
+                right: r.right,
+                bottom: r.bottom,
+                width: r.width,
+                height: r.height
             };
         });
 
-        // Tạo lớp dim bằng SVG mask cắt lỗ trong suốt đúng vị trí các phần tử mục tiêu (không vẽ khung viền stroke)
+        // Tạo lớp dim bằng SVG mask cắt lỗ biên mềm (Gaussian feather) quanh các phần tử mục tiêu để cạnh sáng mượt tự nhiên, không bị cứng
         var layer = document.createElement('div');
         layer.id = 'ftue-spotlight-layer';
         layer.className = 'ftue-spotlight-layer' + (opts.isBlocking ? ' is-blocking' : '');
 
         var vw = window.innerWidth || 390;
         var vh = window.innerHeight || 844;
-        var maskRectsSvg = rects.map(function (rc) {
-            return '<rect x="' + rc.left.toFixed(1) + '" y="' + rc.top.toFixed(1) +
-                '" width="' + rc.width.toFixed(1) + '" height="' + rc.height.toFixed(1) +
-                '" rx="10" ry="10" fill="black" />';
+        var outerFeatherRectsSvg = rects.map(function (rc) {
+            var pad = 4;
+            var rx = Math.min(18, Math.round(Math.min(rc.width, rc.height) * 0.36));
+            return '<rect x="' + (rc.left - pad).toFixed(1) + '" y="' + (rc.top - pad).toFixed(1) +
+                '" width="' + (rc.width + pad * 2).toFixed(1) + '" height="' + (rc.height + pad * 2).toFixed(1) +
+                '" rx="' + rx + '" ry="' + rx + '" fill="black" fill-opacity="0.9" />';
+        }).join('');
+        var innerCoreRectsSvg = rects.map(function (rc) {
+            var inset = 2;
+            var w = Math.max(8, rc.width - inset * 2);
+            var h = Math.max(8, rc.height - inset * 2);
+            var rx = Math.min(14, Math.round(Math.min(w, h) * 0.32));
+            return '<rect x="' + (rc.left + inset).toFixed(1) + '" y="' + (rc.top + inset).toFixed(1) +
+                '" width="' + w.toFixed(1) + '" height="' + h.toFixed(1) +
+                '" rx="' + rx + '" ry="' + rx + '" fill="black" />';
         }).join('');
 
         layer.innerHTML =
             '<svg class="ftue-dim-svg" width="' + vw + '" height="' + vh + '" viewBox="0 0 ' + vw + ' ' + vh + '">' +
                 '<defs>' +
+                    '<filter id="ftue-mask-feather-outer" filterUnits="userSpaceOnUse" x="0" y="0" width="' + vw + '" height="' + vh + '">' +
+                        '<feGaussianBlur stdDeviation="8.5" />' +
+                    '</filter>' +
+                    '<filter id="ftue-mask-feather-core" filterUnits="userSpaceOnUse" x="0" y="0" width="' + vw + '" height="' + vh + '">' +
+                        '<feGaussianBlur stdDeviation="3.5" />' +
+                    '</filter>' +
                     '<mask id="ftue-cutout-mask">' +
                         '<rect x="0" y="0" width="' + vw + '" height="' + vh + '" fill="white" />' +
-                        maskRectsSvg +
+                        '<g filter="url(#ftue-mask-feather-outer)">' + outerFeatherRectsSvg + '</g>' +
+                        '<g filter="url(#ftue-mask-feather-core)">' + innerCoreRectsSvg + '</g>' +
                     '</mask>' +
                 '</defs>' +
-                '<rect x="0" y="0" width="' + vw + '" height="' + vh + '" fill="rgba(16, 11, 6, 0.54)" mask="url(#ftue-cutout-mask)" />' +
+                '<rect x="0" y="0" width="' + vw + '" height="' + vh + '" fill="rgba(16, 11, 6, 0.52)" mask="url(#ftue-cutout-mask)" />' +
             '</svg>';
 
         document.body.appendChild(layer);
@@ -723,6 +752,11 @@
         clearSoftPointer();
         applyProgressiveVisibility();
 
+        // Lần đầu tiên vào game sau màn hình Loading: Hiển thị chuỗi 4 tranh truyện Intro dẫn dắt cốt truyện trước khi vào Home
+        if (opts.isInitialBoot && !ob.introStorySeen && !(typeof window !== 'undefined' && window.autoBotRunning)) {
+            openIntroStorySequence();
+        }
+
         // Nếu vừa vào game ở Level 1 trước khi hoàn thành Tutorial trên bàn chơi:
         // Không đánh dấu lv1VisitedCamp để tránh nhảy cóc qua Level 2 khi bấm Play
         var readyForCampGraduation = !opts.isInitialBoot && (
@@ -983,9 +1017,331 @@
         }
     }
 
+    // =========================================================================
+    // CHUỖI 4 TRANH TRUYỆN INTRO LẦN ĐẦU VÀO GAME (SAU SPLASH -> TRƯỚC HOME)
+    // Dẫn dắt cốt truyện: Khu trại ấm áp -> Tiệc lửa trại -> Bão ập tới -> Gió cuốn bay lều bàn ghế
+    // =========================================================================
+    var INTRO_STORY_SLIDES = [
+        {
+            src: 'assets/images_webp/ui/intro1.jpg',
+            mood: 'calm',
+            titleKey: 'npc.intro_slide1_title',
+            textKey: 'npc.intro_slide1_text',
+            fallbackTitle: 'Khu Trại Trong Mơ',
+            fallbackText: 'Giữa đồi thông yên bình, chú chó Golden đã tự tay dựng nên một khu trại ấm áp dưới ánh trăng...'
+        },
+        {
+            src: 'assets/images_webp/ui/intro2.jpg',
+            mood: 'warm',
+            titleKey: 'npc.intro_slide2_title',
+            textKey: 'npc.intro_slide2_text',
+            fallbackTitle: 'Đêm Tiệc Bên Lửa Trại',
+            fallbackText: 'Mỗi tối, bạn bè khắp rừng lại ghé chơi, quây quần nướng tiệc và trò chuyện rôm rả bên bếp lửa.'
+        },
+        {
+            src: 'assets/images_webp/ui/intro3.jpg',
+            mood: 'storm',
+            titleKey: 'npc.intro_slide3_title',
+            textKey: 'npc.intro_slide3_text',
+            fallbackTitle: 'Cơn Giông Bất Ngờ!',
+            fallbackText: 'Nhưng rồi một đêm giông sét ập tới! Mưa lớn trút xuống khiến buổi tiệc của cả nhóm náo loạn...'
+        },
+        {
+            src: 'assets/images_webp/ui/intro4.jpg',
+            mood: 'windstorm',
+            titleKey: 'npc.intro_slide4_title',
+            textKey: 'npc.intro_slide4_text',
+            fallbackTitle: 'Dựng Lại Trại Cùng Golden',
+            fallbackText: 'Gió lốc cuốn bay cả lều và bàn ghế! Hãy ghép đồ giúp Golden dựng lại khu trại thật đẹp nhé!'
+        }
+    ];
+
+    function tIntro(key, fallback) {
+        if (typeof I18N !== 'undefined' && typeof I18N.t === 'function') {
+            var val = I18N.t(key);
+            if (val && val !== key) return val;
+        }
+        return fallback;
+    }
+
+    function openIntroStorySequence(onComplete) {
+        var existing = document.getElementById('intro-story-overlay');
+        if (existing) existing.remove();
+
+        // Preload trước cả 4 tranh để chuyển slide mượt tức thì 0ms
+        INTRO_STORY_SLIDES.forEach(function (sl) {
+            var pre = new Image();
+            pre.src = sl.src;
+        });
+
+        var host = document.getElementById('game-app') || document.body;
+        var overlay = document.createElement('div');
+        overlay.id = 'intro-story-overlay';
+        overlay.className = 'intro-story-overlay is-mood-calm';
+        overlay.setAttribute('role', 'dialog');
+        overlay.setAttribute('aria-modal', 'true');
+
+        var slidesBgHtml = '';
+        var slidesArtHtml = '';
+        var dotsHtml = '';
+        for (var i = 0; i < INTRO_STORY_SLIDES.length; i++) {
+            var s = INTRO_STORY_SLIDES[i];
+            slidesBgHtml += '<img src="' + s.src + '" class="intro-story-bleed-img' + (i === 0 ? ' is-active' : '') + '" data-slide="' + i + '" alt="" aria-hidden="true">';
+            slidesArtHtml += '<div class="intro-story-art-slide' + (i === 0 ? ' is-active' : '') + '" data-slide="' + i + '">' +
+                '<img src="' + s.src + '" class="intro-story-art-img" alt="' + s.fallbackTitle + '">' +
+            '</div>';
+            dotsHtml += '<button type="button" class="intro-story-dot' + (i === 0 ? ' is-active' : '') + '" data-dot="' + i + '" aria-label="Trang ' + (i + 1) + '"></button>';
+        }
+
+        overlay.innerHTML =
+            '<div class="intro-story-bleed-wrap" aria-hidden="true">' + slidesBgHtml + '</div>' +
+            '<div class="intro-story-lightning-flash" id="intro-story-flash" aria-hidden="true"></div>' +
+            '<div class="intro-story-topbar">' +
+                '<div class="intro-story-step-pill">' +
+                    '<span id="intro-story-badge-label">' + tIntro('npc.intro_story_badge', 'Câu chuyện mở đầu') + '</span>' +
+                    '<span class="intro-story-step-sep">•</span>' +
+                    '<span id="intro-story-step-num">1/' + INTRO_STORY_SLIDES.length + '</span>' +
+                '</div>' +
+                '<button type="button" class="intro-story-skip-btn" id="btn-intro-story-skip">' +
+                    tIntro('npc.intro_story_skip', 'Bỏ qua ▸') +
+                '</button>' +
+            '</div>' +
+            '<div class="intro-story-art-stage" id="intro-story-art-stage">' +
+                '<div class="intro-story-art-frame" id="intro-story-art-frame">' +
+                    slidesArtHtml +
+                    '<div class="intro-story-art-vignette" aria-hidden="true"></div>' +
+                '</div>' +
+            '</div>' +
+            '<div class="intro-story-bottom-dock">' +
+                '<div class="intro-story-card" id="intro-story-card">' +
+                    '<div class="intro-story-avatar-badge">' +
+                        '<img src="assets/images_webp/ui/character01.webp" alt="Golden">' +
+                    '</div>' +
+                    '<div class="intro-story-text-col">' +
+                        '<div class="intro-story-title" id="intro-story-title"></div>' +
+                        '<div class="intro-story-caption" id="intro-story-caption"></div>' +
+                    '</div>' +
+                '</div>' +
+                '<div class="intro-story-controls">' +
+                    '<div class="intro-story-dots" id="intro-story-dots">' + dotsHtml + '</div>' +
+                    '<button type="button" class="btn-3s btn-green intro-story-next-btn" id="btn-intro-story-next">' +
+                        tIntro('npc.intro_story_next', 'Tiếp theo ▸') +
+                    '</button>' +
+                '</div>' +
+            '</div>';
+
+        host.appendChild(overlay);
+        if (typeof window.enhanceAll3sButtons === 'function') {
+            window.enhanceAll3sButtons(overlay);
+        }
+
+        var currentIdx = 0;
+        var lastStepTs = 0;
+        var isClosing = false;
+
+        var titleEl = overlay.querySelector('#intro-story-title');
+        var captionEl = overlay.querySelector('#intro-story-caption');
+        var stepNumEl = overlay.querySelector('#intro-story-step-num');
+        var nextBtn = overlay.querySelector('#btn-intro-story-next');
+        var skipBtn = overlay.querySelector('#btn-intro-story-skip');
+        var artStage = overlay.querySelector('#intro-story-art-stage');
+        var artFrame = overlay.querySelector('#intro-story-art-frame');
+        var cardEl = overlay.querySelector('#intro-story-card');
+        var flashEl = overlay.querySelector('#intro-story-flash');
+        var bleedImgs = overlay.querySelectorAll('.intro-story-bleed-img');
+        var artSlides = overlay.querySelectorAll('.intro-story-art-slide');
+        var dotBtns = overlay.querySelectorAll('.intro-story-dot');
+
+        function setNextButtonLabel(txt) {
+            if (!nextBtn) return;
+            if (typeof window.setBtnText === 'function') {
+                window.setBtnText(nextBtn, txt);
+            } else {
+                var span = nextBtn.querySelector('.btn-3s-text');
+                if (span) span.textContent = txt;
+                else nextBtn.textContent = txt;
+            }
+        }
+
+        function triggerStormEffect() {
+            if (flashEl) {
+                flashEl.classList.remove('is-flashing');
+                void flashEl.offsetWidth;
+                flashEl.classList.add('is-flashing');
+            }
+            if (artFrame) {
+                artFrame.classList.remove('is-storm-shaking');
+                void artFrame.offsetWidth;
+                artFrame.classList.add('is-storm-shaking');
+            }
+        }
+
+        function renderSlide(idx, withAudio) {
+            currentIdx = Math.max(0, Math.min(INTRO_STORY_SLIDES.length - 1, idx));
+            var slide = INTRO_STORY_SLIDES[currentIdx];
+            var isLast = (currentIdx === INTRO_STORY_SLIDES.length - 1);
+
+            overlay.classList.toggle('is-storm-theme', slide.mood === 'storm' || slide.mood === 'windstorm');
+            overlay.classList.toggle('is-last-slide', isLast);
+
+            for (var i = 0; i < artSlides.length; i++) {
+                var active = (i === currentIdx);
+                artSlides[i].classList.toggle('is-active', active);
+                if (bleedImgs[i]) bleedImgs[i].classList.toggle('is-active', active);
+                if (dotBtns[i]) {
+                    dotBtns[i].classList.toggle('is-active', active);
+                    dotBtns[i].classList.toggle('is-passed', i < currentIdx);
+                }
+            }
+
+            if (stepNumEl) stepNumEl.textContent = (currentIdx + 1) + '/' + INTRO_STORY_SLIDES.length;
+
+            if (cardEl) {
+                cardEl.classList.remove('is-text-anim');
+                void cardEl.offsetWidth;
+                cardEl.classList.add('is-text-anim');
+            }
+            if (titleEl) titleEl.textContent = tIntro(slide.titleKey, slide.fallbackTitle);
+            if (captionEl) captionEl.textContent = tIntro(slide.textKey, slide.fallbackText);
+
+            setNextButtonLabel(isLast
+                ? tIntro('npc.intro_story_start', 'Giúp Golden ngay!')
+                : tIntro('npc.intro_story_next', 'Tiếp theo ▸')
+            );
+            if (skipBtn) {
+                skipBtn.style.visibility = isLast ? 'hidden' : 'visible';
+            }
+
+            if (slide.mood === 'storm' || slide.mood === 'windstorm') {
+                triggerStormEffect();
+            }
+
+            if (withAudio && typeof playSound === 'function') {
+                if (slide.mood === 'storm' || slide.mood === 'windstorm') {
+                    playSound('rock_crack');
+                } else {
+                    playSound('tap');
+                }
+            }
+        }
+
+        function finishIntroStory() {
+            if (isClosing) return;
+            isClosing = true;
+            var ob = ensureOnboardingState();
+            ob.introStorySeen = true;
+            if (typeof saveGame === 'function') saveGame();
+
+            if (typeof playSound === 'function') playSound('sweep');
+            overlay.classList.add('is-closing');
+            document.removeEventListener('keydown', onIntroKeyDown);
+
+            setTimeout(function () {
+                if (overlay && overlay.parentNode) {
+                    overlay.parentNode.removeChild(overlay);
+                }
+                if (typeof onComplete === 'function') onComplete();
+            }, 440);
+        }
+
+        function goNextSlide() {
+            var now = Date.now();
+            if (now - lastStepTs < 240 || isClosing) return;
+            lastStepTs = now;
+
+            if (currentIdx < INTRO_STORY_SLIDES.length - 1) {
+                renderSlide(currentIdx + 1, true);
+            } else {
+                finishIntroStory();
+            }
+        }
+
+        function goPrevSlide() {
+            var now = Date.now();
+            if (now - lastStepTs < 220 || isClosing) return;
+            if (currentIdx > 0) {
+                lastStepTs = now;
+                renderSlide(currentIdx - 1, true);
+            }
+        }
+
+        if (nextBtn) {
+            nextBtn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                goNextSlide();
+            });
+        }
+        if (skipBtn) {
+            skipBtn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                finishIntroStory();
+            });
+        }
+        for (var d = 0; d < dotBtns.length; d++) {
+            (function (dotIdx) {
+                dotBtns[dotIdx].addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    if (dotIdx !== currentIdx && !isClosing) {
+                        lastStepTs = Date.now();
+                        renderSlide(dotIdx, true);
+                    }
+                });
+            })(d);
+        }
+
+        // Hỗ trợ chạm vào tranh hoặc vuốt trái/phải tự nhiên như các game mobile hiện đại
+        var touchStartX = null;
+        var touchStartY = null;
+        function bindTapAndSwipe(el) {
+            if (!el) return;
+            el.addEventListener('pointerdown', function (e) {
+                touchStartX = e.clientX;
+                touchStartY = e.clientY;
+            });
+            el.addEventListener('pointerup', function (e) {
+                if (touchStartX === null) return;
+                var dx = e.clientX - touchStartX;
+                var dy = e.clientY - touchStartY;
+                touchStartX = null;
+                touchStartY = null;
+                if (Math.abs(dx) > 38 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+                    if (dx < 0) goNextSlide();
+                    else goPrevSlide();
+                } else if (Math.abs(dx) < 12 && Math.abs(dy) < 12) {
+                    goNextSlide();
+                }
+            });
+        }
+        bindTapAndSwipe(artStage);
+        bindTapAndSwipe(cardEl);
+
+        function onIntroKeyDown(e) {
+            if (!document.getElementById('intro-story-overlay') || isClosing) {
+                document.removeEventListener('keydown', onIntroKeyDown);
+                return;
+            }
+            if (e.key === 'ArrowRight' || e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                goNextSlide();
+            } else if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                goPrevSlide();
+            } else if (e.key === 'Escape') {
+                e.preventDefault();
+                finishIntroStory();
+            }
+        }
+        document.addEventListener('keydown', onIntroKeyDown);
+
+        renderSlide(0, false);
+        return overlay;
+    }
+    window.openIntroStorySequence = openIntroStorySequence;
+
     window.ONBOARDING = {
         LEVEL_UNLOCKS: LEVEL_UNLOCKS,
         ensureState: ensureOnboardingState,
+        openIntroStorySequence: openIntroStorySequence,
         isLv1TutorialActive: isLv1TutorialActive,
         isLv1HardTutorialActive: isLv1HardTutorialActive,
         isFeatureUnlocked: isFeatureUnlocked,
