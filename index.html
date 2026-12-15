@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=12.31">
+    <link rel="stylesheet" href="css/style.css?v=12.36">
 </head>
 <body>
     <div id="game-app">
@@ -363,6 +363,14 @@
             <!-- LỚP GRADIENT OVERLAY ĐÈ LÊN 20% PHÍA DƯỚI HÒN ĐẢO (POINTER-EVENTS: NONE) -->
             <div id="mycamp-gradient-overlay" class="mycamp-gradient-overlay"></div>
 
+            <!-- RƯƠNG THƯỞNG CẤP ĐỘ (LEVEL CHEST) Ở MÀN HÌNH HOME DƯỚI NÚT CÀI ĐẶT -->
+            <div class="mycamp-right-tools">
+                <button id="btn-mycamp-level-chest" class="mycamp-level-chest-btn" type="button" title="Rương thưởng cấp độ" aria-label="Rương thưởng cấp độ">
+                    <img id="mycamp-level-chest-img" src="assets/images_webp/ui/icon_ruongdong.webp" class="mycamp-level-chest-img" alt="Rương thưởng cấp độ">
+                    <span id="mycamp-level-chest-badge" class="ui-count-badge mycamp-level-chest-badge" style="display:none;">0</span>
+                </button>
+            </div>
+
             <!-- CỤM NÚT ĐÁY MÀN HÌNH "TRẠI CỦA BẠN": TRÁI (SHOP, CẨM NANG, ĐỔI ĐỒ TRẠI) — PHẢI (PLAY TIA CHỚP) -->
             <div class="mycamp-bottom-actions">
                 <div class="mycamp-left-btns">
@@ -402,18 +410,18 @@
     <script defer src="js/libs/gsap.min.js"></script>
     <script defer src="js/libs/MotionPathPlugin.min.js"></script>
 
-    <script defer src="js/i18n.js?v=12.31"></script>
-    <script defer src="js/config.js?v=11.95"></script>
+    <script defer src="js/i18n.js?v=12.35"></script>
+    <script defer src="js/config.js?v=12.35"></script>
     <script defer src="js/data.js?v=11.86"></script>
-    <script defer src="js/engine.js?v=11.95"></script>
-    <script defer src="js/progress.js?v=11.95"></script>
+    <script defer src="js/engine.js?v=12.35"></script>
+    <script defer src="js/progress.js?v=12.35"></script>
     <script defer src="js/firebase-sync.js?v=11.51"></script>
     <script defer src="js/mycamp_config.js?v=12.23"></script>
     <script defer src="js/visual_fx.js?v=12.28"></script>
     <script defer src="js/camp.js?v=12.31"></script>
     <script defer src="js/minigame_honey.js?v=12.16"></script>
     <script defer src="js/onboarding.js?v=12.31"></script>
-    <script defer src="js/components/board.js?v=12.29"></script>
+    <script defer src="js/components/board.js?v=12.34"></script>
     <script defer src="js/test_tool.js?v=11.51"></script>
     <script>
         // Tải 4 đám mây nền sau cùng (sau khi toàn bộ ảnh nền, giao diện & script đã tải xong)

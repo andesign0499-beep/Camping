@@ -2620,11 +2620,24 @@ function showIdleHint(isManualClick) {
 
     var empties = getEmptyIndexes(boardData);
     if (playerEnergy > 0 && empties.length > 0) {
+        var readyGenCount = 0;
         boardData.forEach((c, idx) => {
             if (c && GENERATORS[c.id] && !c.isLocked && !c.isRock && boardElement.children[idx]) {
-                boardElement.children[idx].classList.add('hint-pulse');
+                var rSt = (typeof getGeneratorRestState === 'function') ? getGeneratorRestState(c, boardData) : null;
+                if (!rSt || !rSt.isResting) {
+                    boardElement.children[idx].classList.add('hint-pulse');
+                    readyGenCount++;
+                }
             }
         });
+        if (readyGenCount === 0) {
+            var pendingGenSlots = document.querySelectorAll('.pending-gen-slot[data-gen-id]');
+            if (pendingGenSlots && pendingGenSlots.length > 0) {
+                pendingGenSlots.forEach(function (el) { el.classList.add('hint-pulse'); });
+                setPetSpeech(activePetId, 'Máy phát trên bàn đang nghỉ hồi phục! Kéo máy phát mới ở khay chờ xuống bàn nhé!', 4500);
+                return;
+            }
+        }
         setPetSpeech(activePetId, storyQuote, 4500);
         return;
     }
@@ -3021,6 +3034,11 @@ function updateMyCampNotifyBadge() {
         var cdMin = (cfg && cfg.petReward && cfg.petReward.cooldownMinutes) ? cfg.petReward.cooldownMinutes : 10;
         var elapsed = Date.now() - (SAVE.lastPetRewardTime || 0);
         if (elapsed >= cdMin * 60 * 1000) total += 1;
+    }
+
+    // 3. Rương thưởng tăng cấp chưa mở ở màn hình Home
+    if (typeof getUnclaimedLevelChests === 'function' && typeof SAVE !== 'undefined' && SAVE && (SAVE.playerLevel || 1) >= 2) {
+        total += getUnclaimedLevelChests(SAVE.playerLevel).length;
     }
 
     // 4. Có đồ dựng Trại mới đủ điều kiện tự động mua & nâng cấp
@@ -5578,7 +5596,7 @@ function handleGeneratorClick(gen, cellElement) {
         return;
     }
 
-    // Kiểm tra trạng thái Nghỉ / Hồi Phục của máy phát (khi đã có >= 2 máy phát trên bàn)
+    // Kiểm tra trạng thái Nghỉ / Hồi Phục của máy phát (áp dụng cả khi chỉ có 1 máy phát trên bàn)
     if (gen && typeof getGeneratorRestState === 'function') {
         var rState = getGeneratorRestState(gen, boardData);
         if (rState && rState.isResting) {
@@ -5792,7 +5810,7 @@ function spawnFromGenerator(gen, cellElement) {
     playerEnergy = Math.max(0, playerEnergy - boost);
     levelClicks++;
 
-    // Trừ lượt sạc máy phát (cơ chế nghỉ ngắn sau N lượt bấm khi đã mở >= 2 máy phát)
+    // Trừ lượt sạc máy phát (nghỉ hồi phục sau N lượt bấm, áp dụng cả khi chỉ có 1 máy phát trên bàn)
     var genRestResult = (typeof consumeGeneratorCharge === 'function')
         ? consumeGeneratorCharge(gen, boardData)
         : { enteredRest: false };
@@ -5855,6 +5873,17 @@ function bulkSpawnFromGenerator(gen, cellElement) {
         boost = 1;
     }
     var spawnCount = Math.min(empties.length, Math.floor(playerEnergy / boost));
+    if (typeof isGeneratorRestEnabledForBoard === 'function' && isGeneratorRestEnabledForBoard(boardData) && typeof getGeneratorRestState === 'function') {
+        var bulkRestSt = getGeneratorRestState(gen, boardData);
+        if (bulkRestSt && bulkRestSt.isResting) {
+            var bRestIdx = cellElement ? parseInt(cellElement.dataset.index, 10) : -1;
+            if (typeof openGeneratorRestModal === 'function') openGeneratorRestModal(gen, bRestIdx);
+            return;
+        }
+        if (bulkRestSt && typeof bulkRestSt.chargesLeft === 'number') {
+            spawnCount = Math.min(spawnCount, Math.max(0, bulkRestSt.chargesLeft));
+        }
+    }
     if (spawnCount <= 0) {
         openEnergyShop();
         return;
@@ -5863,6 +5892,7 @@ function bulkSpawnFromGenerator(gen, cellElement) {
     var spawnedTargets = [];
     var countLv2 = 0;
     var countLv3 = 0;
+    var bulkEnteredRest = null;
     if (playerEnergy >= getMaxEnergy()) {
         SAVE.lastEnergyTs = Date.now();
     }
@@ -5871,6 +5901,12 @@ function bulkSpawnFromGenerator(gen, cellElement) {
         if (tIdx === -1) break;
         playerEnergy = Math.max(0, playerEnergy - boost);
         levelClicks++;
+        if (typeof consumeGeneratorCharge === 'function') {
+            var bRes = consumeGeneratorCharge(gen, boardData);
+            if (bRes && bRes.enteredRest) {
+                bulkEnteredRest = bRes;
+            }
+        }
         if (typeof wasLastSpawnUnwanted === 'function' && wasLastSpawnUnwanted()) {
             levelUnwantedClicks++;
         }
@@ -5883,6 +5919,7 @@ function bulkSpawnFromGenerator(gen, cellElement) {
         if (currentLevelCfg && currentLevelCfg.spreadEvery && levelClicks % currentLevelCfg.spreadEvery === 0) {
             spreadWeb(boardData);
         }
+        if (bulkEnteredRest) break;
     }
 
     var bestSpawnItem = countLv3 > 0 ? 'an_lv3' : (countLv2 > 0 ? 'an_lv2' : 'an_lv1');
@@ -6570,6 +6607,14 @@ function openGeneratorRestModal(genCell, cellIdx) {
     var canAd = (typeof simulateWatchAd === 'function');
     var rubyIconHtml = '<img class="inline-ui-icon" src="assets/images_webp/ui/icon_ruby.webp" alt="Kim cương">';
 
+    var hasPendingDockGen = !!document.querySelector('.pending-gen-slot[data-gen-id]');
+    var activeBoardGenCount = (typeof countActiveGeneratorsOnBoard === 'function') ? countActiveGeneratorsOnBoard(boardData) : 1;
+    var restSubMsg = hasPendingDockGen
+        ? 'Máy phát vừa hoạt động hết công suất và đang nghỉ hồi phục. Hãy kéo máy phát mới ở khay chờ xuống bàn chơi hoặc tăng tốc ngay!'
+        : (activeBoardGenCount >= 2
+            ? 'Máy phát vừa hoạt động hết công suất và đang nghỉ hồi phục. Bạn có thể chuyển sang máy phát khác hoặc tăng tốc ngay!'
+            : 'Máy phát vừa hoạt động hết công suất và đang nghỉ hồi phục. Bạn có thể chờ tự hồi phục hoặc tăng tốc ngay!');
+
     var html =
         '<div class="kw-modal-shell gen-rest-modal-shell" data-rest-cell-idx="' + cellIdx + '">' +
             '<div class="kw-summary-banner gen-rest-banner">' +
@@ -6578,7 +6623,7 @@ function openGeneratorRestModal(genCell, cellIdx) {
                 '</div>' +
                 '<div class="gen-rest-meta">' +
                     '<div class="gen-rest-title">' + genName + '</div>' +
-                    '<div class="gen-rest-sub">Máy phát vừa hoạt động hết công suất và đang nghỉ hồi phục. Bạn có thể chuyển sang máy phát khác hoặc tăng tốc ngay!</div>' +
+                    '<div class="gen-rest-sub">' + restSubMsg + '</div>' +
                 '</div>' +
             '</div>' +
             '<div class="kw-card-panel gen-rest-progress-panel">' +
@@ -6731,6 +6776,9 @@ function tickBoardAutoGenerators() {
         if (!c || !c.id || c.isRock || c.isLocked) continue;
         if (typeof c.restUntil === 'number' && c.restUntil > now) {
             updateSingleGenRestCellUI(boardElement.children[i], c);
+            if (selectedIndex === i) {
+                updateBoardSelectionInfoBar(selectedIndex);
+            }
         } else if (typeof isAutoGenerator === 'function' && isAutoGenerator(c.id)) {
             updateSingleAutoGenCellUI(boardElement.children[i], c, i);
         }
@@ -6842,6 +6890,7 @@ function triggerLevelUp(newLevel) {
     playSound('bonus');
     currentLevel = newLevel;
     updatePlayerAvatarHUD();
+    if (typeof updateStarChestUI === 'function') updateStarChestUI();
 
     // Thưởng lên cấp đọc từ GAME_CONFIG.energy (cộng thẳng, cho phép tràn bình tới overflowCap)
     var eCfg = (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.energy) ? GAME_CONFIG.energy : {};
@@ -7192,119 +7241,31 @@ function openCampJourneyModal(playerLevel, playerExp) {
     var expNeeded = (typeof getExpRequiredForLevel === 'function') ? getExpRequiredForLevel(playerLevel) : 195;
     var pct = Math.min(100, Math.floor((playerExp / Math.max(1, expNeeded)) * 100));
 
-    var eCfg = (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.energy) ? GAME_CONFIG.energy : {};
-    var lvUpEnergy = (typeof eCfg.levelUpEnergy === 'number') ? eCfg.levelUpEnergy : 30;
-    var lvCoinsBase = eCfg.levelUpCoinsBase || 5;
-    var lvCoinsStep = eCfg.levelUpCoinsPerLevel || 2;
-    var lvGemsNormal = eCfg.levelUpGems || 2;
-    var lvGemsMilestone = eCfg.levelUpGemsMilestone || 5;
-
     var currentSavedAvatar = getSelectedPlayerAvatarImg();
-
-    function renderChestState(overlayEl) {
-        var chestBtn = overlayEl.querySelector('#profile-level-chest-btn');
-        var chestImg = overlayEl.querySelector('#profile-level-chest-img');
-        var chestBadge = overlayEl.querySelector('#profile-level-chest-badge');
-        if (!chestBtn || !chestImg) return;
-        var unclaimed = getUnclaimedLevelChests(playerLevel);
-        if (unclaimed.length > 0) {
-            chestBtn.classList.add('is-claimable');
-            chestImg.src = 'assets/images_webp/ui/icon_ruongdong.webp';
-            chestBtn.title = 'Mở rương thưởng Cấp ' + unclaimed[0];
-            if (chestBadge) {
-                chestBadge.textContent = String(unclaimed.length);
-                chestBadge.style.display = 'inline-flex';
-            }
-        } else {
-            chestBtn.classList.remove('is-claimable');
-            chestImg.src = 'assets/images_webp/ui/icon_ruongdong.webp';
-            chestBtn.title = 'Lên Lv.' + (playerLevel + 1) + ' để mở rương tiếp theo';
-            if (chestBadge) {
-                chestBadge.style.display = 'none';
-            }
-        }
-    }
+    var tempSelectedAvatar = currentSavedAvatar;
 
     var playerDisplayId = (typeof SAVE !== 'undefined' && SAVE && SAVE.playerId)
         ? String(SAVE.playerId)
         : ((typeof generatePlayerId === 'function') ? generatePlayerId() : 'CAMP-PLAYER');
     playerDisplayId = playerDisplayId.replace(/[<>&"]/g, '');
 
-    // Thông tin Mini-game hiện có (Lấy Mật Ong)
-    var honeyStats = (typeof window.HONEY_MINIGAME !== 'undefined' && typeof window.HONEY_MINIGAME.getStats === 'function')
-        ? window.HONEY_MINIGAME.getStats()
-        : (function () {
-            var mt = (typeof SAVE !== 'undefined' && SAVE && SAVE.minigameTickets) ? SAVE.minigameTickets : {};
-            var stg = (typeof mt.honeyStage === 'number' && mt.honeyStage >= 1) ? mt.honeyStage : 1;
-            return {
-                tickets: (typeof mt.honey === 'number') ? mt.honey : 0,
-                target: 5,
-                wins: (typeof mt.honeyWins === 'number') ? mt.honeyWins : Math.max(0, stg - 1)
-            };
-        })();
-
-    var canPlayHoneyNow = honeyStats.tickets >= honeyStats.target;
-    var honeyPlayBtnCls = canPlayHoneyNow ? 'btn-3s btn-green size-28 profile-mg-play-btn' : 'btn-3s btn-blue size-28 profile-mg-play-btn';
-    var honeyPlayBtnLabel = canPlayHoneyNow ? 'Chơi ngay' : 'Chơi thử';
-
-    var minigamesHtml =
-        '<div class="profile-mg-list">' +
-            '<div class="profile-mg-row">' +
-                '<div class="profile-mg-thumb-wrap">' +
-                    '<img src="assets/Minigame/matong/img_ve.png" alt="Lấy Mật Ong" class="profile-mg-thumb">' +
-                '</div>' +
-                '<div class="profile-mg-info">' +
-                    '<div class="profile-mg-name">Lấy Mật Ong</div>' +
-                    '<div class="profile-mg-stats">' +
-                        '<span class="profile-mg-stat-pill">' +
-                            '<img src="assets/Minigame/matong/icon_nhiemvu.png" alt="" class="profile-mg-stat-icon">' +
-                            '<span><b>' + honeyStats.tickets + '/' + honeyStats.target + '</b></span>' +
-                        '</span>' +
-                        '<span class="profile-mg-stat-pill is-win">' +
-                            '<span>🏆 <b>' + honeyStats.wins + '</b></span>' +
-                        '</span>' +
-                    '</div>' +
-                '</div>' +
-                '<button type="button" class="' + honeyPlayBtnCls + '" id="btn-profile-honey-play">' + honeyPlayBtnLabel + '</button>' +
-            '</div>' +
-        '</div>';
-
-    // Thông tin Trại cao nhất (hiển thị các item người chơi đã có cao nhất kèm icon)
-    var highestCampSlots = getHighestCampItemsByCategory();
-    var campSlotsHtml = highestCampSlots.map(function (slot) {
-        if (slot.item) {
-            return '<div class="profile-camp-slot" title="' + slot.item.name + ' (Lv.' + slot.item.level + ')">' +
-                '<div class="profile-camp-slot-icon-box">' +
-                    '<img src="' + slot.item.img + '" alt="' + slot.item.name + '" class="profile-camp-slot-img">' +
-                    '<span class="profile-camp-slot-lv">Lv.' + slot.item.level + '</span>' +
-                '</div>' +
-                '<div class="profile-camp-slot-label">' + slot.label + '</div>' +
-            '</div>';
-        }
-        return '<div class="profile-camp-slot is-empty" title="' + slot.label + ' (Chưa sở hữu)">' +
-            '<div class="profile-camp-slot-icon-box">' +
-                '<span class="profile-camp-slot-q">?</span>' +
-            '</div>' +
-            '<div class="profile-camp-slot-label">' + slot.label + '</div>' +
-        '</div>';
-    }).join('');
-
-    var editPencilSvg =
-        '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-            '<path d="M12 20h9"></path>' +
-            '<path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"></path>' +
-        '</svg>';
+    function buildAvatarGridHtml(selectedImg) {
+        return PROFILE_AVATARS.map(function (av) {
+            var isSel = (av.img === selectedImg);
+            return '<button type="button" class="profile-avatar-tile' + (isSel ? ' is-selected' : '') + '" data-avatar-img="' + av.img + '" title="' + av.name + '">' +
+                '<img src="' + av.img + '" alt="' + av.name + '" class="profile-avatar-tile-img">' +
+                (isSel ? '<img src="assets/images_webp/ui/icon_check.webp" class="profile-avatar-check" alt="✓">' : '') +
+            '</button>';
+        }).join('');
+    }
 
     var html =
         '<div class="profile-modal-wrap profile-v2-wrap">' +
             '<div class="profile-level-header">' +
                 '<div class="profile-level-body">' +
-                    '<button type="button" class="profile-preview-av-btn" id="btn-profile-edit-avatar" title="Đổi ảnh đại diện" aria-label="Đổi ảnh đại diện">' +
-                        '<span class="profile-preview-av-wrap">' +
-                            '<img id="profile-preview-avatar" src="' + currentSavedAvatar + '" alt="Avatar" class="profile-preview-av-img">' +
-                        '</span>' +
-                        '<span class="profile-av-edit-badge" aria-hidden="true">' + editPencilSvg + '</span>' +
-                    '</button>' +
+                    '<div class="profile-preview-av-wrap">' +
+                        '<img id="profile-preview-avatar" src="' + currentSavedAvatar + '" alt="Avatar" class="profile-preview-av-img">' +
+                    '</div>' +
                     '<div class="profile-top-info">' +
                         '<div class="profile-player-title">' + playerDisplayId + '</div>' +
                         '<div class="profile-level-sub">Cấp Độ Hiện Tại: <b>Lv.' + playerLevel + '</b></div>' +
@@ -7313,108 +7274,75 @@ function openCampJourneyModal(playerLevel, playerExp) {
                                 '<div class="dp-dt-bar-fill" style="width:' + pct + '%;"></div>' +
                                 '<span class="dp-dt-bar-txt">' + playerExp.toLocaleString('vi-VN') + ' / ' + expNeeded.toLocaleString('vi-VN') + ' EXP (' + pct + '%)</span>' +
                             '</div>' +
-                            '<button type="button" class="profile-chest-btn" id="profile-level-chest-btn" aria-label="Mở rương thưởng cấp độ">' +
-                                '<img id="profile-level-chest-img" src="assets/images_webp/ui/icon_ruongdong.webp" alt="Rương thưởng">' +
-                                '<span id="profile-level-chest-badge" class="profile-chest-badge" style="display:none;">0</span>' +
-                            '</button>' +
                         '</div>' +
                     '</div>' +
                 '</div>' +
             '</div>' +
-            ((typeof ONBOARDING === 'undefined' || ONBOARDING.isFeatureUnlocked('honey'))
-                ? '<div class="book-chain book-v2-chain profile-v2-section">' +
-                    '<div class="book-v2-tab-header"><span class="book-v2-tab-title">Mini game</span></div>' +
-                    minigamesHtml +
-                  '</div>'
-                : '') +
-            '<div class="book-chain book-v2-chain profile-v2-section">' +
-                '<div class="book-v2-tab-header"><span class="book-v2-tab-title">Trại của bạn</span></div>' +
-                '<div class="profile-camp-grid">' + campSlotsHtml + '</div>' +
+            '<div class="book-chain book-v2-chain profile-v2-section profile-avatar-section">' +
+                '<div class="book-v2-tab-header"><span class="book-v2-tab-title">Ảnh đại diện</span></div>' +
+                '<div class="profile-avatar-scroll">' +
+                    '<div class="profile-avatar-grid" id="profile-avatar-grid">' +
+                        buildAvatarGridHtml(tempSelectedAvatar) +
+                    '</div>' +
+                '</div>' +
             '</div>' +
-            '<div class="modal-buttons profile-bottom-btns">' +
-                '<button type="button" class="modal-btn primary btn-profile-cancel" id="btn-profile-cancel">Đóng</button>' +
+            '<div class="modal-buttons dp-bottom-btn-row is-dual-btns profile-bottom-btns">' +
+                '<button type="button" class="modal-btn gem-btn btn-profile-cancel" id="btn-profile-cancel">Đóng</button>' +
+                '<button type="button" class="modal-btn disabled-btn btn-profile-save" id="btn-profile-save" disabled>Lưu</button>' +
             '</div>' +
         '</div>';
 
     var overlay = createModal(html, 'journey-modal-card profile-modal-card kem-wood-modal', 'PROFILE');
 
-    renderChestState(overlay);
+    var previewImg = overlay.querySelector('#profile-preview-avatar');
+    var gridEl = overlay.querySelector('#profile-avatar-grid');
+    var saveBtn = overlay.querySelector('#btn-profile-save');
+    var cancelBtn = overlay.querySelector('#btn-profile-cancel');
 
-    var editAvBtn = overlay.querySelector('#btn-profile-edit-avatar');
-    if (editAvBtn) {
-        editAvBtn.onclick = function (e) {
-            if (e) e.stopPropagation();
-            if (typeof playSound === 'function') playSound('tap');
-            openAvatarPickerModal(function () {
-                openCampJourneyModal(playerLevel, playerExp);
-            });
-        };
+    function syncSaveButtonState() {
+        if (!saveBtn) return;
+        var hasChanged = (tempSelectedAvatar !== currentSavedAvatar);
+        saveBtn.disabled = !hasChanged;
+        saveBtn.classList.toggle('primary', hasChanged);
+        saveBtn.classList.toggle('disabled-btn', !hasChanged);
     }
+    syncSaveButtonState();
 
-    var honeyPlayBtn = overlay.querySelector('#btn-profile-honey-play');
-    if (honeyPlayBtn) {
-        honeyPlayBtn.onclick = function (e) {
+    function bindAvatarClicks() {
+        if (!gridEl) return;
+        gridEl.querySelectorAll('.profile-avatar-tile').forEach(function (tile) {
+            tile.onclick = function (e) {
+                if (e) e.stopPropagation();
+                var imgSrc = tile.getAttribute('data-avatar-img');
+                if (!imgSrc) return;
+                tempSelectedAvatar = imgSrc;
+                if (previewImg) previewImg.src = tempSelectedAvatar;
+                gridEl.innerHTML = buildAvatarGridHtml(tempSelectedAvatar);
+                bindAvatarClicks();
+                syncSaveButtonState();
+                if (typeof playSound === 'function') playSound('tap');
+            };
+        });
+    }
+    bindAvatarClicks();
+
+    if (saveBtn) {
+        saveBtn.onclick = function (e) {
             if (e) {
                 e.preventDefault();
                 e.stopPropagation();
             }
-            if (typeof playSound === 'function') playSound('click');
-            closeModal();
-            if (typeof window.HONEY_MINIGAME !== 'undefined') {
-                if (typeof window.HONEY_MINIGAME.openIntro === 'function') {
-                    window.HONEY_MINIGAME.openIntro();
-                } else if (typeof window.HONEY_MINIGAME.open === 'function') {
-                    window.HONEY_MINIGAME.open({ useTickets: canPlayHoneyNow });
-                }
+            if (tempSelectedAvatar === currentSavedAvatar) return;
+            if (typeof SAVE !== 'undefined' && SAVE) {
+                SAVE.playerAvatar = tempSelectedAvatar;
+                saveGame();
             }
-        };
-    }
-
-    var chestBtn = overlay.querySelector('#profile-level-chest-btn');
-    if (chestBtn) {
-        chestBtn.onclick = function (e) {
-            if (e) e.stopPropagation();
-            var unclaimed = getUnclaimedLevelChests(playerLevel);
-            if (unclaimed.length === 0) {
-                if (typeof playSound === 'function') playSound('tap');
-                showToast('Lên Lv.' + (playerLevel + 1) + ' để nhận rương thưởng mới!');
-                return;
-            }
-            var claimLv = unclaimed[0];
-            if (!SAVE.claimedLevelChests || typeof SAVE.claimedLevelChests !== 'object') {
-                SAVE.claimedLevelChests = {};
-            }
-            SAVE.claimedLevelChests[claimLv] = true;
-
-            var rwEnergy = lvUpEnergy;
-            var rwCoins = lvCoinsBase + (claimLv * lvCoinsStep);
-            var rwGems = (claimLv % 5 === 0) ? lvGemsMilestone : lvGemsNormal;
-
-            playerEnergy = Math.min(getEnergyOverflowCap(), playerEnergy + rwEnergy);
-            playerCoins += rwCoins;
-            playerGems += rwGems;
-            SAVE.energy = playerEnergy;
-            SAVE.coins = playerCoins;
-            SAVE.gems = playerGems;
-            saveGame();
             updatePlayerAvatarHUD();
-            renderChestState(overlay);
-
-            var nextExpNeeded = (typeof getExpRequiredForLevel === 'function')
-                ? getExpRequiredForLevel(playerLevel)
-                : expNeeded;
-
-            openLevelChestRewardOverlay(claimLv, rwEnergy, rwCoins, rwGems, nextExpNeeded, function () {
-                updateUIStats();
-                updatePlayerAvatarHUD();
-                if (overlay && document.body.contains(overlay)) {
-                    renderChestState(overlay);
-                }
-            });
+            if (typeof playSound === 'function') playSound('win');
+            closeModal();
         };
     }
 
-    var cancelBtn = overlay.querySelector('#btn-profile-cancel');
     if (cancelBtn) cancelBtn.onclick = closeModal;
 }
 
@@ -7698,6 +7626,13 @@ function initGame() {
             scheduleHint();
         }
     }, 1100);
+    var btnMyCampLevelChest = document.getElementById('btn-mycamp-level-chest');
+    if (btnMyCampLevelChest) {
+        btnMyCampLevelChest.onclick = function (e) {
+            if (e) e.stopPropagation();
+            claimNextLevelChestFromHome(btnMyCampLevelChest);
+        };
+    }
     updateStarChestUI();
     updateBookBadge();
     updateDailyPassUI();
@@ -7840,11 +7775,92 @@ function togglePowerBoost() {
     }
 }
 
-// Đã bỏ tính năng Rương Sao riêng lẻ (gộp vào Rương Thưởng Tăng Cấp trong popup Profile)
+// Đồng bộ hiển thị Rương Thưởng Cấp Độ ở góc trên phải màn hình Home (#my-camp-screen)
 function updateStarChestUI() {
+    var chestBtn = document.getElementById('btn-mycamp-level-chest');
+    var chestBadge = document.getElementById('mycamp-level-chest-badge');
+    if (chestBtn) {
+        var pLv = Math.max(1, parseInt((typeof SAVE !== 'undefined' && SAVE && SAVE.playerLevel) || 1, 10));
+        var unclaimed = getUnclaimedLevelChests(pLv);
+        if (unclaimed.length > 0) {
+            chestBtn.classList.add('is-ready');
+            chestBtn.title = 'Mở rương thưởng Cấp ' + unclaimed[0];
+            if (chestBadge) {
+                chestBadge.textContent = unclaimed.length > 99 ? '99+' : String(unclaimed.length);
+                chestBadge.style.display = 'inline-flex';
+            }
+        } else {
+            chestBtn.classList.remove('is-ready');
+            chestBtn.title = 'Lên Lv.' + (pLv + 1) + ' để mở rương thưởng tiếp theo';
+            if (chestBadge) {
+                chestBadge.style.display = 'none';
+            }
+        }
+    }
     if (typeof updateMyCampNotifyBadge === 'function') {
         updateMyCampNotifyBadge();
     }
+}
+
+function claimNextLevelChestFromHome(btnEl) {
+    if (document.getElementById('star-chest-opening-overlay') || document.getElementById('modal-overlay')) return;
+    var pLv = Math.max(1, parseInt((typeof SAVE !== 'undefined' && SAVE && SAVE.playerLevel) || 1, 10));
+    var unclaimed = getUnclaimedLevelChests(pLv);
+    if (unclaimed.length === 0) {
+        if (typeof playSound === 'function') playSound('tap');
+        if (btnEl) {
+            btnEl.classList.remove('is-empty-tap');
+            void btnEl.offsetWidth;
+            btnEl.classList.add('is-empty-tap');
+            var oldTip = btnEl.querySelector('.mycamp-chest-empty-tip');
+            if (oldTip) oldTip.remove();
+            var tip = document.createElement('div');
+            tip.className = 'mycamp-chest-empty-tip';
+            tip.textContent = 'Đạt Lv.' + (pLv + 1) + ' để mở!';
+            btnEl.appendChild(tip);
+            setTimeout(function () {
+                if (tip && tip.parentNode) tip.parentNode.removeChild(tip);
+            }, 1500);
+        }
+        return;
+    }
+
+    var eCfg = (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.energy) ? GAME_CONFIG.energy : {};
+    var lvUpEnergy = (typeof eCfg.levelUpEnergy === 'number') ? eCfg.levelUpEnergy : 30;
+    var lvCoinsBase = eCfg.levelUpCoinsBase || 5;
+    var lvCoinsStep = eCfg.levelUpCoinsPerLevel || 2;
+    var lvGemsNormal = eCfg.levelUpGems || 2;
+    var lvGemsMilestone = eCfg.levelUpGemsMilestone || 5;
+
+    var claimLv = unclaimed[0];
+    if (!SAVE.claimedLevelChests || typeof SAVE.claimedLevelChests !== 'object') {
+        SAVE.claimedLevelChests = {};
+    }
+    SAVE.claimedLevelChests[claimLv] = true;
+
+    var rwEnergy = lvUpEnergy;
+    var rwCoins = lvCoinsBase + (claimLv * lvCoinsStep);
+    var rwGems = (claimLv % 5 === 0) ? lvGemsMilestone : lvGemsNormal;
+
+    playerEnergy = Math.min(getEnergyOverflowCap(), playerEnergy + rwEnergy);
+    playerCoins += rwCoins;
+    playerGems += rwGems;
+    SAVE.energy = playerEnergy;
+    SAVE.coins = playerCoins;
+    SAVE.gems = playerGems;
+    saveGame();
+    updatePlayerAvatarHUD();
+    updateStarChestUI();
+
+    var nextExpNeeded = (typeof getExpRequiredForLevel === 'function')
+        ? getExpRequiredForLevel(pLv)
+        : 195;
+
+    openLevelChestRewardOverlay(claimLv, rwEnergy, rwCoins, rwGems, nextExpNeeded, function () {
+        updateUIStats();
+        updatePlayerAvatarHUD();
+        updateStarChestUI();
+    });
 }
 
 function openLevelChestRewardOverlay(claimLv, energyRw, coinRw, gemRw, nextExpNeeded, onCloseCallback) {

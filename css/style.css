@@ -8224,6 +8224,7 @@ button.hint-pulse {
     padding: 0 2px;
     margin: 0 !important;
     box-sizing: border-box;
+    overflow: visible !important;
     pointer-events: none;
     z-index: 1;
 }
@@ -8236,8 +8237,8 @@ button.hint-pulse {
     min-width: 0 !important;
     height: 72px;
     overflow: visible !important;
-    clip-path: inset(-120px -60px 0px -60px);
-    -webkit-clip-path: inset(-120px -60px 0px -60px);
+    clip-path: none !important;
+    -webkit-clip-path: none !important;
     display: flex !important;
     align-items: flex-end !important;
     justify-content: center !important;
@@ -8854,26 +8855,83 @@ button.hint-pulse {
 /* 4. Giao diện màn hình "Trại Của Bạn" (#my-camp-screen) khớp ảnh mẫu */
 .mycamp-right-tools {
     position: absolute;
-    top: calc(max(var(--pad-bar-y, 8px), env(safe-area-inset-top, 0px)) + 54px);
+    top: calc(max(8px, env(safe-area-inset-top, 0px)) + 64px);
     right: 12px;
     z-index: 1080;
     pointer-events: auto;
 }
 
-.mycamp-star-chest-btn {
-    width: 48px;
-    height: 48px;
+.mycamp-level-chest-btn {
+    position: relative;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    margin: 0;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 0.12s ease;
 }
 
-.mycamp-star-chest-btn .star-chest-icon-img {
-    width: 48px !important;
-    height: 48px !important;
-    transform: translateY(-4px);
+.mycamp-level-chest-btn:active {
+    transform: scale(0.92);
 }
 
-.mycamp-star-chest-btn.is-ready .star-chest-icon-img {
-    animation: starChestReadyWobble 1.1s ease-in-out infinite;
-    filter: drop-shadow(0 0 10px rgba(255, 213, 79, 0.95)) drop-shadow(0 3px 5px rgba(0, 0, 0, 0.35));
+.mycamp-level-chest-img {
+    width: 44px;
+    height: 44px;
+    object-fit: contain;
+    display: block;
+    filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.28));
+}
+
+.mycamp-level-chest-btn.is-ready .mycamp-level-chest-img {
+    animation: starChestReadyWobble 1.15s ease-in-out infinite;
+    filter: drop-shadow(0 0 9px rgba(255, 213, 79, 0.92)) drop-shadow(0 3px 6px rgba(0, 0, 0, 0.32));
+}
+
+.mycamp-level-chest-btn.is-empty-tap .mycamp-level-chest-img {
+    animation: myCampChestEmptyNudge 0.34s ease-out;
+}
+
+@keyframes myCampChestEmptyNudge {
+    0%, 100% { transform: scale(1) rotate(0deg); }
+    30%      { transform: scale(1.08) rotate(-6deg); }
+    65%      { transform: scale(1.05) rotate(5deg); }
+}
+
+.mycamp-level-chest-badge {
+    position: absolute;
+    top: -3px;
+    right: -3px;
+    z-index: 3;
+}
+
+.mycamp-chest-empty-tip {
+    position: absolute;
+    top: calc(100% + 5px);
+    right: 0;
+    white-space: nowrap;
+    padding: 4px 9px;
+    border-radius: 999px;
+    background: rgba(58, 36, 19, 0.9);
+    border: 1px solid rgba(255, 224, 150, 0.6);
+    color: #fff8e6;
+    font: 700 11px/1.2 'Nunito', sans-serif;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.28);
+    pointer-events: none;
+    animation: myCampChestTipFade 1.5s ease-out forwards;
+}
+
+@keyframes myCampChestTipFade {
+    0%   { opacity: 0; transform: translateY(-3px); }
+    14%  { opacity: 1; transform: translateY(0); }
+    76%  { opacity: 1; transform: translateY(0); }
+    100% { opacity: 0; transform: translateY(-3px); }
 }
 
 .my-camp-screen .mycamp-bottom-actions {
@@ -12033,8 +12091,9 @@ button.hint-pulse {
     pointer-events: none;
 }
 .book-v2-tab-title {
-    font: 800 13px/1.2 'Baloo 2', 'Nunito', sans-serif;
+    font: 800 13px/1.45 'Baloo 2', 'Nunito', sans-serif;
     color: #7d4e2d;
+    padding-top: 1px;
     overflow: hidden;
     text-overflow: ellipsis;
 }
@@ -12937,6 +12996,11 @@ button.hint-pulse {
     margin-top: 22px !important;
     margin-bottom: 4px !important;
     padding: 11px 11px 10px !important;
+}
+
+.profile-avatar-section .profile-avatar-scroll {
+    max-height: min(260px, 38dvh);
+    padding: 6px 5px 6px 3px;
 }
 
 .profile-level-body {

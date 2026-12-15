@@ -87,7 +87,7 @@ var GAME_CONFIG = {
         // B. LỘ TRÌNH MỞ KHÓA 5 MÁY PHÁT THEO CẤP ĐỘ NGƯỜI CHƠI (QUY TẮC 5 MÁY PHÁT TỐI ƯU TRÊN LƯỚI 63 Ô)
         // - Level 1..3  : Xe Kéo Dã Ngoại ('generator_cooler') -> Bàn, Ghế, Lều
         // - Đạt Level 4 : Giỏ Picnic ('generator_backpack') -> Đồ ăn, Cà phê + Nhánh phụ hiếm Trái cây ('qua', mở trễ)
-        // - Đạt Level 5 : Gốc Cây Thảo Mộc ('generator_wood' - NGUỒN TỰ SINH 0⚡) -> Tự nhả Lửa & Bếp ('bep') + Hoa rừng ('hoa', mở trễ)
+        // - Đạt Level 5 : Gốc Cây Thảo Mộc ('generator_wood') -> Lửa & Bếp ('bep') + Hoa rừng ('hoa', mở trễ)
         // - Đạt Level 7 : Ba Lô Sinh Tồn ('generator_crate') -> Đèn/Công cụ, An toàn + Nhánh phụ hiếm Chỗ ngủ ('tham', mở trễ)
         // - Đạt Level 13: Giỏ Đồ Chơi Thú Cưng ('generator_animal') -> Đồ chơi thú cưng + Nhánh phụ hiếm Câu cá ('cauca', mở trễ)
         generatorUnlockLevels: {
@@ -336,13 +336,13 @@ var GAME_CONFIG = {
             speechStyle: 'Lịch thiệp, nhẹ nhàng nhưng có chút kiêu kỳ dễ thương ("Meo~ Đừng giẫm lên khóm nấm đỏ ấy chứ, để tôi chỉ cách hái đúng điệu!").',
             preferredLines: ['hoa', 'qua', 'cafe', 'thucung', 'tham'],
             questList: [
-                // 15 nhiệm vụ cốt truyện Chương 4 của Ba Tư (kết hợp Order Stacking: Bếp + Hoa Rừng từ Gốc Cây Tự Sinh, Cà Phê + Trái Cây từ Giỏ Picnic)
+                // 15 nhiệm vụ cốt truyện Chương 4 của Ba Tư (kết hợp Order Stacking: Bếp + Hoa Rừng từ Gốc Cây Thảo Mộc, Cà Phê + Trái Cây từ Giỏ Picnic)
                 { id: 'batu_q1',  title: 'Trái Ngọt Bìa Rừng Thông',    items: ['qua_lv4', 'tham_lv3'],              dialogue: 'Meo~ Đừng giẫm lên khóm nấm đỏ ấy chứ! Trải thảm ra rồi thưởng thức lê rừng mát lịm này đi!' },
                 { id: 'batu_q2',  title: 'Bảo Vệ Thảm Thực Vật',        items: ['antoan_lv3', 'qua_lv5', 'cafe_lv4'],dialogue: 'Vào rừng thông của tôi là phải giữ gìn vệ sinh sạch sẽ và thu hoạch đúng điệu nhé~' },
                 { id: 'batu_q3',  title: 'Dứa Vàng & Trà Thảo Mộc',     items: ['qua_lv6', 'cafe_lv6'],              dialogue: 'Purr... Trái dứa rừng chín mọng thắt nơ này có hương thơm thật thanh khiết!' },
                 { id: 'batu_q4',  title: 'Rổ Dâu Tây Đồi Cao Nguyên',   items: ['qua_lv7', 'thucung_lv2'],           dialogue: 'Meo~ Những quả dâu tây đỏ mọng sương sớm này chỉ mọc ở sườn đồi thông phía đông thôi đấy!' },
                 { id: 'batu_q5',  title: 'Góc Nghỉ Kiểm Lâm Quý Phái',  items: ['tham_lv6', 'congcu_lv5'],           dialogue: 'Kiểm lâm cũng cần một chiếc đệm êm và ánh sáng dịu để ghi chép sổ tiêu bản thực vật chứ~' },
-                { id: 'batu_q6',  title: 'Lửa Ấm & Hoa Đồng Nội',       items: ['hoa_lv4', 'bep_lv5', 'thucung_lv3'],dialogue: 'Gốc Cây Thảo Mộc tự nhả cả củi ấm lẫn khóm hoa đồng nội — hệ sinh thái thật kỳ diệu!' },
+                { id: 'batu_q6',  title: 'Lửa Ấm & Hoa Đồng Nội',       items: ['hoa_lv4', 'bep_lv5', 'thucung_lv3'],dialogue: 'Gốc Cây Thảo Mộc cho cả củi ấm lẫn khóm hoa đồng nội — hệ sinh thái thật kỳ diệu!' },
                 { id: 'batu_q7',  title: 'Đĩa Việt Quất Rừng Xanh',     items: ['qua_lv8', 'hoa_lv5'],               dialogue: 'Meo~ Việt quất rừng giàu dưỡng chất đặt cạnh lọ hoa cúc trắng mới thanh lịch làm sao!' },
                 { id: 'batu_q8',  title: 'Hũ Trà Đào Cam Sả Thanh Mát', items: ['cafe_lv10', 'hoa_lv6'],             dialogue: 'Tôi đã pha công thức trà đào cam sả kết hợp hương oải hương rừng giúp bạn thư giãn đây~' },
                 { id: 'batu_q9',  title: 'Giỏ Mây Trái Cây Thượng Hạng',items: ['qua_lv9', 'qua_lv6'],               dialogue: 'Tuyệt phẩm của rừng thông! Giỏ mây đầy ắp trái ngọt thu hoạch bền vững mà không hại cây rừng!' },
@@ -697,12 +697,12 @@ var GAME_CONFIG = {
                 minPrimaryDiscoveredLevel: 4
             },
             // Cơ chế Nghỉ / Hồi Phục Máy Phát sau số lượt bấm nhất định (giữ nguyên máy phát tự nâng bậc theo item yêu cầu, không cần ghép máy phát)
-            // - Chỉ kích hoạt khi trên bàn có >= 2 máy phát hoạt động để không bao giờ gây tắc nghẽn ở FTUE (Lv.1-3)
+            // - Áp dụng ngay cả khi trên bàn chỉ có 1 máy phát hoạt động (tránh việc người chơi găm không đưa máy phát thứ 2 vào bàn)
             // - Tự động tăng dung lượng lượt bấm (+50% ở đơn Lv.8+, +100% ở đơn Lv.11+) chống nút thắt Weakest-Link
             // - Tạm dừng hồi chiêu khi máy phát đang cất trong Kho Đồ Tạm (chuẩn Merge Mansion)
             generatorRest: {
                 enabled: true,
-                minUnlockedGeneratorsForRest: 2,
+                minUnlockedGeneratorsForRest: 1,
                 pauseInStorage: true,
                 highQuestChargeBonus: {
                     lv8: 1.5,
@@ -723,18 +723,8 @@ var GAME_CONFIG = {
                 tham: true,
                 cauca: true
             },
-            // Cấu hình Nguồn Tự Sinh: Gốc Cây Thảo Mộc ('generator_wood') tự động nhả Củi/Bếp ('bep') và Hoa Rừng ('hoa')
-            // miễn phí (0⚡) mỗi 16 giây vào 8 ô trống xung quanh! (Khi đang hồi sạc vẫn có thể bấm tay bằng 1⚡ nếu muốn đẩy nhanh nhiệm vụ)
-            autoGenerators: {
-                generator_wood: {
-                    intervalSec: 16,
-                    outputs: ['bep_lv1', 'hoa_lv1'],
-                    rareProb: 0.32,
-                    maxCharges: 2,
-                    eightNeighbors: true,
-                    allowEnergyTapFallback: true
-                }
-            },
+            // Đã tắt tính năng tự động nhả đồ (Auto-Generator) cho Gốc Cây Thảo Mộc để giữ cơ chế bấm tạo đồ đồng nhất & đơn giản
+            autoGenerators: {},
             // Cấu hình Đơn Hàng Tự Động (Auto-Orders: van xả xác định 100% cho mọi món Max-Level, tối đa 1 đơn cùng lúc, không cộng vé mini-game)
             autoOrders: {
                 hoa_lv8:     { coins: 24, energy: 16, tickets: 0, title: 'Đơn Tự Động · Hoa Thảo Nguyên' },
@@ -751,7 +741,7 @@ var GAME_CONFIG = {
                 generator_cooler:   { ban: 1, ghe: 1, trai: 1 },           // Xe Kéo: Bàn, Ghế, Lều
                 generator_backpack: { an: 1, cafe: 1, qua: 0.45 },         // Giỏ Picnic: Đồ Ăn & Cà Phê (chính) + Trái Cây (phụ hiếm)
                 generator_crate:    { congcu: 1, antoan: 1, tham: 0.45 },  // Ba Lô Sinh Tồn: Đèn & An Toàn (chính) + Chỗ Ngủ (phụ hiếm)
-                generator_wood:     { bep: 1, hoa: 0.45 },                 // Gốc Cây Thảo Mộc (Tự Sinh 0⚡): Lửa & Bếp (chính) + Hoa Rừng (phụ hiếm)
+                generator_wood:     { bep: 1, hoa: 0.45 },                 // Gốc Cây Thảo Mộc: Lửa & Bếp (chính) + Hoa Rừng (phụ hiếm)
                 generator_animal:   { thucung: 1, cauca: 0.45 }            // Giỏ Thú Cưng: Đồ Chơi Thú Cưng (chính) + Câu Cá (phụ hiếm)
             },
             // Cơ chế cấp độ sinh đồ CHỈ phụ thuộc vào cấp độ vật phẩm đang yêu cầu trên thanh nhiệm vụ

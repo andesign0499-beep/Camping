@@ -20,18 +20,8 @@ var GENERATORS = {
     'generator_animal': ['thucung_lv1', 'cauca_lv1']
 };
 
-// Gốc Cây Thảo Mộc ('generator_wood') là Nguồn Tự Sinh (Auto-Generator 0⚡):
-// Mỗi 16 giây tự động nhả Củi/Bếp ('bep') hoặc Hoa Rừng ('hoa') vào 1 trong 8 ô trống xung quanh mà không tốn Năng lượng!
-var AUTO_GENERATORS = {
-    'generator_wood': {
-        outputs: ['bep_lv1', 'hoa_lv1'],
-        rareLine: 'hoa',
-        rareProb: 0.32,
-        intervalSec: 16,
-        maxCharges: 2,
-        allowEnergyTapFallback: true
-    }
-};
+// Tạm tắt cơ chế Nguồn Tự Sinh (Auto-Generator): Gốc Cây Thảo Mộc ('generator_wood') dùng cơ chế bấm tốn năng lượng & hồi phục lượt như các máy phát khác
+var AUTO_GENERATORS = {};
 
 function isAutoGenerator(id) {
     return !!(id && AUTO_GENERATORS[id]);
@@ -436,7 +426,7 @@ function getGeneratorRestConfig() {
     }
     return {
         enabled: true,
-        minUnlockedGeneratorsForRest: 2,
+        minUnlockedGeneratorsForRest: 1,
         pauseInStorage: true,
         highQuestChargeBonus: { lv8: 1.5, lv11: 2.0 },
         generators: {
@@ -485,7 +475,7 @@ function countActiveGeneratorsOnBoard(board) {
 function isGeneratorRestEnabledForBoard(board) {
     var cfg = getGeneratorRestConfig();
     if (!cfg || cfg.enabled === false) return false;
-    var minGens = (typeof cfg.minUnlockedGeneratorsForRest === 'number') ? cfg.minUnlockedGeneratorsForRest : 2;
+    var minGens = (typeof cfg.minUnlockedGeneratorsForRest === 'number') ? cfg.minUnlockedGeneratorsForRest : 1;
     return countActiveGeneratorsOnBoard(board) >= minGens;
 }
 
@@ -617,6 +607,7 @@ if (typeof window !== 'undefined') {
     window.isSecondaryBranchUnlockedForGen = isSecondaryBranchUnlockedForGen;
     window.getGeneratorRestSpec = getGeneratorRestSpec;
     window.getGeneratorEffectiveMaxCharges = getGeneratorEffectiveMaxCharges;
+    window.countActiveGeneratorsOnBoard = countActiveGeneratorsOnBoard;
     window.isGeneratorRestEnabledForBoard = isGeneratorRestEnabledForBoard;
     window.getGeneratorRestState = getGeneratorRestState;
     window.consumeGeneratorCharge = consumeGeneratorCharge;
@@ -3788,7 +3779,7 @@ function buildNewGenIntroOrderGroup(newGenId, orderNum, petId, board, existingId
     var introDialogueMap = {
         'generator_backpack': '🧺 Nhập môn Giỏ Picnic (' + step + '/4): Làm quen chuỗi đồ ăn & nhận thưởng +' + introBonusEnergy + '⚡ nhé!',
         'generator_crate':    '🎒 Nhập môn Ba Lô Sinh Tồn (' + step + '/4): Khám phá đèn trại & nhận thưởng +' + introBonusEnergy + '⚡!',
-        'generator_wood':     '🪵 Nhập môn Gốc Cây Thảo Mộc (' + step + '/4): Nhóm củi bếp tự sinh & nhận +' + introBonusEnergy + '⚡!',
+        'generator_wood':     '🪵 Nhập môn Gốc Cây Thảo Mộc (' + step + '/4): Làm quen củi lửa bếp trại & nhận +' + introBonusEnergy + '⚡!',
         'generator_animal':   '🐾 Nhập môn Giỏ Thú Cưng (' + step + '/4): Ghép đồ chơi mới & nhận thưởng +' + introBonusEnergy + '⚡!'
     };
     var introDialogue = introDialogueMap[newGenId] || ('🎉 Nhập môn máy phát mới (' + step + '/4)! Hoàn thành nhận thêm +' + introBonusEnergy + '⚡!');

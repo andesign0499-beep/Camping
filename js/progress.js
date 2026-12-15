@@ -1145,7 +1145,7 @@ function getItemDisplayName(id) {
     if (id === 'generator_backpack') return 'Giỏ Picnic Dã Ngoại';
     if (id === 'generator_cooler') return 'Xe Kéo Dã Ngoại';
     if (id === 'generator_crate') return 'Ba Lô Sinh Tồn';
-    if (id === 'generator_wood') return 'Gốc Cây Thảo Mộc (Tự Sinh)';
+    if (id === 'generator_wood') return 'Gốc Cây Thảo Mộc';
     if (id === 'generator_animal') return 'Giỏ Đồ Chơi Thú Cưng';
     var parts = String(id).split('_lv');
     var line = parts[0], lv = parseInt(parts[1]) || 1;
@@ -1162,7 +1162,7 @@ function getItemCleanName(id) {
     if (id === 'generator_backpack') return 'Giỏ Picnic Dã Ngoại';
     if (id === 'generator_cooler') return 'Xe Kéo Dã Ngoại';
     if (id === 'generator_crate') return 'Ba Lô Sinh Tồn';
-    if (id === 'generator_wood') return 'Gốc Cây Thảo Mộc (Tự Sinh)';
+    if (id === 'generator_wood') return 'Gốc Cây Thảo Mộc';
     if (id === 'generator_animal') return 'Giỏ Đồ Chơi Thú Cưng';
     var parts = String(id).split('_lv');
     var line = parts[0], lv = parseInt(parts[1]) || 1;
@@ -1254,7 +1254,7 @@ function getChainGenerator(line) {
         fallbackName = 'Ba Lô Sinh Tồn';
     } else if (line === 'bep' || line === 'hoa') {
         genId = 'generator_wood';
-        fallbackName = 'Gốc Cây Thảo Mộc (Tự Sinh)';
+        fallbackName = 'Gốc Cây Thảo Mộc';
     } else if (line === 'thucung' || line === 'cauca') {
         genId = 'generator_animal';
         fallbackName = 'Giỏ Đồ Chơi Thú Cưng';
