@@ -45,12 +45,6 @@ var KHUTRAI_ITEMS = {
     'bep_lv4':  { type: 'stove', path: 'assets/images_webp/items_khutrai/bep_lv4.webp',  name: 'Hố Đá Xếp Lửa' },
     'bep_lv5':  { type: 'stove', path: 'assets/images_webp/items_khutrai/bep_lv5.webp',  name: 'Đống Củi Trại Vòng Đá' },
     'bep_lv6':  { type: 'stove', path: 'assets/images_webp/items_khutrai/bep_lv6.webp',  name: 'Lửa Trại Rực Hồng' },
-    'bep_lv7':  { type: 'stove', path: 'assets/images_webp/items_khutrai/bep_lv7.webp',  name: 'Lò Nướng Than Hoa Tròn' },
-    'bep_lv8':  { type: 'stove', path: 'assets/images_webp/items_khutrai/bep_lv8.webp',  name: 'Bếp Nướng BBQ Chữ Nhật' },
-    'bep_lv9':  { type: 'stove', path: 'assets/images_webp/items_khutrai/bep_lv9.webp',  name: 'Bếp Ga Đôi Dã Ngoại' },
-    'bep_lv10': { type: 'stove', path: 'assets/images_webp/items_khutrai/bep_lv10.webp', name: 'Bếp Củi Sưởi Đa Năng' },
-    'bep_lv11': { type: 'stove', path: 'assets/images_webp/items_khutrai/bep_lv11.webp', name: 'Lò Nướng Pizza Ngoài Trời' },
-    'bep_lv12': { type: 'stove', path: 'assets/images_webp/items_khutrai/bep_lv12.webp', name: 'Trạm Bếp Cắm Trại Đỉnh Cao' },
 
     // --- GHẾ DÃ NGOẠI (CHAIR) ---
     'ghe_lv1':  { type: 'chair', path: 'assets/images_webp/items_khutrai/ghe_lv1.webp',  name: 'Ghế Đôn Xếp Mini' },

@@ -85,10 +85,13 @@
             }
         }
 
+        // Đặt lại trạng thái rương thưởng level khớp với mốc nhảy tới để test mở cộng dồn từ Lv.2 -> lv
+        SAVE.claimedLevelChests = {};
         if (typeof persistCurrentBoardState === 'function') persistCurrentBoardState();
         if (typeof renderBoard === 'function') renderBoard();
         if (typeof renderOrders === 'function') renderOrders();
         if (typeof updateUIStats === 'function') updateUIStats();
+        if (typeof updateStarChestUI === 'function') updateStarChestUI();
         if (typeof ONBOARDING !== 'undefined' && typeof ONBOARDING.applyVisibility === 'function') {
             ONBOARDING.applyVisibility();
         }

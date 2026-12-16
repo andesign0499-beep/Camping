@@ -307,12 +307,12 @@ var GAME_CONFIG = {
                 { id: 'bulldog_q7',  title: 'Pizza Hải Sản Đãi Cả Đội',   items: ['an_lv7', 'ban_lv6'],                dialogue: 'Cầu gỗ qua suối nối xong nhịp đầu rồi! Nướng ngay chiếc Pizza hải sản ăn mừng nào!' },
                 { id: 'bulldog_q8',  title: 'Xây Hố Đá Lửa Trại',         items: ['bep_lv4', 'antoan_lv6'],            dialogue: 'Cứ để anh xếp vòng đá lửa trại! Luôn để sẵn túi sơ cứu bên cạnh cho an toàn nhé!' },
                 { id: 'bulldog_q9',  title: 'Ngọn Lửa Trại & Hoa Rừng',   items: ['bep_lv6', 'an_lv8', 'hoa_lv3'],     dialogue: 'Lửa trại từ Gốc Cây bùng lên rồi! Nướng xiên cá viên bên khóm hoa mao lương vàng thôi!' },
-                { id: 'bulldog_q10', title: 'Lò Nướng Than Hoa Tròn',     items: ['bep_lv7', 'antoan_lv7'],            dialogue: 'Có đèn khò gas mini này thì châm lò than hoa chỉ mất 30 giây! Gọn và chuẩn!' },
-                { id: 'bulldog_q11', title: 'Trạm Bếp Nấu Ăn Glamping',   items: ['ban_lv8', 'bep_lv8', 'an_lv9'],     dialogue: 'Trạm bếp gỗ kết hợp bếp nướng inox và xiên tôm sa tế — đúng tay nghề bếp trưởng!' },
-                { id: 'bulldog_q12', title: 'Bàn Tiệc Gỗ Sồi Hoàng Gia',  items: ['ban_lv9', 'bep_lv9'],               dialogue: 'Gỗ sồi nguyên khối anh tự tay bào nhẵn đấy! Bày tiệc nướng lên đây thì hết ý!' },
+                { id: 'bulldog_q10', title: 'Lửa Trại & Đèn Khò Gas',     items: ['bep_lv6', 'antoan_lv7'],            dialogue: 'Có đèn khò gas mini này thì châm lò than hoa chỉ mất 30 giây! Gọn và chuẩn!' },
+                { id: 'bulldog_q11', title: 'Trạm Bếp Nấu Ăn Glamping',   items: ['ban_lv8', 'bep_lv6', 'an_lv9'],     dialogue: 'Trạm bếp gỗ kết hợp bếp nướng inox và xiên tôm sa tế — đúng tay nghề bếp trưởng!' },
+                { id: 'bulldog_q12', title: 'Bàn Tiệc Gỗ Sồi Hoàng Gia',  items: ['ban_lv9', 'bep_lv5'],               dialogue: 'Gỗ sồi nguyên khối anh tự tay bào nhẵn đấy! Bày tiệc nướng lên đây thì hết ý!' },
                 { id: 'bulldog_q13', title: 'Mực Nướng Sa Tế Đỏ Lửa',     items: ['an_lv10', 'bep_lv5'],               dialogue: 'Bếp nướng giữ nhiệt cực tốt, nướng mực tươi nguyên con thơm điếc mũi luôn!' },
-                { id: 'bulldog_q14', title: 'Lò Đá Nướng Pizza & BBQ',    items: ['bep_lv11'],                         dialogue: 'Đỉnh cao lửa trại! Bếp nướng chân cao nung đỏ lửa chuẩn bài bếp trưởng!' },
-                { id: 'bulldog_q15', title: 'Đại Trạm Bếp Trưởng Bulldog',items: ['bep_lv12'],                         dialogue: 'Cầu gỗ đã vững, đại trạm bếp BBQ đã xong! Tự hào tay nghề anh em mình!' }
+                { id: 'bulldog_q14', title: 'Hố Lửa Trại Rực Hồng',    items: ['bep_lv5', 'antoan_lv9'],            dialogue: 'Đỉnh cao lửa trại! Củi nung đỏ hồng, điện mặt trời sẵn sàng — chuẩn bài bếp trưởng!' },
+                { id: 'bulldog_q15', title: 'Ngọn Lửa Trại Bếp Trưởng Bulldog',items: ['bep_lv6'],                          dialogue: 'Cầu gỗ đã vững, ngọn lửa trại rực hồng đã cháy! Tự hào tay nghề anh em mình!' }
             ]
         },
 
@@ -380,16 +380,16 @@ var GAME_CONFIG = {
                 { id: 'meoanh_q2',  title: 'Combo Sandwich & Cà Phê Sữa', items: ['an_lv6', 'cafe_lv7'],               isHappyOrder: false,dialogue: 'Thương nhân sành ăn như tôi nhìn chiếc Pizza và ly cà phê mát lạnh này là biết đắt hàng ngay!' },
                 { id: 'meoanh_q3',  title: 'Nguồn Điện Cho Xe Hàng Lưu Động',items: ['antoan_lv7', 'bep_lv6'],          isHappyOrder: true, dialogue: 'Quầy Tiếp Tế ở Dốc Sương Mù Bắc cần lửa ấm và đồ nghề xịn, đối tác lo giúp tôi nhé!' },
                 { id: 'meoanh_q4',  title: 'Quạt Mát & Trái Cây Đặc Sản', items: ['antoan_lv8', 'qua_lv7', 'tham_lv6'],isHappyOrder: false,dialogue: 'Làm ăn uy tín là phải chu đáo! Khách vừa có quạt mát, đệm êm lại được ăn dâu tây rừng!' },
-                { id: 'meoanh_q5',  title: 'Tiệc Xiên Nướng Hốt Bạc',     items: ['an_lv8', 'bep_lv7'],                isHappyOrder: true, dialogue: 'Mùi xiên nướng thơm phức thế này khách xếp hàng dài cả dốc núi! Giao ngay nhận thưởng lớn!' },
+                { id: 'meoanh_q5',  title: 'Tiệc Xiên Nướng Hốt Bạc',     items: ['an_lv8', 'bep_lv6'],                isHappyOrder: true, dialogue: 'Mùi xiên nướng thơm phức thế này khách xếp hàng dài cả dốc núi! Giao ngay nhận thưởng lớn!' },
                 { id: 'meoanh_q6',  title: 'Pin Mặt Trời Trạm Giao Thương',items: ['antoan_lv9', 'ban_lv9'],            isHappyOrder: false,dialogue: 'Đầu tư tấm pin năng lượng mặt trời này là bài toán kinh doanh siêu lợi nhuận, tiết kiệm điện!' },
                 { id: 'meoanh_q7',  title: 'Tôm Nướng Sa Tế & Trà Nhiệt Đới',items: ['an_lv9', 'cafe_lv9', 'qua_lv8'],  isHappyOrder: true, dialogue: 'Thực đơn VIP của Trạm Giao Thương! Giao đơn này tôi bật mí một góc bản đồ Dốc Sương Mù Bắc!' },
-                { id: 'meoanh_q8',  title: 'Giường Xếp Nghỉ Trưa Thương Nhân',items: ['tham_lv8', 'bep_lv8'],           isHappyOrder: false,dialogue: 'Kiếm tiền cả sáng rồi, ông chủ như tôi cũng phải có chiếc giường xếp khung nhôm ngả lưng chứ!' },
-                { id: 'meoanh_q9',  title: 'Âm Nhạc Khuấy Động Phiên Chợ',items: ['antoan_lv10', 'bep_lv9'],           isHappyOrder: true, dialogue: 'Bật loa Bluetooth xập xình bên bếp than hồng, doanh thu Quầy Tiếp Tế tăng gấp đôi luôn!' },
+                { id: 'meoanh_q8',  title: 'Giường Xếp Nghỉ Trưa Thương Nhân',items: ['tham_lv8', 'bep_lv6'],           isHappyOrder: false,dialogue: 'Kiếm tiền cả sáng rồi, ông chủ như tôi cũng phải có chiếc giường xếp khung nhôm ngả lưng chứ!' },
+                { id: 'meoanh_q9',  title: 'Âm Nhạc Khuấy Động Phiên Chợ',items: ['antoan_lv10', 'bep_lv6'],           isHappyOrder: true, dialogue: 'Bật loa Bluetooth xập xình bên bếp than hồng, doanh thu Quầy Tiếp Tế tăng gấp đôi luôn!' },
                 { id: 'meoanh_q10', title: 'Đệm Chăn Bông & Giỏ Trái Cây', items: ['tham_lv9', 'qua_lv9'],              isHappyOrder: true, dialogue: 'Hàng thượng hạng cho khách VIP! Đối tác uy tín như bạn xứng đáng nhận thưởng hậu hĩnh!' },
                 { id: 'meoanh_q11', title: 'Đại Tiệc Hải Sản & Quầy Bar',  items: ['ban_lv10', 'an_lv7'],               isHappyOrder: false,dialogue: 'Bàn Quầy Bar cắm trại kết hợp pizza hải sản — thương vụ triệu vàng của chúng ta đây rồi!' },
-                { id: 'meoanh_q12', title: 'Trạm Sạc Dự Phòng Hậu Cần',    items: ['antoan_lv11', 'bep_lv10'],          isHappyOrder: true, dialogue: 'Có trạm sạc dự phòng này, màn sương mù phía bắc dày đặc mấy cũng không làm khó được đoàn xe!' },
+                { id: 'meoanh_q12', title: 'Lửa Ấm Hậu Cần',    items: ['antoan_lv10', 'bep_lv6'],          isHappyOrder: true, dialogue: 'Có loa Bluetooth và lửa trại rực hồng này, màn sương mù phía bắc dày đặc mấy cũng không làm khó được đoàn xe!' },
                 { id: 'meoanh_q13', title: 'Đùi Heo BBQ Độc Quyền',        items: ['an_lv11'],                          isHappyOrder: true, dialogue: 'Món tủ tôi mê nhất: Đùi heo nướng BBQ bóng mật ong! Giao liền tay, rương thưởng mở ngay!' },
-                { id: 'meoanh_q14', title: 'Trạm Năng Lượng Glamping',     items: ['antoan_lv12', 'tham_lv8'],          isHappyOrder: true, dialogue: 'Đỉnh cao hậu cần! Trạm năng lượng Glamping cấp điện cho toàn bộ Dốc Sương Mù Bắc!' },
+                { id: 'meoanh_q14', title: 'Âm Nhạc Dốc Sương Mù',     items: ['antoan_lv10', 'tham_lv8'],          isHappyOrder: true, dialogue: 'Đỉnh cao hậu cần! Loa Bluetooth khuấy động cả Dốc Sương Mù Bắc!' },
                 { id: 'meoanh_q15', title: 'Trao Tấm Bản Đồ Xuyên Sương Mù',items: ['ban_lv12'],                        isHappyOrder: true, dialogue: 'Đối tác số một của tôi! Tấm bản đồ cổ mở lối lên Đỉnh Rừng Thông & Đài Thiên Văn là của bạn!' }
             ]
         },
@@ -731,7 +731,7 @@ var GAME_CONFIG = {
                 qua_lv9:     { coins: 28, energy: 18, tickets: 0, title: 'Đơn Tự Động · Giỏ Trái Cây Quý' },
                 tham_lv9:    { coins: 30, energy: 18, tickets: 0, title: 'Đơn Tự Động · Giường Chăn Bông' },
                 cauca_lv8:   { coins: 26, energy: 18, tickets: 0, title: 'Đơn Tự Động · Kayak Thám Hiểm' },
-                bep_lv12:    { coins: 45, energy: 30, tickets: 0, title: 'Đơn Tự Động · Đại Bếp BBQ Inox' },
+                bep_lv6:     { coins: 45, energy: 30, tickets: 0, title: 'Đơn Tự Động · Lửa Trại Rực Hồng' },
                 an_lv12:     { coins: 45, energy: 28, tickets: 0, title: 'Đơn Tự Động · Đại Tiệc Cắm Trại' },
                 cafe_lv10:   { coins: 34, energy: 22, tickets: 0, title: 'Đơn Tự Động · Quầy Bar Cà Phê' },
                 antoan_lv10: { coins: 34, energy: 22, tickets: 0, title: 'Đơn Tự Động · Trạm Cứu Hộ Dã Ngoại' },

@@ -2500,11 +2500,11 @@ body {
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 26px 34px 4px;
+    padding: 25px 24px 4px;
     box-sizing: border-box;
     color: #ffffff;
     font-family: 'Baloo 2', 'Nunito', sans-serif;
-    font-size: 1.25rem;
+    font-size: 1.375rem;
     font-weight: 800;
     line-height: 1.25;
     text-align: center;
@@ -13351,8 +13351,43 @@ button.hint-pulse {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 8px;
-    margin-top: 2px;
+    gap: 10px;
+    margin-top: 4px;
+    width: 100%;
+}
+
+.gen-rest-row1 {
+    width: 100%;
+    max-width: 292px;
+    display: flex;
+}
+
+.gen-rest-full-btn {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: 44px !important;
+}
+
+.gen-rest-row2 {
+    width: 100%;
+    max-width: 292px;
+    display: grid;
+    grid-template-columns: 0.88fr 1.12fr;
+    gap: 10px;
+}
+
+.gen-rest-half-btn {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: 44px !important;
+}
+
+.gen-rest-half-btn .btn-3s-text {
+    padding: 0 8px 2px 8px !important;
+    font-size: 0.88rem !important;
+    white-space: nowrap !important;
 }
 
 /* Hào quang viền trắng tạm thời khi lấy đồ từ Kho ra bàn chơi (chuẩn Merge Mansion) */
@@ -13599,17 +13634,18 @@ button.hint-pulse {
     background: rgba(255, 255, 255, 0.2);
 }
 
-/* Khung tranh minh họa trung tâm — Hiển thị trọn vẹn 100% đảo nổi & nhân vật không bị cắt mép */
+/* Tranh minh họa tràn full nền toàn màn hình — không đóng khung tách rời */
 .intro-story-art-stage {
-    position: relative;
-    z-index: 3;
-    flex: 1 1 auto;
-    min-height: 0;
+    position: absolute;
+    inset: 0;
+    z-index: 2;
     width: 100%;
+    height: 100%;
+    padding: 0;
+    margin: 0;
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 2px 10px 4px;
     cursor: pointer;
 }
 
@@ -13617,11 +13653,12 @@ button.hint-pulse {
     position: relative;
     width: 100%;
     height: 100%;
-    max-width: 420px;
-    border-radius: 22px;
+    max-width: none;
+    border-radius: 0;
     overflow: hidden;
-    box-shadow: 0 14px 34px rgba(6, 10, 22, 0.58), 0 0 0 1.5px rgba(255, 234, 184, 0.22);
-    background: #18223f;
+    box-shadow: none;
+    border: none;
+    background: transparent;
 }
 
 .intro-story-art-frame.is-storm-shaking {
@@ -13641,6 +13678,9 @@ button.hint-pulse {
     opacity: 0;
     transition: opacity 0.45s ease;
     pointer-events: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
 
 .intro-story-art-slide.is-active {
@@ -13651,50 +13691,59 @@ button.hint-pulse {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    object-position: center 48%;
+    object-position: center 44%;
     display: block;
     transform: scale(1);
     transition: transform 5.5s ease-out;
 }
 
 .intro-story-art-slide.is-active .intro-story-art-img {
-    transform: scale(1.035);
+    transform: scale(1.03);
+}
+
+@media (min-width: 601px) {
+    .intro-story-art-img {
+        width: auto;
+        height: 100%;
+        max-width: 100%;
+        object-fit: contain;
+        object-position: center center;
+    }
 }
 
 .intro-story-art-vignette {
     position: absolute;
     inset: 0;
     background: linear-gradient(180deg,
-        rgba(12, 18, 36, 0.14) 0%,
-        rgba(12, 18, 36, 0) 20%,
-        rgba(12, 18, 36, 0) 76%,
-        rgba(12, 18, 36, 0.48) 100%);
+        rgba(8, 12, 26, 0.38) 0%,
+        rgba(8, 12, 26, 0) 15%,
+        rgba(8, 12, 26, 0) 58%,
+        rgba(8, 12, 26, 0.56) 76%,
+        rgba(8, 12, 26, 0.88) 100%);
     pointer-events: none;
 }
 
-/* Cụm hộp thoại & nút Tiếp theo dưới đáy */
+/* Cụm chữ mô tả nổi trực tiếp trên nền tối chân tranh (không khung sáng, không avatar NPC) */
 .intro-story-bottom-dock {
     position: relative;
     z-index: 8;
     flex-shrink: 0;
     width: 100%;
     max-width: 440px;
-    margin: 0 auto;
-    padding: 6px 14px max(16px, calc(env(safe-area-inset-bottom, 0px) + 12px));
+    margin: auto auto 0;
+    padding: 12px 18px max(18px, calc(env(safe-area-inset-bottom, 0px) + 14px));
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 14px;
 }
 
 .intro-story-card {
-    display: flex;
-    align-items: center;
-    gap: 11px;
-    padding: 11px 14px 11px 11px;
-    border-radius: 18px;
-    background: linear-gradient(180deg, #fff9ec 0%, #f6e7cb 100%);
-    border: 2px solid #d99b38;
-    box-shadow: 0 8px 22px rgba(8, 10, 20, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    display: block;
+    padding: 0 2px;
+    border-radius: 0;
+    background: transparent;
+    border: none;
+    box-shadow: none;
     cursor: pointer;
 }
 
@@ -13703,53 +13752,34 @@ button.hint-pulse {
 }
 
 @keyframes introTextFadeUp {
-    0%   { opacity: 0; transform: translateY(5px); }
+    0%   { opacity: 0; transform: translateY(6px); }
     100% { opacity: 1; transform: translateY(0); }
 }
 
-.intro-story-avatar-badge {
-    width: 50px;
-    height: 50px;
-    border-radius: 50%;
-    flex-shrink: 0;
-    background: radial-gradient(circle at 50% 38%, #ffe7a8 0%, #e7b35a 100%);
-    border: 2px solid #c98227;
-    box-shadow: 0 3px 8px rgba(74, 43, 13, 0.25);
-    overflow: hidden;
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-}
-
-.intro-story-avatar-badge img {
-    width: 92%;
-    height: 92%;
-    object-fit: contain;
-    display: block;
-}
-
 .intro-story-text-col {
-    flex: 1 1 auto;
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 4px;
 }
 
 .intro-story-title {
     font-family: 'Baloo 2', 'Nunito', sans-serif;
-    font-size: 14.5px;
-    line-height: 1.2;
+    font-size: 16.5px;
+    line-height: 1.24;
     font-weight: 800;
-    color: #8f4e14;
+    color: #ffd978;
+    letter-spacing: 0.2px;
+    text-shadow: 0 2px 10px rgba(4, 7, 18, 0.82), 0 1px 3px rgba(4, 7, 18, 0.72);
 }
 
 .intro-story-caption {
     font-family: 'Nunito', sans-serif;
-    font-size: 12.8px;
-    line-height: 1.38;
-    font-weight: 700;
-    color: #4f331e;
+    font-size: 13.8px;
+    line-height: 1.45;
+    font-weight: 600;
+    color: rgba(255, 250, 240, 0.96);
+    text-shadow: 0 2px 10px rgba(4, 7, 18, 0.88), 0 1px 3px rgba(4, 7, 18, 0.78);
 }
 
 .intro-story-controls {

@@ -145,12 +145,6 @@ var I18N_DATA = {
         bep_lv4: { vi: 'Hố Đá Xếp Củi', en: 'Stone Fire Pit Base' },
         bep_lv5: { vi: 'Đống Củi Trại Vòng Đá', en: 'Stacked Firewood Pit' },
         bep_lv6: { vi: 'Lửa Trại Rực Hồng', en: 'Blazing Bonfire' },
-        bep_lv7: { vi: 'Lò Nướng Than Hoa Tròn', en: 'Round Charcoal Grill' },
-        bep_lv8: { vi: 'Bếp Nướng Than Inox Mini', en: 'Mini Stainless Charcoal Grill' },
-        bep_lv9: { vi: 'Bếp Nướng Than Chân Xếp', en: 'Folding Leg BBQ Grill' },
-        bep_lv10: { vi: 'Bếp Nướng Thuyền Đen', en: 'Black Barrel BBQ Grill' },
-        bep_lv11: { vi: 'Bếp Nướng Chân Cao BBQ', en: 'Elevated Camp BBQ Grill' },
-        bep_lv12: { vi: 'Đại Bếp Nướng BBQ Inox', en: 'Grand Stainless BBQ Grill' },
 
         // Dòng 8: Chiếu sáng dã ngoại (congcu)
         congcu_lv1: { vi: 'Bóng Đèn Treo Lều', en: 'Hanging Tent Bulb' },
@@ -177,8 +171,6 @@ var I18N_DATA = {
         antoan_lv8: { vi: 'Quạt Tích Điện Dã Ngoại', en: 'Rechargeable Camp Fan' },
         antoan_lv9: { vi: 'Tấm Pin Năng Lượng Mặt Trời', en: 'Solar Charging Panel' },
         antoan_lv10: { vi: 'Loa Bluetooth Dã Ngoại', en: 'Outdoor Bluetooth Speaker' },
-        antoan_lv11: { vi: 'Trạm Sạc Dự Phòng Mini', en: 'Compact Power Station' },
-        antoan_lv12: { vi: 'Trạm Năng Lượng Glamping', en: 'Glamping Power Station' },
 
         // Dòng 10: Hoa rừng & Bình hoa (hoa_lv1 -> hoa_lv8)
         hoa_lv1: { vi: 'Hoa Cúc Trắng Đồng Nội', en: 'White Meadow Daisy' },

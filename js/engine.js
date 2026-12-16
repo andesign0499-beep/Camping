@@ -1570,19 +1570,13 @@ var ITEM_STORY_DIALOGUES = {
     'congcu_lv11': 'Ghép chiếc đèn măng-xông đồng vàng sang trọng tỏa ánh sáng dịu mắt!',
     'congcu_lv12': 'Kiệt tác ánh sáng! Đèn măng-xông hoàng gia mạ vàng rực rỡ nhất trại!',
 
-    // 7. Chuỗi Lửa & Bếp trại (bep_lv1 -> bep_lv12)
+    // 7. Chuỗi Lửa & Bếp trại (bep_lv1 -> bep_lv6)
     'bep_lv1':  'Nhặt vài nhánh củi khô làm mồi nhen nhóm ngọn lửa trại đầu tiên!',
     'bep_lv2':  'Kiếm thêm khúc gỗ tròn khô ráo để chuẩn bị nhóm lửa trại đêm nay!',
     'bep_lv3':  'Buộc gọn bó củi khô dự trữ cho ngọn lửa cháy đượm suốt đêm nhé!',
     'bep_lv4':  'Xếp vòng đá quanh củi khô để làm hố đốt lửa an toàn trên bãi cỏ!',
     'bep_lv5':  'Chất đầy củi vào vòng đá, sẵn sàng châm lửa sưởi ấm cả khu trại!',
     'bep_lv6':  'Châm lửa thôi! Đống lửa trại bùng cháy rực hồng ấm áp quá đi mất!',
-    'bep_lv7':  'Chuẩn bị lò nướng than hoa tròn để nướng thịt thơm phức chiều nay!',
-    'bep_lv8':  'Nâng cấp lên bếp nướng than inox mini chữ nhật có tay cầm tiện lợi!',
-    'bep_lv9':  'Ghép bếp nướng than chân xếp gọn nhẹ với vỉ nướng rực than hồng!',
-    'bep_lv10': 'Chuẩn bị bếp nướng kiểu thùng đen nắp gập cho bữa tiệc BBQ đêm!',
-    'bep_lv11': 'Bếp nướng chân cao gọn gàng đã đỏ lửa sẵn sàng nướng thịt thơm lừng!',
-    'bep_lv12': 'Đỉnh cao! Đại bếp nướng BBQ inox rộng rãi phục vụ mọi đại tiệc!',
 
     // 8. Chuỗi Chỗ ngủ êm ái (tham_lv1 -> tham_lv9)
     'tham_lv1': 'Thổi chiếc gối hơi màu xanh nhỏ gọn để tựa lưng nghỉ ngơi êm ái!',
@@ -1595,7 +1589,7 @@ var ITEM_STORY_DIALOGUES = {
     'tham_lv8': 'Dựng chiếc giường xếp khung nhôm cách ly hoàn toàn hơi lạnh mặt đất!',
     'tham_lv9': 'Đỉnh cao nghỉ dưỡng! Giường xếp phủ chăn bông chần màu cam ấm áp!',
 
-    // 9. Chuỗi An toàn & Năng lượng (antoan_lv1 -> antoan_lv12)
+    // 9. Chuỗi An toàn & Năng lượng (antoan_lv1 -> antoan_lv10)
     'antoan_lv1':  'Xịt chút chai chống muỗi màu cam để thoải mái vui chơi giữa rừng nhé!',
     'antoan_lv2':  'Thoa kem chống nắng tuýp vàng bảo vệ làn da suốt ngày dã ngoại!',
     'antoan_lv3':  'Mang theo túi bàn chải kem đánh răng giữ vệ sinh sạch sẽ nhé!',
@@ -1606,8 +1600,6 @@ var ITEM_STORY_DIALOGUES = {
     'antoan_lv8':  'Bật chiếc quạt tích điện màu cam thổi gió mát rượi giữa trưa hè!',
     'antoan_lv9':  'Dựng tấm pin năng lượng mặt trời đón nắng tự tạo nguồn điện sạch!',
     'antoan_lv10': 'Bật loa Bluetooth xanh rêu lên chill vài bản nhạc bên bờ suối nhé!',
-    'antoan_lv11': 'Ghép trạm sạc dự phòng mini màu đen cấp nguồn cho đèn và quạt!',
-    'antoan_lv12': 'Đỉnh cao công nghệ! Trạm năng lượng Glamping cấp điện cả khu trại!',
 
     // 10. Chuỗi Hoa rừng & Bình hoa (hoa_lv1 -> hoa_lv8)
     'hoa_lv1': 'Hái bông hoa cúc trắng tinh khôi vừa nở bên vệ cỏ sương sớm!',
@@ -4245,7 +4237,7 @@ function startNewGeneratorTransitionOrders(newGenId, board) {
 }
 
 // Đồng bộ các Đơn Hàng Tự Động (Auto-Orders):
-// Khi người chơi gộp được vật phẩm Max-Level của Nguồn Tự Sinh (hoa_lv8, bep_lv12) hoặc dư món Max-Level Nhánh Phụ Hiếm (qua_lv9, tham_lv9, cauca_lv8)
+// Khi người chơi gộp được vật phẩm Max-Level của Nguồn Tự Sinh (hoa_lv8, bep_lv6) hoặc dư món Max-Level Nhánh Phụ Hiếm (qua_lv9, tham_lv9, cauca_lv8)
 // mà không nằm trong đơn NPC thường nào, hệ thống tự động ghim 1 khay Đơn Tự Động thưởng lớn lên đầu dải nhiệm vụ!
 function syncMaxLevelAutoOrders(board) {
     if (typeof SAVE === 'undefined' || !SAVE || !Array.isArray(SAVE.petOrderGroups)) return false;
@@ -4259,7 +4251,7 @@ function syncMaxLevelAutoOrders(board) {
             qua_lv9:   { coins: 28, energy: 18, tickets: 1, title: 'Đơn Tự Động · Giỏ Trái Cây Quý' },
             tham_lv9:  { coins: 30, energy: 18, tickets: 1, title: 'Đơn Tự Động · Giường Chăn Bông' },
             cauca_lv8: { coins: 26, energy: 18, tickets: 1, title: 'Đơn Tự Động · Kayak Thám Hiểm' },
-            bep_lv12:  { coins: 45, energy: 30, tickets: 1, title: 'Đơn Tự Động · Đại Bếp BBQ Inox' }
+            bep_lv6:   { coins: 45, energy: 30, tickets: 1, title: 'Đơn Tự Động · Lửa Trại Rực Hồng' }
         };
 
     // Đếm số vật phẩm khả dụng trên bàn

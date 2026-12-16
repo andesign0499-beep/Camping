@@ -1114,9 +1114,6 @@
             '</div>' +
             '<div class="intro-story-bottom-dock">' +
                 '<div class="intro-story-card" id="intro-story-card">' +
-                    '<div class="intro-story-avatar-badge">' +
-                        '<img src="assets/images_webp/ui/character01.webp" alt="Golden">' +
-                    '</div>' +
                     '<div class="intro-story-text-col">' +
                         '<div class="intro-story-title" id="intro-story-title"></div>' +
                         '<div class="intro-story-caption" id="intro-story-caption"></div>' +

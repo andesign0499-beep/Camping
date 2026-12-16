@@ -3036,8 +3036,8 @@ function updateMyCampNotifyBadge() {
         if (elapsed >= cdMin * 60 * 1000) total += 1;
     }
 
-    // 3. Rương thưởng tăng cấp chưa mở ở màn hình Home
-    if (typeof getUnclaimedLevelChests === 'function' && typeof SAVE !== 'undefined' && SAVE && (SAVE.playerLevel || 1) >= 2) {
+    // 3. Rương thưởng tăng cấp chưa mở ở màn hình Home (chỉ tính từ Lv.2 trở lên)
+    if (typeof getUnclaimedLevelChests === 'function' && typeof SAVE !== 'undefined' && SAVE) {
         total += getUnclaimedLevelChests(SAVE.playerLevel).length;
     }
 
@@ -6636,9 +6636,11 @@ function openGeneratorRestModal(genCell, cellIdx) {
                 '</div>' +
             '</div>' +
             '<div class="gen-rest-actions">' +
-                '<button type="button" class="modal-btn primary kw-wide-action-btn" id="btn-gen-rest-gem"><span>Hồi Ngay (<span id="gen-rest-gem-cost">' + gemCost + '</span> ' + rubyIconHtml + ')</span></button>' +
-                (canAd ? '<button type="button" class="modal-btn gem-btn kw-wide-action-btn" id="btn-gen-rest-ad">Xem Ads Hồi Miễn Phí</button>' : '') +
-                '<button type="button" class="kw-subtle-link-btn" id="btn-gen-rest-close">Chờ tự hồi phục</button>' +
+                (canAd ? '<div class="gen-rest-row1"><button type="button" class="modal-btn gem-btn gen-rest-full-btn" id="btn-gen-rest-ad">Xem Ads Hồi Ngay</button></div>' : '') +
+                '<div class="gen-rest-row2">' +
+                    '<button type="button" class="modal-btn danger-btn gen-rest-half-btn" id="btn-gen-rest-close">Đóng</button>' +
+                    '<button type="button" class="modal-btn primary gen-rest-half-btn" id="btn-gen-rest-gem"><span>Hồi Ngay (<span id="gen-rest-gem-cost">' + gemCost + '</span> ' + rubyIconHtml + ')</span></button>' +
+                '</div>' +
             '</div>' +
         '</div>';
 
@@ -6889,28 +6891,17 @@ function syncBoardFooterWidth() {
 function triggerLevelUp(newLevel) {
     playSound('bonus');
     currentLevel = newLevel;
+
+    // Phần thưởng tăng cấp được tích lũy toàn bộ vào Rương Thưởng Cấp Độ ngoài màn hình Home (cộng dồn mọi mốc Lv.2, Lv.3, Lv.4... chưa mở, kể cả khi dùng Auto-Bot)
+    var eCfg = (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.energy) ? GAME_CONFIG.energy : {};
+    var energyBonus = (typeof eCfg.levelUpEnergy === 'number') ? eCfg.levelUpEnergy : 30;
+    var coinBonus = (eCfg.levelUpCoinsBase || 5) + (newLevel * (eCfg.levelUpCoinsPerLevel || 2));
+    var gemBonus = (newLevel % 5 === 0) ? (eCfg.levelUpGemsMilestone || 5) : (eCfg.levelUpGems || 2);
+
     updatePlayerAvatarHUD();
     if (typeof updateStarChestUI === 'function') updateStarChestUI();
 
-    // Thưởng lên cấp đọc từ GAME_CONFIG.energy (cộng thẳng, cho phép tràn bình tới overflowCap)
-    var eCfg = (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.energy) ? GAME_CONFIG.energy : {};
-
-    // 1. Thưởng Năng Lượng cố định (không còn "nạp đầy về 125⚡" để giữ giá trị xem Ads)
-    var energyBonus = (typeof eCfg.levelUpEnergy === 'number') ? eCfg.levelUpEnergy : 30;
-    playerEnergy = Math.min(getEnergyOverflowCap(), playerEnergy + energyBonus);
-    SAVE.energy = playerEnergy;
-
-    // 2. Thưởng Vàng (base + perLevel * cấp mới)
-    var coinBonus = (eCfg.levelUpCoinsBase || 5) + (newLevel * (eCfg.levelUpCoinsPerLevel || 2));
-    playerCoins += coinBonus;
-    SAVE.coins = playerCoins;
-
-    // 3. Thưởng Kim Cương (mốc chia hết cho 5 thưởng nhiều hơn)
-    var gemBonus = (newLevel % 5 === 0) ? (eCfg.levelUpGemsMilestone || 5) : (eCfg.levelUpGems || 2);
-    playerGems += gemBonus;
-    SAVE.gems = playerGems;
-
-    // 4. Kiểm tra và mở khóa các ô đá khóa (board_cell_rock_lock.png) tương ứng với cấp độ mới (Lv.3, 5, 7, 11, 15, 18)
+    // Kiểm tra và mở khóa các ô đá khóa (board_cell_rock_lock.png) tương ứng với cấp độ mới (Lv.3, 5, 7, 11, 15, 18)
     var unlockedRockCells = (typeof checkAndUnlockRocksByPlayerLevel === 'function')
         ? checkAndUnlockRocksByPlayerLevel(boardData, newLevel)
         : [];
@@ -7059,15 +7050,21 @@ function getSelectedPlayerAvatarImg() {
     return PROFILE_AVATARS[0].img;
 }
 
+// Rương thưởng tăng cấp chỉ tính từ Lv.2 trở đi (khi mới vào game ở Lv.0 / Lv.1 khởi đầu chưa lên cấp thì chưa có rương thưởng)
 function getUnclaimedLevelChests(playerLevel) {
-    var pLv = Math.max(1, parseInt(playerLevel || (SAVE && SAVE.playerLevel) || 1, 10));
+    var rawLv = (playerLevel !== undefined && playerLevel !== null)
+        ? playerLevel
+        : ((typeof SAVE !== 'undefined' && SAVE && typeof SAVE.playerLevel === 'number') ? SAVE.playerLevel : 1);
+    var pLv = parseInt(rawLv, 10);
+    if (isNaN(pLv) || pLv < 2) return [];
     var claimed = (typeof SAVE !== 'undefined' && SAVE && SAVE.claimedLevelChests) ? SAVE.claimedLevelChests : {};
     var list = [];
-    for (var lv = 1; lv <= pLv; lv++) {
+    for (var lv = 2; lv <= pLv; lv++) {
         if (!claimed[lv]) list.push(lv);
     }
     return list;
 }
+window.getUnclaimedLevelChests = getUnclaimedLevelChests;
 
 function updatePlayerAvatarHUD() {
     var avImg = document.getElementById('hud-player-avatar-img');
@@ -7832,34 +7829,28 @@ function claimNextLevelChestFromHome(btnEl) {
     var lvGemsNormal = eCfg.levelUpGems || 2;
     var lvGemsMilestone = eCfg.levelUpGemsMilestone || 5;
 
+    // Luôn mở tuần tự từ mốc rương thấp nhất chưa nhận (ví dụ ở Lv.4 mở lần lượt Lv.2 -> Lv.3 -> Lv.4)
     var claimLv = unclaimed[0];
-    if (!SAVE.claimedLevelChests || typeof SAVE.claimedLevelChests !== 'object') {
-        SAVE.claimedLevelChests = {};
-    }
-    SAVE.claimedLevelChests[claimLv] = true;
-
     var rwEnergy = lvUpEnergy;
     var rwCoins = lvCoinsBase + (claimLv * lvCoinsStep);
     var rwGems = (claimLv % 5 === 0) ? lvGemsMilestone : lvGemsNormal;
-
-    playerEnergy = Math.min(getEnergyOverflowCap(), playerEnergy + rwEnergy);
-    playerCoins += rwCoins;
-    playerGems += rwGems;
-    SAVE.energy = playerEnergy;
-    SAVE.coins = playerCoins;
-    SAVE.gems = playerGems;
-    saveGame();
-    updatePlayerAvatarHUD();
-    updateStarChestUI();
 
     var nextExpNeeded = (typeof getExpRequiredForLevel === 'function')
         ? getExpRequiredForLevel(pLv)
         : 195;
 
-    openLevelChestRewardOverlay(claimLv, rwEnergy, rwCoins, rwGems, nextExpNeeded, function () {
+    openLevelChestRewardOverlay(claimLv, rwEnergy, rwCoins, rwGems, nextExpNeeded, function (shouldOpenNext) {
         updateUIStats();
         updatePlayerAvatarHUD();
         updateStarChestUI();
+        if (shouldOpenNext) {
+            var curLv = Math.max(1, parseInt((typeof SAVE !== 'undefined' && SAVE && SAVE.playerLevel) || 1, 10));
+            if (getUnclaimedLevelChests(curLv).length > 0) {
+                setTimeout(function () {
+                    claimNextLevelChestFromHome(btnEl);
+                }, 120);
+            }
+        }
     });
 }
 
@@ -7879,9 +7870,14 @@ function openLevelChestRewardOverlay(claimLv, energyRw, coinRw, gemRw, nextExpNe
         pre.src = src;
     });
 
+    var pLvNow = Math.max(1, parseInt((typeof SAVE !== 'undefined' && SAVE && SAVE.playerLevel) || 1, 10));
+    var totalUnclaimedNow = getUnclaimedLevelChests(pLvNow).length;
     var expLabel = (typeof nextExpNeeded === 'number' && nextExpNeeded > 0)
         ? nextExpNeeded.toLocaleString('vi-VN')
         : '0';
+    var nextLineHtml = (totalUnclaimedNow > 1)
+        ? ('<span>Đang mở rương Level ' + claimLv + ' • Còn ' + (totalUnclaimedNow - 1) + ' rương chờ mở</span>')
+        : ('<span>Mốc nhận thưởng tiếp theo ' + expLabel + 'xp</span>');
 
     var overlay = document.createElement('div');
     overlay.id = 'star-chest-opening-overlay';
@@ -7905,8 +7901,8 @@ function openLevelChestRewardOverlay(claimLv, energyRw, coinRw, gemRw, nextExpNe
                     '<canvas id="star-chest-fx-canvas" class="star-chest-fx-canvas" width="320" height="320" aria-hidden="true"></canvas>' +
                     '<img id="star-chest-hero-img" class="star-chest-hero-img is-bouncing" src="' + chestFrames[0] + '" alt="Rương Tăng Cấp">' +
                 '</div>' +
-                '<div class="star-chest-next-line">' +
-                    '<span>Mốc nhận thưởng tiếp theo ' + expLabel + 'xp</span>' +
+                '<div class="star-chest-next-line" id="star-chest-next-line">' +
+                    nextLineHtml +
                 '</div>' +
             '</div>' +
             '<div class="star-chest-tap-hint is-visible" id="star-chest-tap-hint">Chạm vào rương để mở quà!</div>' +
@@ -8044,14 +8040,36 @@ function openLevelChestRewardOverlay(claimLv, energyRw, coinRw, gemRw, nextExpNe
         }
     };
 
-    var closeChestOverlay = function () {
+    var closeChestOverlay = function (shouldOpenNext) {
         if (fxAnimId) {
             cancelAnimationFrame(fxAnimId);
             fxAnimId = null;
         }
         if (overlay && overlay.parentNode) overlay.remove();
         updateStarChestUI();
-        if (typeof onCloseCallback === 'function') onCloseCallback();
+        if (typeof onCloseCallback === 'function') onCloseCallback(!!shouldOpenNext);
+    };
+
+    var rewardCredited = false;
+    var creditCurrentChestRewards = function () {
+        if (rewardCredited) return;
+        rewardCredited = true;
+        if (!SAVE.claimedLevelChests || typeof SAVE.claimedLevelChests !== 'object') {
+            SAVE.claimedLevelChests = {};
+        }
+        if (!SAVE.claimedLevelChests[claimLv]) {
+            SAVE.claimedLevelChests[claimLv] = true;
+            playerEnergy = Math.min(getEnergyOverflowCap(), playerEnergy + energyRw);
+            playerCoins += coinRw;
+            playerGems += gemRw;
+            SAVE.energy = playerEnergy;
+            SAVE.coins = playerCoins;
+            SAVE.gems = playerGems;
+            saveGame();
+        }
+        updateUIStats();
+        updatePlayerAvatarHUD();
+        updateStarChestUI();
     };
 
     var runChestOpenFrames = function (stepNum, isFinal) {
@@ -8103,14 +8121,28 @@ function openLevelChestRewardOverlay(claimLv, energyRw, coinRw, gemRw, nextExpNe
                 if (glowRing) glowRing.classList.add('is-burst');
                 playSound('win');
                 spawnChestSparkleBurst(46);
-                updateUIStats();
+                creditCurrentChestRewards();
                 if (typeof spawnFlyingCurrency === 'function') {
                     spawnFlyingCurrency(heroImg, 'ruby', gemRw);
                 }
-                if (tapHint) tapHint.textContent = 'Đã nhận đủ quà! Chạm ra ngoài để đóng';
+                var curPLv = Math.max(1, parseInt((typeof SAVE !== 'undefined' && SAVE && SAVE.playerLevel) || 1, 10));
+                var remChests = getUnclaimedLevelChests(curPLv);
+                var nextLineEl = overlay.querySelector('#star-chest-next-line');
+                if (remChests.length > 0) {
+                    if (nextLineEl) {
+                        nextLineEl.innerHTML = '<span>Còn ' + remChests.length + ' rương thưởng chưa mở (Tiếp theo: Level ' + remChests[0] + ')</span>';
+                    }
+                    if (tapHint) {
+                        tapHint.textContent = 'Chạm bất kỳ đâu để mở tiếp Rương Level ' + remChests[0] + '!';
+                    }
+                } else {
+                    if (tapHint) {
+                        tapHint.textContent = 'Đã nhận đủ quà! Chạm bất kỳ đâu để đóng';
+                    }
+                }
                 setTimeout(function () {
                     if (document.body.contains(overlay)) canBackdropClose = true;
-                }, 400);
+                }, 320);
             }
 
             tapLocked = false;
@@ -8153,9 +8185,10 @@ function openLevelChestRewardOverlay(claimLv, energyRw, coinRw, gemRw, nextExpNe
         if (!document.body.contains(overlay) || tapLocked) return;
 
         if (openStep >= 3) {
-            // Sau khi mở hết 3 quà: chỉ tắt khi người chơi chạm ra ngoài khung thẻ (hoặc đợi hết 5s)
-            if (canBackdropClose && cardEl && !cardEl.contains(e.target)) {
-                closeChestOverlay();
+            if (canBackdropClose) {
+                var curLvCheck = Math.max(1, parseInt((typeof SAVE !== 'undefined' && SAVE && SAVE.playerLevel) || 1, 10));
+                var hasMoreChests = getUnclaimedLevelChests(curLvCheck).length > 0;
+                closeChestOverlay(hasMoreChests);
             }
             return;
         }

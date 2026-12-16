@@ -76,6 +76,7 @@ function defaultSave() {
         stars: {},
         discovered: {},
         claimedBook: {},
+        claimedLevelChests: {},
         claimedBookChains: {},
         dailyPass: null,
         ownedPets: ['character01'],
@@ -164,11 +165,22 @@ function loadSave() {
                 s.playerLevel = 1;
                 s.level = 1;
                 s.playerExp = 0;
+                s.claimedLevelChests = {};
             }
             if (!s.stars || typeof s.stars !== 'object') s.stars = {};
             if (!s.discovered || typeof s.discovered !== 'object') s.discovered = {};
             if (!s.claimedBook || typeof s.claimedBook !== 'object') s.claimedBook = {};
             if (!s.claimedBookChains || typeof s.claimedBookChains !== 'object') s.claimedBookChains = {};
+            if (!s.claimedLevelChests || typeof s.claimedLevelChests !== 'object') {
+                s.claimedLevelChests = {};
+            } else {
+                Object.keys(s.claimedLevelChests).forEach(function (k) {
+                    var kLv = parseInt(k, 10);
+                    if (isNaN(kLv) || kLv < 2 || kLv > (s.playerLevel || 1)) {
+                        delete s.claimedLevelChests[k];
+                    }
+                });
+            }
             if (s.dailyPass && typeof s.dailyPass !== 'object') s.dailyPass = null;
             if (!s.ads || typeof s.ads !== 'object') s.ads = defaultSave().ads;
             var validPetIds = (typeof PET_CHARACTERS !== 'undefined' && Array.isArray(PET_CHARACTERS))
@@ -1085,8 +1097,7 @@ var ITEM_CHAINS = [
         line: 'bep', icon: '', title: 'Lửa & Bếp Trại',
         names: [
             'Nhánh Củi Khô', 'Khúc Gỗ Tròn', 'Bó Củi Buộc Dây', 'Hố Đá Xếp Củi',
-            'Đống Củi Trại Vòng Đá', 'Lửa Trại Rực Hồng', 'Lò Nướng Than Hoa Tròn', 'Bếp Nướng Than Inox Mini',
-            'Bếp Nướng Than Chân Xếp', 'Bếp Nướng Thuyền Đen', 'Bếp Nướng Chân Cao BBQ', 'Đại Bếp Nướng BBQ Inox'
+            'Đống Củi Trại Vòng Đá', 'Lửa Trại Rực Hồng'
         ]
     },
     {
@@ -1109,7 +1120,7 @@ var ITEM_CHAINS = [
         names: [
             'Chai Xịt Chống Muỗi', 'Kem Chống Nắng Dã Ngoại', 'Túi Bàn Chải & Vệ Sinh', 'Cáp Sạc Bọc Dù',
             'Pin Sạc Dự Phòng', 'Túi Y Tế Sơ Cứu', 'Đèn Khò Gas Mini', 'Quạt Tích Điện Dã Ngoại',
-            'Tấm Pin Năng Lượng Mặt Trời', 'Loa Bluetooth Dã Ngoại', 'Trạm Sạc Dự Phòng Mini', 'Trạm Năng Lượng Glamping'
+            'Tấm Pin Năng Lượng Mặt Trời', 'Loa Bluetooth Dã Ngoại'
         ]
     },
     {
