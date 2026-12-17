@@ -692,7 +692,7 @@ var MYCAMP_CONFIG = {
             top: 245,                // Tọa độ dọc cột đèn (px)   - BẠN CHỦ ĐỘNG SỬA TẠI ĐÂY
             width: 24,               // Chiều rộng cột đèn (px)   - BẠN CHỦ ĐỘNG SỬA TẠI ĐÂY
             height: 'auto',
-            zIndex: 14
+            zIndex: 24
         },
         {
             id: 'slot-lamp',
@@ -703,7 +703,7 @@ var MYCAMP_CONFIG = {
             top: 254,                // Tọa độ dọc đèn treo (px)   - BẠN CHỦ ĐỘNG SỬA TẠI ĐÂY
             width: 26,               // Chiều rộng đèn treo (px)   - BẠN CHỦ ĐỘNG SỬA TẠI ĐÂY
             height: 'auto',
-            zIndex: 13
+            zIndex: 23
         },
         {
             id: 'caugo',
@@ -715,7 +715,7 @@ var MYCAMP_CONFIG = {
             top: 255,                // Tọa độ dọc cầu gỗ (px)   - BẠN CHỦ ĐỘNG SỬA TẠI ĐÂY
             width: 78,               // Chiều rộng cầu gỗ (px)   - BẠN CHỦ ĐỘNG SỬA TẠI ĐÂY
             height: 'auto',
-            zIndex: 11
+            zIndex: 30
         },
         {
             id: 'thuyensup',
@@ -727,7 +727,7 @@ var MYCAMP_CONFIG = {
             top: 304,                // Tọa độ dọc thuyền SUP (px)   - BẠN CHỦ ĐỘNG SỬA TẠI ĐÂY
             width: 68,               // Chiều rộng thuyền SUP (px)   - BẠN CHỦ ĐỘNG SỬA TẠI ĐÂY
             height: 'auto',
-            zIndex: 13
+            zIndex: 29
         },
 
         // ==========================================
