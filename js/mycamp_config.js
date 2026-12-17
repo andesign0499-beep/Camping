@@ -120,6 +120,67 @@ var MYCAMP_CONFIG = {
     },
 
     // =========================================================================
+    // HIỆU ỨNG NƯỚC CHẢY TRÊN ẢNH NỀN KHU TRẠI (WATER FLOW)
+    // 💧 Vệt sáng lấp lánh trôi theo dòng sông / thác / sóng biển + hơi nước bốc lên chân thác.
+    //    Toạ độ viết theo PIXEL ẢNH GỐC (refWidth = 800 px), game tự quy đổi theo bề rộng ảnh nền.
+    //    - key của scenes: một phần tên file ảnh nền (VD 'bg_hodongdo')
+    //    - streams[]: points (đường tâm dòng chảy theo chiều nước chảy), width (bề rộng dòng nước, px ảnh gốc),
+    //                 count (số vệt sáng), speed (tốc độ, px màn hình/giây), size [min, max] (độ dài vệt, px màn hình),
+    //                 alpha (độ sáng tối đa 0..1), twinkles (số điểm lấp lánh)
+    //    - mists[]: { x, y, radius, count } hơi nước bốc lên (chân thác)
+    //    - debug: true để vẽ đường dẫn màu đỏ kiểm tra vị trí khi chỉnh toạ độ
+    // =========================================================================
+    waterFlow: {
+        enabled: true,
+        debug: false,
+        refWidth: 800,
+        scenes: {
+            // Cao nguyên Lâm Viên (mặc định): sông uốn lượn chảy sang phải rồi đổ thác xuống mép đảo
+            'bg_hodongdo': {
+                streams: [
+                    { points: [[300, 430], [350, 443], [410, 452], [447, 465], [472, 488], [505, 508], [545, 519], [595, 521], [645, 519], [695, 514], [728, 517]], width: 26, count: 15, speed: 30, size: [8, 17], alpha: 0.75, twinkles: 7 },
+                    { points: [[736, 520], [748, 545], [754, 585], [756, 625], [755, 668]], width: 14, count: 10, speed: 62, size: [10, 22], alpha: 0.8, twinkles: 0 }
+                ],
+                mists: [{ x: 755, y: 676, radius: 26, count: 5 }]
+            },
+            // Núi Mắt Thần: sông chảy sang phải rồi đổ xuống mép đảo
+            'bg_nuimatthan': {
+                streams: [
+                    { points: [[285, 430], [340, 441], [410, 447], [455, 465], [480, 495], [525, 514], [580, 526], [640, 523], [700, 519], [738, 528]], width: 28, count: 15, speed: 30, size: [8, 17], alpha: 0.75, twinkles: 7 },
+                    { points: [[742, 532], [756, 556], [763, 584], [766, 612]], width: 14, count: 7, speed: 58, size: [9, 18], alpha: 0.8, twinkles: 0 }
+                ],
+                mists: [{ x: 766, y: 618, radius: 22, count: 4 }]
+            },
+            // Thác Bản Giốc: nhiều tầng thác đổ + dòng chảy ra mép đảo
+            'bg_thacbandoc': {
+                streams: [
+                    { points: [[333, 200], [342, 255]], width: 22, count: 6, speed: 58, size: [9, 20], alpha: 0.8, twinkles: 0 },
+                    { points: [[383, 168], [386, 245]], width: 28, count: 8, speed: 62, size: [10, 22], alpha: 0.8, twinkles: 0 },
+                    { points: [[420, 162], [422, 245]], width: 30, count: 8, speed: 62, size: [10, 22], alpha: 0.8, twinkles: 0 },
+                    { points: [[492, 195], [502, 250]], width: 26, count: 6, speed: 58, size: [9, 20], alpha: 0.8, twinkles: 0 },
+                    { points: [[283, 345], [290, 408]], width: 30, count: 7, speed: 60, size: [10, 22], alpha: 0.8, twinkles: 0 },
+                    { points: [[388, 335], [394, 398]], width: 44, count: 10, speed: 60, size: [10, 22], alpha: 0.8, twinkles: 0 },
+                    { points: [[475, 380], [485, 445]], width: 40, count: 8, speed: 60, size: [10, 22], alpha: 0.8, twinkles: 0 },
+                    { points: [[530, 385], [546, 435]], width: 30, count: 6, speed: 58, size: [9, 20], alpha: 0.8, twinkles: 0 },
+                    { points: [[300, 432], [380, 446], [450, 440], [485, 482], [540, 523], [620, 540], [700, 545], [745, 545]], width: 40, count: 16, speed: 28, size: [8, 17], alpha: 0.7, twinkles: 8 }
+                ],
+                mists: [
+                    { x: 385, y: 248, radius: 28, count: 4 },
+                    { x: 400, y: 404, radius: 34, count: 5 },
+                    { x: 485, y: 448, radius: 26, count: 4 }
+                ]
+            },
+            // Sóng nước Bình Ba: ánh sáng lấp lánh trôi nhẹ theo bờ biển
+            'bg_songnuocbinhba': {
+                streams: [
+                    { points: [[470, 462], [560, 498], [640, 560], [695, 620], [715, 685], [695, 745], [640, 792], [560, 830], [470, 858]], width: 70, count: 16, speed: 20, size: [10, 22], alpha: 0.6, twinkles: 10 }
+                ],
+                mists: []
+            }
+        }
+    },
+
+    // =========================================================================
     // CẤU HÌNH HIỂN THỊ ẢNH NỀN NGOÀI MÀN CHƠI CHÍNH (TOP SCENE)
     // 💡 Căn giữa theo chiều ngang, padding top = 0 để không bị tràn mép trên,
     //    chiều ngang tối thiểu 375px để hình ảnh rõ nét và không bị bé

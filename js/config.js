@@ -709,11 +709,11 @@ var GAME_CONFIG = {
                     lv11: 2.0
                 },
                 generators: {
-                    generator_cooler:   { maxCharges: 24, cooldownSec: 45, skipGemCost: 2 },
-                    generator_backpack: { maxCharges: 22, cooldownSec: 50, skipGemCost: 2 },
-                    generator_crate:    { maxCharges: 20, cooldownSec: 55, skipGemCost: 3 },
-                    generator_wood:     { maxCharges: 16, cooldownSec: 45, skipGemCost: 2 },
-                    generator_animal:   { maxCharges: 20, cooldownSec: 55, skipGemCost: 3 }
+                    generator_cooler:   { maxCharges: 48, cooldownSec: 45, skipGemCost: 2 },
+                    generator_backpack: { maxCharges: 44, cooldownSec: 50, skipGemCost: 2 },
+                    generator_crate:    { maxCharges: 40, cooldownSec: 55, skipGemCost: 3 },
+                    generator_wood:     { maxCharges: 32, cooldownSec: 45, skipGemCost: 2 },
+                    generator_animal:   { maxCharges: 40, cooldownSec: 55, skipGemCost: 3 }
                 }
             },
             // 4 Nhánh Phụ Hiếm (8-9 cấp) tương ứng với 4 máy phát: Trái Cây (Giỏ Picnic), Hoa Rừng (Gốc Cây), Chỗ Ngủ (Ba Lô), Câu Cá (Giỏ Thú Cưng)
