@@ -2968,53 +2968,48 @@ function openSettingsModal(opts) {
         '</div>';
     }
 
+    var playerAvatarSrc = (typeof getSelectedPlayerAvatarImg === 'function')
+        ? getSelectedPlayerAvatarImg()
+        : (SAVE.playerAvatar || 'assets/images_webp/ui/character01.webp');
+    var playerDisplayName = (SAVE.playerName && String(SAVE.playerName).trim())
+        ? String(SAVE.playerName).trim().replace(/[<>&"]/g, '')
+        : pid;
+
     var accountCardHtml =
-        '<div class="st-account-card">' +
-            '<div class="st-account-id-row">' +
-                '<div class="st-id-meta">' +
-                    '<span class="st-id-label">' + (typeof I18N !== 'undefined' ? I18N.t('settings.user_id_label') : 'ID NGƯỜI CHƠI') + '</span>' +
-                    '<span class="st-id-val" id="st-player-id-val">' + pid + '</span>' +
+        '<div class="st-account-card st-ref-player-card">' +
+            '<div class="st-ref-player-top">' +
+                '<div class="st-ref-avatar-frame">' +
+                    '<img src="' + playerAvatarSrc + '" class="st-ref-avatar-img" alt="Avatar">' +
                 '</div>' +
-                '<div class="st-id-btn-group">' +
-                    '<button class="st-edit-id-btn" id="st-edit-id-btn" type="button" title="' + (typeof I18N !== 'undefined' ? I18N.t('settings.edit_id') : 'Đổi ID người chơi') + '">' +
-                        '<span>' + (typeof I18N !== 'undefined' ? I18N.t('settings.edit_id') : 'Đổi ID') + '</span>' +
-                    '</button>' +
-                    '<button class="st-copy-btn" id="st-copy-id-btn" type="button" title="' + (typeof I18N !== 'undefined' ? I18N.t('settings.copy') : 'Sao chép ID người chơi') + '">' +
-                        '<svg class="st-copy-svg" viewBox="0 0 24 24" width="13" height="13" fill="currentColor">' +
-                            '<path d="M16 1H4C2.9 1 2 1.9 2 3v14h2V3h12V1zm3 4H8C6.9 5 6 5.9 6 7v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/>' +
-                        '</svg>' +
-                        '<span>' + (typeof I18N !== 'undefined' ? I18N.t('settings.copy') : 'Sao chép') + '</span>' +
-                    '</button>' +
+                '<div class="st-ref-player-info">' +
+                    '<div class="st-ref-name-line">' +
+                        '<span class="st-ref-player-name">' + playerDisplayName + '</span>' +
+                        '<button class="st-ref-mini-icon-btn" id="st-edit-id-btn" type="button" title="' + (isEn ? 'Edit Profile' : 'Chỉnh sửa hồ sơ') + '">' +
+                            '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' +
+                                '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>' +
+                            '</svg>' +
+                        '</button>' +
+                    '</div>' +
+                    '<div class="st-ref-id-line">' +
+                        '<span>ID: <b id="st-player-id-val">' + pid + '</b></span>' +
+                        '<button class="st-ref-mini-icon-btn" id="st-copy-id-btn" type="button" title="' + (typeof I18N !== 'undefined' ? I18N.t('settings.copy') : 'Sao chép ID người chơi') + '">' +
+                            '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">' +
+                                '<path d="M16 1H4C2.9 1 2 1.9 2 3v14h2V3h12V1zm3 4H8C6.9 5 6 5.9 6 7v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/>' +
+                            '</svg>' +
+                        '</button>' +
+                    '</div>' +
                 '</div>' +
             '</div>' +
-            '<!-- Khung chỉnh sửa ID inline (không mở popup mới, không chồng popup) -->' +
-            '<div class="st-edit-id-inline" id="st-edit-id-inline" style="display:none;">' +
-                '<div class="st-inline-input-row">' +
-                    '<input type="text" id="st-inline-id-input" class="st-inline-input" maxlength="16" value="' + pid + '" autocomplete="off" spellcheck="false">' +
-                    '<button type="button" class="modal-btn primary st-inline-btn" id="st-inline-save-btn">' + (typeof I18N !== 'undefined' ? I18N.t('settings.save') : 'Lưu') + '</button>' +
-                    '<button type="button" class="modal-btn gem-btn st-inline-btn" id="st-inline-cancel-btn">' + (typeof I18N !== 'undefined' ? I18N.t('settings.cancel') : 'Hủy') + '</button>' +
-                '</div>' +
-                '<div id="st-inline-id-msg" class="st-inline-msg" style="display:none;"></div>' +
-            '</div>' +
-            '<div id="st-google-area">' + buildGoogleCardHtml(gUser) + '</div>' +
         '</div>';
 
     var curLang = (typeof I18N !== 'undefined' && I18N.currentLang === 'en') ? 'en' : 'vi';
     var isEn = (curLang === 'en');
 
     var langBoxHtml =
-        '<div class="lang-dropdown-container" id="st-lang-container">' +
-            '<div class="lang-dropdown-trigger" id="st-lang-trigger" role="button" tabindex="0" title="' + (typeof I18N !== 'undefined' ? I18N.t('settings.lang_dropdown_hint') : 'Bấm để mở danh sách chọn ngôn ngữ') + '">' +
-                '<div class="st-row-left">' +
-                    '<img src="assets/images_webp/ui/icon_ngonngu.webp" class="st-icon" alt="">' +
-                    '<span class="st-label" id="st-lbl-lang">' + (typeof I18N !== 'undefined' ? I18N.t('settings.lang_label') : 'Ngôn ngữ') + '</span>' +
-                '</div>' +
-                '<div class="lang-current-pill">' +
-                    (typeof I18N !== 'undefined' ? I18N.getFlagHtml(curLang, 22) : '') +
-                    '<span class="lang-current-text">' + (isEn ? 'English' : 'Tiếng Việt') + '</span>' +
-                    '<img src="assets/images_webp/ui/icon_down.webp" class="lang-arrow" id="st-lang-arrow" alt="▼">' +
-                '</div>' +
-            '</div>' +
+        '<div class="lang-dropdown-container st-ref-lang-wrap" id="st-lang-container">' +
+            '<button type="button" class="modal-btn primary st-ref-wide-btn" id="st-lang-trigger" title="' + (typeof I18N !== 'undefined' ? I18N.t('settings.lang_dropdown_hint') : 'Bấm để mở danh sách chọn ngôn ngữ') + '">' +
+                '<span id="st-lbl-lang">' + (typeof I18N !== 'undefined' ? I18N.t('settings.lang_label') : 'Ngôn ngữ') + ' (' + (isEn ? 'English' : 'Tiếng Việt') + ')</span>' +
+            '</button>' +
             '<div class="lang-dropdown-menu" id="st-lang-menu" style="display:none">' +
                 '<div class="lang-option-item ' + (curLang === 'vi' ? 'active' : '') + '" data-lang="vi">' +
                     '<div class="lang-opt-main">' +
@@ -3066,69 +3061,58 @@ function openSettingsModal(opts) {
         )
         : '';
 
+    var isFsInit = !!(document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement);
+    var lblSaveProgress = isEn ? 'Save progress:' : 'Lưu tiến trình:';
+    var lblFullscreenBtn = (typeof I18N !== 'undefined' ? I18N.t('settings.fullscreen_label') : 'Toàn màn hình') + ': ' + (isFsInit ? (typeof I18N !== 'undefined' ? I18N.t('settings.on') : 'BẬT') : (typeof I18N !== 'undefined' ? I18N.t('settings.off') : 'TẮT'));
+
     var overlay = createModal(
-        '<div class="kw-modal-shell">' +
-            '<div class="st-rows kw-scroll-area">' +
-                '<!-- Khối ID Người Chơi & Đồng Bộ Google -->' +
+        '<div class="kw-modal-shell st-ref-shell">' +
+            '<div class="st-rows kw-scroll-area st-ref-scroll">' +
+                '<!-- Khối Người Chơi (Avatar, Tên, ID, Nút Profile) -->' +
                 accountCardHtml +
 
-                '<div class="kw-card-panel st-kem-group">' +
-                    '<!-- Ngôn ngữ -->' +
+                '<!-- 3 Nút Lớn Xếp Dọc: Ngôn ngữ / Toàn màn hình / Xóa dữ liệu -->' +
+                '<div class="st-ref-btn-stack" id="st-main-btns">' +
                     langBoxHtml +
 
-                    '<!-- Nhạc nền cắm trại -->' +
-                    '<div class="st-row">' +
-                        '<div class="st-row-left">' +
-                            '<img src="assets/images_webp/ui/icon_amthanh.webp" class="st-icon" alt="">' +
-                            '<span class="st-label" id="st-lbl-bgm">' + (typeof I18N !== 'undefined' ? I18N.t('settings.bgm_label') : 'Nhạc nền cắm trại') + '</span>' +
-                        '</div>' +
-                        '<button class="toggle-btn ' + (s.bgm ? 'on' : 'off') + '" id="st-bgm">' +
-                            (s.bgm ? (typeof I18N !== 'undefined' ? I18N.t('settings.on') : 'BẬT') : (typeof I18N !== 'undefined' ? I18N.t('settings.off') : 'TẮT')) +
-                        '</button>' +
-                    '</div>' +
+                    '<button type="button" class="modal-btn primary st-ref-wide-btn" id="st-fullscreen">' +
+                        '<span id="st-lbl-fullscreen">' + lblFullscreenBtn + '</span>' +
+                    '</button>' +
 
-                    '<!-- Âm thanh hiệu ứng -->' +
-                    '<div class="st-row">' +
-                        '<div class="st-row-left">' +
-                            '<img src="assets/images_webp/ui/icon_mussic.webp" class="st-icon" alt="">' +
-                            '<span class="st-label" id="st-lbl-sfx">' + (typeof I18N !== 'undefined' ? I18N.t('settings.sfx_label') : 'Âm thanh hiệu ứng') + '</span>' +
-                        '</div>' +
-                        '<button class="toggle-btn ' + (s.sound ? 'on' : 'off') + '" id="st-sound">' +
-                            (s.sound ? (typeof I18N !== 'undefined' ? I18N.t('settings.on') : 'BẬT') : (typeof I18N !== 'undefined' ? I18N.t('settings.off') : 'TẮT')) +
-                        '</button>' +
-                    '</div>' +
-
-                    '<!-- Toàn màn hình trình duyệt -->' +
-                    (function () {
-                        var isFs = !!(document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement);
-                        return '<div class="st-row">' +
-                            '<div class="st-row-left">' +
-                                '<svg class="st-icon" viewBox="0 0 24 24" fill="none" stroke="#8a4f24" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-                                    '<path d="M4 9V5a1 1 0 0 1 1-1h4"/><path d="M15 4h4a1 1 0 0 1 1 1v4"/>' +
-                                    '<path d="M20 15v4a1 1 0 0 1-1 1h-4"/><path d="M9 20H5a1 1 0 0 1-1-1v-4"/>' +
-                                '</svg>' +
-                                '<span class="st-label" id="st-lbl-fullscreen">' + (typeof I18N !== 'undefined' ? I18N.t('settings.fullscreen_label') : 'Toàn màn hình') + '</span>' +
-                            '</div>' +
-                            '<button class="toggle-btn ' + (isFs ? 'on' : 'off') + '" id="st-fullscreen">' +
-                                (isFs ? (typeof I18N !== 'undefined' ? I18N.t('settings.on') : 'BẬT') : (typeof I18N !== 'undefined' ? I18N.t('settings.off') : 'TẮT')) +
-                            '</button>' +
-                        '</div>';
-                    })() +
-
-                    devRowsHtml +
+                    '<button type="button" class="modal-btn primary st-ref-wide-btn" id="st-reset">' +
+                        '<span id="st-lbl-reset">' + (typeof I18N !== 'undefined' ? I18N.t('settings.reset_btn') : 'Xóa dữ liệu') + '</span>' +
+                    '</button>' +
                 '</div>' +
-            '</div>' +
 
-            '<div id="reset-confirm-area" class="reset-confirm-area kw-card-panel" style="display:none">' +
-                '<p style="margin:0 0 10px 0;font-size:12.5px;font-weight:600;color:var(--popup-status-danger-text, #B83B35);line-height:1.4;">' + (typeof I18N !== 'undefined' ? I18N.t('settings.reset_warning') : 'Bạn chắc chắn muốn xóa toàn bộ tiến trình, sao, vàng và cẩm nang về ban đầu?') + '</p>' +
-                '<div class="st-actions">' +
-                    '<button class="modal-btn danger-btn" id="st-confirm-reset" style="flex:2">' + (typeof I18N !== 'undefined' ? I18N.t('settings.reset_confirm') : 'Xác nhận xóa hết') + '</button>' +
-                    '<button class="modal-btn gem-btn" id="st-cancel-reset" style="flex:1">' + (typeof I18N !== 'undefined' ? I18N.t('settings.reset_cancel') : 'Hủy') + '</button>' +
+                '<div id="reset-confirm-area" class="reset-confirm-area kw-card-panel" style="display:none">' +
+                    '<p style="margin:0 0 10px 0;font-size:12.5px;font-weight:600;color:var(--popup-status-danger-text, #B83B35);line-height:1.4;">' + (typeof I18N !== 'undefined' ? I18N.t('settings.reset_warning') : 'Bạn chắc chắn muốn xóa toàn bộ tiến trình, sao, vàng và cẩm nang về ban đầu?') + '</p>' +
+                    '<div class="st-actions">' +
+                        '<button class="modal-btn danger-btn" id="st-confirm-reset" style="flex:2">' + (typeof I18N !== 'undefined' ? I18N.t('settings.reset_confirm') : 'Xác nhận xóa hết') + '</button>' +
+                        '<button class="modal-btn gem-btn" id="st-cancel-reset" style="flex:1">' + (typeof I18N !== 'undefined' ? I18N.t('settings.reset_cancel') : 'Hủy') + '</button>' +
+                    '</div>' +
                 '</div>' +
-            '</div>' +
 
-            '<div class="modal-buttons dp-bottom-btn-row" id="st-main-btns">' +
-                '<button class="modal-btn gem-btn" id="st-reset">' + (typeof I18N !== 'undefined' ? I18N.t('settings.reset_btn') : 'Xóa dữ liệu') + '</button>' +
+                '<!-- Mục Lưu tiến trình & Đăng nhập Google -->' +
+                '<div class="st-ref-save-section">' +
+                    '<div class="st-ref-save-title" id="st-lbl-save-progress">' + lblSaveProgress + '</div>' +
+                    '<div class="st-ref-divider"></div>' +
+                    '<div id="st-google-area">' + buildGoogleCardHtml(gUser) + '</div>' +
+                    '<div class="st-ref-divider"></div>' +
+                '</div>' +
+
+                '<!-- Hàng nút icon Âm thanh hiệu ứng & Nhạc nền -->' +
+                '<div class="st-ref-icon-row">' +
+                    '<button type="button" class="modal-btn st-ref-sq-btn ' + (s.sound ? 'primary on' : 'disabled-btn off') + '" id="st-sound" title="' + (typeof I18N !== 'undefined' ? I18N.t('settings.sfx_label') : 'Âm thanh hiệu ứng') + '">' +
+                        '<img src="assets/images_webp/ui/icon_mussic.webp" class="st-ref-sq-icon" alt="SFX">' +
+                    '</button>' +
+                    '<button type="button" class="modal-btn st-ref-sq-btn ' + (s.bgm ? 'primary on' : 'disabled-btn off') + '" id="st-bgm" title="' + (typeof I18N !== 'undefined' ? I18N.t('settings.bgm_label') : 'Nhạc nền cắm trại') + '">' +
+                        '<img src="assets/images_webp/ui/icon_amthanh.webp" class="st-ref-sq-icon" alt="BGM">' +
+                    '</button>' +
+                '</div>' +
+
+                (devRowsHtml ? '<div class="kw-card-panel st-kem-group" style="margin-top:8px;">' + devRowsHtml + '</div>' : '') +
+
+                '<div class="st-ref-version">v12.49</div>' +
             '</div>' +
         '</div>',
         'settings-popup-box kem-wood-modal',
@@ -3149,10 +3133,11 @@ function openSettingsModal(opts) {
     function syncFullscreenButton() {
         if (!fullscreenBtn) return;
         var isOn = isFullscreenActive();
-        fullscreenBtn.className = 'toggle-btn ' + (isOn ? 'on' : 'off');
-        fullscreenBtn.textContent = typeof I18N !== 'undefined'
-            ? I18N.t(isOn ? 'settings.on' : 'settings.off')
-            : (isOn ? 'BẬT' : 'TẮT');
+        var lblEl = overlay.querySelector('#st-lbl-fullscreen');
+        var fsLabel = (typeof I18N !== 'undefined' ? I18N.t('settings.fullscreen_label') : 'Toàn màn hình');
+        var fsState = (typeof I18N !== 'undefined' ? I18N.t(isOn ? 'settings.on' : 'settings.off') : (isOn ? 'BẬT' : 'TẮT'));
+        if (lblEl) lblEl.textContent = fsLabel + ': ' + fsState;
+        fullscreenBtn.className = 'modal-btn primary st-ref-wide-btn ' + (isOn ? 'on' : 'off');
     }
 
     // Cập nhật text trong popup cài đặt tại chỗ khi đổi ngôn ngữ
@@ -3174,13 +3159,11 @@ function openSettingsModal(opts) {
 
         // Ngôn ngữ
         var langLabel = overlay.querySelector('#st-lbl-lang');
-        if (langLabel && typeof I18N !== 'undefined') langLabel.textContent = I18N.t('settings.lang_label');
-        var pillWrap = overlay.querySelector('.lang-current-pill');
-        if (pillWrap && typeof I18N !== 'undefined') {
-            pillWrap.innerHTML = I18N.getFlagHtml(lang, 22) +
-                '<span class="lang-current-text">' + (isEnLang ? 'English' : 'Tiếng Việt') + '</span>' +
-                '<img src="assets/images_webp/ui/icon_down.webp" class="lang-arrow" id="st-lang-arrow" alt="▼">';
-        }
+        if (langLabel && typeof I18N !== 'undefined') langLabel.textContent = I18N.t('settings.lang_label') + ' (' + (isEnLang ? 'English' : 'Tiếng Việt') + ')';
+        var saveProgEl = overlay.querySelector('#st-lbl-save-progress');
+        if (saveProgEl) saveProgEl.textContent = isEnLang ? 'Save progress:' : 'Lưu tiến trình:';
+        var resetLblEl = overlay.querySelector('#st-lbl-reset');
+        if (resetLblEl && typeof I18N !== 'undefined') resetLblEl.textContent = I18N.t('settings.reset_btn');
 
         // Tích chọn trong Menu ngôn ngữ
         var optItems = overlay.querySelectorAll('.lang-option-item');
@@ -3212,11 +3195,17 @@ function openSettingsModal(opts) {
         if (lblAuto && typeof I18N !== 'undefined') lblAuto.textContent = I18N.t('settings.auto_fill');
 
         // Nhãn các nút Bật / Tắt
-        if (bgmBtn && typeof I18N !== 'undefined') {
-            bgmBtn.textContent = I18N.t(s.bgm ? 'settings.on' : 'settings.off');
+        if (bgmBtn) {
+            bgmBtn.classList.toggle('primary', !!s.bgm);
+            bgmBtn.classList.toggle('disabled-btn', !s.bgm);
+            bgmBtn.classList.toggle('on', !!s.bgm);
+            bgmBtn.classList.toggle('off', !s.bgm);
         }
-        if (soundBtn && typeof I18N !== 'undefined') {
-            soundBtn.textContent = I18N.t(s.sound ? 'settings.on' : 'settings.off');
+        if (soundBtn) {
+            soundBtn.classList.toggle('primary', !!s.sound);
+            soundBtn.classList.toggle('disabled-btn', !s.sound);
+            soundBtn.classList.toggle('on', !!s.sound);
+            soundBtn.classList.toggle('off', !s.sound);
         }
         syncFullscreenButton();
         if (unlockBtn && typeof I18N !== 'undefined') {
@@ -3262,7 +3251,18 @@ function openSettingsModal(opts) {
     var inlineMsg = overlay.querySelector('#st-inline-id-msg');
     var playerIdVal = overlay.querySelector('#st-player-id-val');
 
-    if (editIdBtn && editInlinePanel) {
+    if (editIdBtn) {
+        editIdBtn.onclick = function (e) {
+            e.stopPropagation();
+            if (typeof playSound === 'function') playSound('tap');
+            closeModal();
+            if (typeof openCampJourneyModal === 'function') {
+                openCampJourneyModal(SAVE.playerLevel || 1, SAVE.playerExp || 0);
+            }
+        };
+    }
+
+    if (false && editIdBtn && editInlinePanel) {
         editIdBtn.onclick = function (e) {
             e.stopPropagation();
             var isOpen = editInlinePanel.style.display !== 'none';
@@ -3475,8 +3475,7 @@ function openSettingsModal(opts) {
             if (typeof saveGame === 'function') saveGame();
             if (typeof updateBgmPlayback === 'function') updateBgmPlayback();
             var isOn = !!s.bgm;
-            bgmBtn.className = 'toggle-btn ' + (isOn ? 'on' : 'off');
-            bgmBtn.textContent = typeof I18N !== 'undefined' ? I18N.t(isOn ? 'settings.on' : 'settings.off') : (isOn ? 'BẬT' : 'TẮT');
+            bgmBtn.className = 'modal-btn st-ref-sq-btn ' + (isOn ? 'primary on' : 'disabled-btn off');
         };
     }
 
@@ -3486,8 +3485,7 @@ function openSettingsModal(opts) {
             s.sound = !s.sound;
             if (typeof saveGame === 'function') saveGame();
             var isOn = !!s.sound;
-            soundBtn.className = 'toggle-btn ' + (isOn ? 'on' : 'off');
-            soundBtn.textContent = typeof I18N !== 'undefined' ? I18N.t(isOn ? 'settings.on' : 'settings.off') : (isOn ? 'BẬT' : 'TẮT');
+            soundBtn.className = 'modal-btn st-ref-sq-btn ' + (isOn ? 'primary on' : 'disabled-btn off');
         };
     }
 

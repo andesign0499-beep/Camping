@@ -7231,11 +7231,6 @@ function openAvatarPickerModal(onDone) {
 }
 
 function openCampJourneyModal(playerLevel, playerExp) {
-    playerLevel = Math.max(1, parseInt(playerLevel || (SAVE && SAVE.playerLevel) || 1, 10));
-    playerExp = Math.max(0, Math.floor(playerExp != null ? playerExp : ((SAVE && SAVE.playerExp) || 0)));
-    var expNeeded = (typeof getExpRequiredForLevel === 'function') ? getExpRequiredForLevel(playerLevel) : 195;
-    var pct = Math.min(100, Math.floor((playerExp / Math.max(1, expNeeded)) * 100));
-
     var currentSavedAvatar = getSelectedPlayerAvatarImg();
     var tempSelectedAvatar = currentSavedAvatar;
 
@@ -7243,6 +7238,24 @@ function openCampJourneyModal(playerLevel, playerExp) {
         ? String(SAVE.playerId)
         : ((typeof generatePlayerId === 'function') ? generatePlayerId() : 'CAMP-PLAYER');
     playerDisplayId = playerDisplayId.replace(/[<>&"]/g, '');
+
+    var currentSavedName = (typeof SAVE !== 'undefined' && SAVE && SAVE.playerName)
+        ? String(SAVE.playerName).trim()
+        : '';
+    if (!currentSavedName) currentSavedName = playerDisplayId;
+    var tempPlayerName = currentSavedName;
+
+    var isEn = (typeof I18N !== 'undefined' && I18N.getLang && I18N.getLang() === 'en');
+    var lblYourName = isEn ? 'Your name:' : 'Tên của bạn:';
+    var lblPickAvatar = isEn ? 'Pick your avatar:' : 'Chọn ảnh đại diện:';
+    var lblCancel = isEn ? 'Cancel' : 'Hủy';
+    var lblSave = isEn ? 'Save' : 'Lưu';
+
+    var randomNames = [
+        'Trại Viên', 'Lữ Khách', 'Nhà Thám Hiểm', 'Bạn Rừng Xanh',
+        'Sóc Nâu', 'Gấu Mật', 'Cú Mèo', 'Cáo Nhỏ',
+        'Camper', 'Explorer', 'Pinecone', 'Starlight'
+    ];
 
     function buildAvatarGridHtml(selectedImg) {
         return PROFILE_AVATARS.map(function (av) {
@@ -7255,52 +7268,71 @@ function openCampJourneyModal(playerLevel, playerExp) {
     }
 
     var html =
-        '<div class="profile-modal-wrap profile-v2-wrap">' +
-            '<div class="profile-level-header">' +
-                '<div class="profile-level-body">' +
-                    '<div class="profile-preview-av-wrap">' +
-                        '<img id="profile-preview-avatar" src="' + currentSavedAvatar + '" alt="Avatar" class="profile-preview-av-img">' +
-                    '</div>' +
-                    '<div class="profile-top-info">' +
-                        '<div class="profile-player-title">' + playerDisplayId + '</div>' +
-                        '<div class="profile-level-sub">Cấp Độ Hiện Tại: <b>Lv.' + playerLevel + '</b></div>' +
-                        '<div class="profile-exp-row">' +
-                            '<div class="dp-dt-bar is-full profile-exp-bar">' +
-                                '<div class="dp-dt-bar-fill" style="width:' + pct + '%;"></div>' +
-                                '<span class="dp-dt-bar-txt">' + playerExp.toLocaleString('vi-VN') + ' / ' + expNeeded.toLocaleString('vi-VN') + ' EXP (' + pct + '%)</span>' +
-                            '</div>' +
-                        '</div>' +
-                    '</div>' +
+        '<div class="profile-modal-wrap profile-v2-wrap profile-ref-wrap">' +
+            '<div class="profile-name-row">' +
+                '<label class="profile-name-label" for="profile-name-input">' + lblYourName + '</label>' +
+                '<div class="profile-name-pill">' +
+                    '<input type="text" id="profile-name-input" class="profile-name-input" maxlength="20" value="' + currentSavedName.replace(/"/g, '&quot;') + '" placeholder="' + playerDisplayId + '">' +
+                    '<button type="button" id="btn-profile-random-name" class="profile-random-btn" title="' + (isEn ? 'Random name' : 'Đổi tên ngẫu nhiên') + '">' +
+                        '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+                            '<path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>' +
+                            '<path d="M3 3v5h5"/>' +
+                            '<path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>' +
+                            '<path d="M16 16h5v5"/>' +
+                        '</svg>' +
+                    '</button>' +
                 '</div>' +
             '</div>' +
-            '<div class="book-chain book-v2-chain profile-v2-section profile-avatar-section">' +
-                '<div class="book-v2-tab-header"><span class="book-v2-tab-title">Ảnh đại diện</span></div>' +
-                '<div class="profile-avatar-scroll">' +
-                    '<div class="profile-avatar-grid" id="profile-avatar-grid">' +
-                        buildAvatarGridHtml(tempSelectedAvatar) +
-                    '</div>' +
+            '<div class="profile-pick-title">' + lblPickAvatar + '</div>' +
+            '<div class="profile-divider"></div>' +
+            '<div class="profile-avatar-scroll profile-ref-scroll">' +
+                '<div class="profile-avatar-grid" id="profile-avatar-grid">' +
+                    buildAvatarGridHtml(tempSelectedAvatar) +
                 '</div>' +
             '</div>' +
+            '<div class="profile-divider"></div>' +
             '<div class="modal-buttons dp-bottom-btn-row profile-bottom-btns">' +
-                '<button type="button" class="modal-btn disabled-btn btn-profile-save" id="btn-profile-save" disabled>Lưu</button>' +
+                '<button type="button" class="modal-btn danger-btn btn-profile-cancel" id="btn-profile-cancel">' + lblCancel + '</button>' +
+                '<button type="button" class="modal-btn disabled-btn btn-profile-save" id="btn-profile-save" disabled>' + lblSave + '</button>' +
             '</div>' +
         '</div>';
 
     var overlay = createModal(html, 'journey-modal-card profile-modal-card kem-wood-modal', 'PROFILE');
 
-    var previewImg = overlay.querySelector('#profile-preview-avatar');
+    var nameInput = overlay.querySelector('#profile-name-input');
+    var randomBtn = overlay.querySelector('#btn-profile-random-name');
     var gridEl = overlay.querySelector('#profile-avatar-grid');
     var saveBtn = overlay.querySelector('#btn-profile-save');
     var cancelBtn = overlay.querySelector('#btn-profile-cancel');
 
     function syncSaveButtonState() {
         if (!saveBtn) return;
-        var hasChanged = (tempSelectedAvatar !== currentSavedAvatar);
+        var cleanName = nameInput ? String(nameInput.value || '').trim() : tempPlayerName;
+        var hasChanged = (tempSelectedAvatar !== currentSavedAvatar) || (cleanName !== '' && cleanName !== currentSavedName);
         saveBtn.disabled = !hasChanged;
         saveBtn.classList.toggle('primary', hasChanged);
         saveBtn.classList.toggle('disabled-btn', !hasChanged);
     }
     syncSaveButtonState();
+
+    if (nameInput) {
+        nameInput.oninput = function () {
+            tempPlayerName = String(nameInput.value || '').trim();
+            syncSaveButtonState();
+        };
+    }
+
+    if (randomBtn && nameInput) {
+        randomBtn.onclick = function (e) {
+            if (e) e.stopPropagation();
+            var candidates = randomNames.filter(function (n) { return n !== nameInput.value; });
+            var picked = candidates[Math.floor(Math.random() * candidates.length)] || 'Trại Viên';
+            nameInput.value = picked;
+            tempPlayerName = picked;
+            syncSaveButtonState();
+            if (typeof playSound === 'function') playSound('tap');
+        };
+    }
 
     function bindAvatarClicks() {
         if (!gridEl) return;
@@ -7310,7 +7342,6 @@ function openCampJourneyModal(playerLevel, playerExp) {
                 var imgSrc = tile.getAttribute('data-avatar-img');
                 if (!imgSrc) return;
                 tempSelectedAvatar = imgSrc;
-                if (previewImg) previewImg.src = tempSelectedAvatar;
                 gridEl.innerHTML = buildAvatarGridHtml(tempSelectedAvatar);
                 bindAvatarClicks();
                 syncSaveButtonState();
@@ -7326,9 +7357,13 @@ function openCampJourneyModal(playerLevel, playerExp) {
                 e.preventDefault();
                 e.stopPropagation();
             }
-            if (tempSelectedAvatar === currentSavedAvatar) return;
+            var finalName = nameInput ? String(nameInput.value || '').trim() : tempPlayerName;
+            if (!finalName) finalName = currentSavedName;
+            var hasChanged = (tempSelectedAvatar !== currentSavedAvatar) || (finalName !== currentSavedName);
+            if (!hasChanged) return;
             if (typeof SAVE !== 'undefined' && SAVE) {
                 SAVE.playerAvatar = tempSelectedAvatar;
+                SAVE.playerName = finalName;
                 saveGame();
             }
             updatePlayerAvatarHUD();
