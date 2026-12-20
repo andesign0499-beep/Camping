@@ -1245,8 +1245,11 @@
         }
 
         function buildHoneyKemModalHtml(titleText, innerHtml, extraClass) {
+            var ribbonHtml = (typeof buildPopupRibbonHtml === 'function')
+                ? buildPopupRibbonHtml(titleText)
+                : ('<div class="popup-ribbon"><span>' + titleText + '</span></div>');
             return '<div class="modal-box shop-box kem-wood-modal honey-result-modal-box ' + (extraClass || '') + '">' +
-                '<div class="popup-ribbon"><span>' + titleText + '</span></div>' +
+                ribbonHtml +
                 '<div class="popup-bg-3slice" aria-hidden="true">' +
                     '<div class="p3-top"></div>' +
                     '<div class="p3-mid"></div>' +

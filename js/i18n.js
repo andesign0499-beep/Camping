@@ -339,6 +339,8 @@ var I18N_DATA = {
 
         bgm_label: { vi: 'Nhạc nền cắm trại', en: 'Camping BGM' },
         sfx_label: { vi: 'Âm thanh hiệu ứng', en: 'Sound Effects' },
+        fullscreen_label: { vi: 'Toàn màn hình', en: 'Fullscreen' },
+        fullscreen_unsupported: { vi: 'Trình duyệt không hỗ trợ toàn màn hình!', en: 'Fullscreen is not supported on this browser!' },
         on: { vi: 'BẬT', en: 'ON' },
         off: { vi: 'TẮT', en: 'OFF' },
 

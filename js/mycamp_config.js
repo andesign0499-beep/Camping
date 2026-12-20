@@ -711,11 +711,18 @@ var MYCAMP_CONFIG = {
             type: 'shop_decor',
             decorId: 'decor_caugo',
             src: 'assets/images_webp/items_khutrai/item_caugo.webp',
-            left: 245,               // Tọa độ ngang cầu gỗ (px) - BẠN CHỦ ĐỘNG SỬA TẠI ĐÂY
-            top: 255,                // Tọa độ dọc cầu gỗ (px)   - BẠN CHỦ ĐỘNG SỬA TẠI ĐÂY
-            width: 78,               // Chiều rộng cầu gỗ (px)   - BẠN CHỦ ĐỘNG SỬA TẠI ĐÂY
+            left: 245,               // Tọa độ ngang cầu gỗ mặc định (px)
+            top: 255,                // Tọa độ dọc cầu gỗ mặc định (px)
+            width: 78,               // Chiều rộng cầu gỗ mặc định (px)
             height: 'auto',
-            zIndex: 30
+            zIndex: 30,
+            locationOverrides: {
+                'loc_dongdo':         { left: 245, top: 255, width: 78 },
+                'loc_matthan':        { left: 244, top: 253, width: 78 },
+                'loc_bangioc':        { left: 270, top: 266, width: 84 },
+                'loc_muine':          { left: 300, top: 252, width: 86 },
+                'loc_songnuocbinhba': { left: 300, top: 250, width: 86 }
+            }
         },
         {
             id: 'thuyensup',

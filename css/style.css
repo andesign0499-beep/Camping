@@ -2430,37 +2430,39 @@ body {
 .popup-bg-3slice {
     position: absolute;
     inset: 0;
+    display: flex;
+    flex-direction: column;
     pointer-events: none;
     z-index: 0;
     filter: drop-shadow(0 14px 28px rgba(0, 0, 0, 0.45));
 }
 
 .p3-top {
-    position: absolute;
-    top: 0;
-    left: 0;
+    position: relative;
     width: 100%;
-    height: calc(var(--modal-w) * 148 / 800);
+    height: auto;
+    aspect-ratio: 800 / 148;
+    flex: 0 0 auto;
     background: url('../assets/images_webp/ui/bg_popup_top.webp') center top / 100% 100% no-repeat;
     z-index: 1;
 }
 
 .p3-bot {
-    position: absolute;
-    bottom: 0;
-    left: 0;
+    position: relative;
     width: 100%;
-    height: calc(var(--modal-w) * 108 / 800);
+    height: auto;
+    aspect-ratio: 800 / 108;
+    flex: 0 0 auto;
     background: url('../assets/images_webp/ui/bg_popup_bottom.webp') center bottom / 100% 100% no-repeat;
     z-index: 1;
 }
 
 .p3-mid {
-    position: absolute;
-    top: calc(var(--modal-w) * 148 / 800 - 1.5px);
-    bottom: calc(var(--modal-w) * 108 / 800 - 1.5px);
-    left: 0;
+    position: relative;
     width: 100%;
+    flex: 1 1 auto;
+    min-height: 0;
+    margin: -1.5px 0;
     background: url('../assets/images_webp/ui/bg_popup_center.webp') center / 100% 100% no-repeat;
     z-index: 1;
 }
@@ -2478,7 +2480,7 @@ body {
     display: flex;
     flex-direction: column;
     margin: 0;
-    padding: calc(var(--modal-w) * 80 / 800) calc(var(--modal-w) * 36 / 800) calc(var(--modal-w) * 58 / 800) calc(var(--modal-w) * 36 / 800);
+    padding: calc(var(--modal-w) * 116 / 800 + 6px) calc(var(--modal-w) * 36 / 800) calc(var(--modal-w) * 58 / 800) calc(var(--modal-w) * 36 / 800);
     overflow: hidden;
 }
 
@@ -2490,30 +2492,39 @@ body {
 
 .popup-ribbon {
     position: absolute;
-    top: -26px;
+    top: 0;
     left: 50%;
-    transform: translate(-50%, -32%);
-    width: min(92%, 356px);
-    height: auto;
-    aspect-ratio: 823 / 198;
-    background: url('../assets/images_webp/ui/bg_header_co.webp') center / 100% 100% no-repeat;
+    transform: translateX(-50%);
+    width: min(84%, 340px);
+    height: calc(var(--modal-w) * 114 / 800);
+    background: none;
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 25px 24px 4px;
+    padding: 0;
     box-sizing: border-box;
-    color: #ffffff;
-    font-family: 'Baloo 2', 'Nunito', sans-serif;
-    font-size: 1.375rem;
-    font-weight: 800;
-    line-height: 1.25;
-    text-align: center;
-    -webkit-text-stroke: 4px rgba(0, 0, 0, 0.24);
-    paint-order: stroke fill;
-    text-shadow: 0 2px 3px rgba(26, 58, 10, 0.45);
-    letter-spacing: 0.4px;
     z-index: 20;
     pointer-events: none;
+}
+
+.popup-ribbon-svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    display: block;
+}
+
+.popup-ribbon-svg-text {
+    font-family: 'Baloo 2', 'Nunito', sans-serif;
+    font-size: 24px;
+    font-weight: 800;
+    fill: #ffffff;
+    stroke: rgba(74, 34, 10, 0.32);
+    stroke-width: 3px;
+    paint-order: stroke fill;
+    stroke-linejoin: round;
+    letter-spacing: 0.4px;
+    filter: drop-shadow(0 2px 2px rgba(58, 28, 8, 0.45));
 }
 
 .popup-ribbon span {
@@ -2522,6 +2533,38 @@ body {
     padding: 3px 4px;
     white-space: nowrap;
     overflow: visible;
+}
+
+.popup-close-icon-btn {
+    position: absolute;
+    top: calc(var(--modal-w) * 48 / 800);
+    right: -6px;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    margin: 0;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    z-index: 25;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    -webkit-tap-highlight-color: transparent;
+    filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.28));
+    transition: transform 0.12s ease;
+}
+
+.popup-close-icon-btn:active {
+    transform: scale(0.9);
+}
+
+.popup-close-icon-btn img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+    pointer-events: none;
 }
 
 .popup-close {
@@ -4825,7 +4868,7 @@ button.hint-pulse {
 
 /* ================== BẢN ĐỒ HÀNH TRÌNH CHUẨN MOCKUP (4 CỘT X 5 HÀNG, PHÂN CHẶNG) ================== */
 .modal-box.map-popup-box .modal-content-wrap {
-    padding-top: calc(var(--modal-w) * 80 / 800 + 10px);
+    padding-top: calc(var(--modal-w) * 116 / 800 + 6px);
     padding-left: 10px;
     padding-right: 10px;
     padding-bottom: 24px; /* Đẩy nội dung & nút đóng lên 12px tránh chạm viền đáy */
@@ -7483,6 +7526,7 @@ button.hint-pulse {
    MODAL HÀNH TRÌNH CẮM TRẠI (CAMP JOURNEY) — ĐỒNG BỘ GIAO DIỆN GỖ KEM ẤM VỚI POPUP THƯỞNG MỖI NGÀY
    ============================================================================= */
 .modal-box.journey-modal-card {
+    --modal-w: min(382px, calc(100vw - 32px));
     position: relative;
     max-width: 382px;
     height: min(75dvh, 750px) !important;
@@ -7492,7 +7536,7 @@ button.hint-pulse {
 }
 
 .modal-box.journey-modal-card .modal-content-wrap {
-    padding: calc(var(--modal-w) * 74 / 800 + 8px) 12px calc(var(--modal-w) * 62 / 800 + 4px) 14px;
+    padding: calc(var(--modal-w) * 116 / 800 + 6px) 12px calc(var(--modal-w) * 62 / 800 + 4px) 14px;
     display: flex;
     flex-direction: column;
     overflow: visible;
@@ -8478,30 +8522,30 @@ button.hint-pulse {
     filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.28));
 }
 
-/* Huy hiệu tròn đếm thông báo góc trên phải */
+/* Huy hiệu tròn đếm thông báo góc trên phải (nền đỏ bóng bo tròn) */
 .ui-count-badge {
     position: absolute;
     top: -5px;
     right: -5px;
     z-index: 5;
-    min-width: 20px;
-    height: 20px;
+    min-width: 22px;
+    height: 22px;
     padding: 0 5px;
     box-sizing: border-box;
     border-radius: 999px;
-    background: linear-gradient(180deg, #c97a40 0%, #9c5321 100%);
-    border: 1.5px solid #f7ead5;
-    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.38);
+    background: linear-gradient(180deg, #ff5b57 0%, #ef2f2b 54%, #c91815 100%);
+    border: 1.5px solid #990f0d;
+    box-shadow: inset 0 2px 3px rgba(255, 255, 255, 0.55), inset 0 -2px 3px rgba(120, 8, 8, 0.35), 0 2px 5px rgba(0, 0, 0, 0.38);
     color: #ffffff;
     font-family: 'Baloo 2', 'Nunito', sans-serif;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 800;
-    line-height: 17px;
+    line-height: 1;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     pointer-events: none;
-    text-shadow: 0 1px 2px rgba(54, 24, 6, 0.65);
+    text-shadow: 0 1px 2px rgba(120, 10, 10, 0.75);
 }
 
 /* 4. Thanh đáy Bàn chơi 3 thành phần (#game-footer.board-bottom-bar: Kho đồ — Thông tin & Bán — Xem trại)
@@ -9101,6 +9145,7 @@ button.hint-pulse {
 
 /* 6. Popup Thưởng Mỗi Ngày (7 Ngày Đơn Giản + Cuộn Xuống Xem Nhiệm Vụ Hàng Ngày) */
 .modal-box.daily-pass-box {
+    --modal-w: min(382px, calc(100vw - 32px));
     position: relative;
     max-width: 382px;
     height: min(75dvh, 750px) !important;
@@ -9108,7 +9153,7 @@ button.hint-pulse {
 }
 
 .modal-box.daily-pass-box .modal-content-wrap {
-    padding: calc(var(--modal-w) * 74 / 800 + 8px) 12px calc(var(--modal-w) * 62 / 800 + 4px) 14px;
+    padding: calc(var(--modal-w) * 116 / 800 + 6px) 12px calc(var(--modal-w) * 62 / 800 + 4px) 14px;
     display: flex;
     flex-direction: column;
     overflow: visible;
@@ -9855,6 +9900,7 @@ button.hint-pulse {
 
 /* 7. Popup Chi Tiết Chuỗi Vật Phẩm khi bấm nút [i] */
 .modal-box.item-info-popup-box {
+    --modal-w: min(400px, calc(100vw - 32px));
     max-width: 400px;
     height: auto;
     max-height: min(680px, 86dvh);
@@ -9938,6 +9984,7 @@ button.hint-pulse {
       BONG BÓNG, CẨM NANG, THÔNG TIN [i], CỬA HÀNG TRẠI, ĐỒ CẮM TRẠI & CÀI ĐẶT)
    ============================================================================= */
 .modal-box.kem-wood-modal {
+    --modal-w: min(392px, calc(100vw - 32px));
     position: relative;
     max-width: 392px;
     max-height: min(75dvh, 750px) !important;
@@ -9961,7 +10008,7 @@ button.hint-pulse {
 }
 
 .modal-box.kem-wood-modal .modal-content-wrap {
-    padding: calc(var(--modal-w) * 74 / 800 + 8px) 13px calc(var(--modal-w) * 62 / 800 + 4px) 14px;
+    padding: calc(var(--modal-w) * 116 / 800 + 6px) 13px calc(var(--modal-w) * 62 / 800 + 4px) 14px;
     display: flex;
     flex-direction: column;
     overflow: visible;
@@ -12490,18 +12537,19 @@ button.hint-pulse {
     position: absolute;
     top: -2px;
     right: -2px;
-    min-width: 17px;
-    height: 17px;
+    min-width: 18px;
+    height: 18px;
     padding: 0 4px;
     border-radius: 999px;
-    background: linear-gradient(180deg, #c97a40 0%, #9c5321 100%);
-    border: 1.5px solid #f7ead5;
+    background: linear-gradient(180deg, #ff5b57 0%, #ef2f2b 54%, #c91815 100%);
+    border: 1.5px solid #990f0d;
     color: #ffffff;
-    font: 800 10px/1 'Nunito', sans-serif;
+    font: 800 10px/1 'Baloo 2', 'Nunito', sans-serif;
     align-items: center;
     justify-content: center;
     box-sizing: border-box;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.32);
+    box-shadow: inset 0 1.5px 2px rgba(255, 255, 255, 0.5), 0 2px 4px rgba(0, 0, 0, 0.32);
+    text-shadow: 0 1px 1.5px rgba(120, 10, 10, 0.75);
 }
 .profile-picker-title {
     font: 900 15px/1.2 'Baloo 2', 'Nunito', sans-serif;

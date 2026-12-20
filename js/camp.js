@@ -140,6 +140,38 @@ function closeModal() {
     }
 }
 
+var _popupRibbonSeq = 0;
+function buildPopupRibbonHtml(titleText) {
+    if (!titleText) return '';
+    _popupRibbonSeq++;
+    var arcId = 'popup-ribbon-arc-' + _popupRibbonSeq;
+    var safeText = String(titleText)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    return '<div class="popup-ribbon">' +
+        '<svg class="popup-ribbon-svg" viewBox="0 0 356 64" aria-hidden="true">' +
+            '<defs><path id="' + arcId + '" d="M 12,43 Q 178,24 344,43" /></defs>' +
+            '<text class="popup-ribbon-svg-text">' +
+                '<textPath href="#' + arcId + '" startOffset="50%" text-anchor="middle">' + safeText + '</textPath>' +
+            '</text>' +
+        '</svg>' +
+    '</div>';
+}
+window.buildPopupRibbonHtml = buildPopupRibbonHtml;
+
+function setPopupRibbonTitle(container, titleText) {
+    if (!container) return;
+    var tp = container.querySelector('.popup-ribbon textPath');
+    if (tp) {
+        tp.textContent = titleText || '';
+        return;
+    }
+    var sp = container.querySelector('.popup-ribbon span');
+    if (sp) sp.textContent = titleText || '';
+}
+window.setPopupRibbonTitle = setPopupRibbonTitle;
+
 function createModal(innerHtml, extraClass, titleText) {
     closeModal();
     var oldToast = document.getElementById('game-toast');
@@ -155,11 +187,15 @@ function createModal(innerHtml, extraClass, titleText) {
     var overlay = document.createElement('div');
     overlay.id = 'modal-overlay';
     var isWinModal = extraClass && extraClass.indexOf('win-box') !== -1;
+    var isPosterModal = extraClass && extraClass.indexOf('honey-sneak-poster-modal') !== -1;
     if (isWinModal) {
         overlay.classList.add('win-modal-overlay');
     }
 
-    var ribbonHtml = (titleText && !isWinModal) ? ('<div class="popup-ribbon"><span>' + titleText + '</span></div>') : '';
+    var ribbonHtml = (titleText && !isWinModal) ? buildPopupRibbonHtml(titleText) : '';
+    var closeIconHtml = (!isWinModal && !isPosterModal)
+        ? '<button type="button" class="popup-close-icon-btn" id="popup-close-icon-btn" aria-label="Đóng" title="Đóng"><img src="assets/images_webp/ui/close.webp" alt="Đóng"></button>'
+        : '';
     var bg3sliceHtml = !isWinModal ? ('<div class="popup-bg-3slice" aria-hidden="true">' +
             '<div class="p3-top"></div>' +
             '<div class="p3-mid"></div>' +
@@ -168,9 +204,18 @@ function createModal(innerHtml, extraClass, titleText) {
 
     overlay.innerHTML = '<div class="modal-box ' + (extraClass || '') + '">' +
         ribbonHtml +
+        closeIconHtml +
         bg3sliceHtml +
         '<div class="modal-content-wrap">' + innerHtml + '</div>' +
     '</div>';
+
+    var closeIconBtn = overlay.querySelector('#popup-close-icon-btn');
+    if (closeIconBtn) {
+        closeIconBtn.onclick = function (e) {
+            if (e) e.stopPropagation();
+            closeModal();
+        };
+    }
 
     overlay.addEventListener('click', function (e) {
         if (e.target === overlay) closeModal();
@@ -903,9 +948,6 @@ function openCamp(highlightLevel, onBack, initialTab) {
             '<div class="pets-scroll-wrap">' +
                 '<div class="pets-grid camp-decor-shop-grid" id="decor-grid-container"></div>' +
             '</div>' +
-        '</div>' +
-        '<div class="modal-buttons dp-bottom-btn-row" id="camp-modal-buttons">' +
-            '<button class="modal-btn primary" id="mb-close">' + (typeof I18N !== 'undefined' ? I18N.t('camp.btn_close') : 'Đóng') + '</button>' +
         '</div>',
         'camp-box kem-wood-modal',
         (typeof I18N !== 'undefined' ? I18N.t('camp.title') : 'CỬA HÀNG')
@@ -1292,10 +1334,14 @@ function openCamp(highlightLevel, onBack, initialTab) {
         renderLocationsList();
     }
 
-    overlay.querySelector('#mb-close').onclick = function () {
-        closeModal();
-        if (onBack) onBack();
-    };
+    var campCloseIcon = overlay.querySelector('#popup-close-icon-btn');
+    if (campCloseIcon) {
+        campCloseIcon.onclick = function (e) {
+            if (e) e.stopPropagation();
+            closeModal();
+            if (onBack) onBack();
+        };
+    }
 }
 
 // ==========================================
@@ -1429,9 +1475,6 @@ function openCampItemsModal(onClose) {
                 '<input type="checkbox" id="chk-camp-auto-upgrade" class="camp-auto-upgrade-chk"' + (isAutoUpgradeOn ? ' checked' : '') + '>' +
                 '<span>Tự động nâng cấp khi vào Trại</span>' +
             '</label>' +
-        '</div>' +
-        '<div class="modal-buttons dp-bottom-btn-row" id="camp-decor-modal-buttons">' +
-            '<button class="modal-btn primary" id="mb-close">' + (typeof I18N !== 'undefined' ? I18N.t('camp.btn_close') : 'Đóng') + '</button>' +
         '</div>',
         'camp-box camp-decor-modal kem-wood-modal',
         title
@@ -1631,14 +1674,18 @@ function openCampItemsModal(onClose) {
 
     renderCampItems();
 
-    overlay.querySelector('#mb-close').onclick = function () {
-        closeModal();
-        renderMyCampScene();
-        if (typeof CampBuildTutorial !== 'undefined' && CampBuildTutorial.onCampModalClosed) {
-            CampBuildTutorial.onCampModalClosed();
-        }
-        if (onClose) onClose();
-    };
+    var decorCloseIcon = overlay.querySelector('#popup-close-icon-btn');
+    if (decorCloseIcon) {
+        decorCloseIcon.onclick = function (e) {
+            if (e) e.stopPropagation();
+            closeModal();
+            renderMyCampScene();
+            if (typeof CampBuildTutorial !== 'undefined' && CampBuildTutorial.onCampModalClosed) {
+                CampBuildTutorial.onCampModalClosed();
+            }
+            if (onClose) onClose();
+        };
+    }
 }
 window.openCampItemsModal = openCampItemsModal;
 window.getKhutraiPurchasePrice = getKhutraiPurchasePrice;
@@ -1952,9 +1999,6 @@ function showEnergyShopModal(opts) {
                     rescueHtml +
                 '</div>' +
             '</div>' +
-            '<div class="modal-buttons dp-bottom-btn-row">' +
-                '<button class="modal-btn primary" id="mb-close">Đóng</button>' +
-            '</div>' +
         '</div>',
         'shop-box kem-wood-modal',
         'TRẠM NĂNG LƯỢNG'
@@ -1997,7 +2041,8 @@ function showEnergyShopModal(opts) {
             opts.onRescue();
         };
     }
-    overlay.querySelector('#mb-close').onclick = closeModal;
+    var closeElMb = overlay.querySelector('#mb-close');
+    if (closeElMb) closeElMb.onclick = closeModal;
 }
 
 // ---------- 4B. CỬA HÀNG KIM CƯƠNG IAP (MÔ PHỎNG) ----------
@@ -2089,9 +2134,6 @@ function showGemShopModal(opts) {
                     tipHtml +
                 '</div>' +
             '</div>' +
-            '<div class="modal-buttons dp-bottom-btn-row">' +
-                '<button class="modal-btn primary" id="mb-close">Đóng</button>' +
-            '</div>' +
         '</div>',
         'shop-box gem-shop-box kem-wood-modal',
         'TRẠM KIM CƯƠNG'
@@ -2119,7 +2161,8 @@ function showGemShopModal(opts) {
             if (opts.onWatchAd) opts.onWatchAd();
         };
     }
-    overlay.querySelector('#mb-close').onclick = closeModal;
+    var closeElMb = overlay.querySelector('#mb-close');
+    if (closeElMb) closeElMb.onclick = closeModal;
 }
 
 // ---------- 4C. ĐÃ BỎ MUA VÀNG TRONG SHOP (Vàng kiếm từ đơn hàng dùng để mua đồ dựng Trại) ----------
@@ -2149,8 +2192,7 @@ function showLuckyDropModal(onReward) {
                     '<div class="lucky-reward-pill">' + ICON_RUBY_HTML + ' +' + ldCfg.gem + ' Kim Cương</div>' +
                 '</div>' +
             '</div>' +
-            '<div class="modal-buttons dp-bottom-btn-row is-dual-btns">' +
-                '<button class="modal-btn primary" id="btn-lucky-cancel">Đóng</button>' +
+            '<div class="modal-buttons dp-bottom-btn-row">' +
                 '<button class="modal-btn gem-btn" id="btn-lucky-watch">Xem video</button>' +
             '</div>' +
         '</div>',
@@ -2158,7 +2200,6 @@ function showLuckyDropModal(onReward) {
         'TIẾP TẾ MAY MẮN'
     );
 
-    overlay.querySelector('#btn-lucky-cancel').onclick = closeModal;
     overlay.querySelector('#btn-lucky-watch').onclick = function () {
         closeModal();
         simulateWatchAd('Mở Kiện Hàng Tiếp Tế May Mắn', function () {
@@ -2320,9 +2361,6 @@ function openDiscoveryBook(focusItemId, opts) {
                 (typeof I18N !== 'undefined' ? I18N.t('handbook.sub', { count: discCount, total: totalItems }) : ('Đã khám phá: <b>' + discCount + '/' + totalItems + '</b> vật phẩm cắm trại')) +
             '</div>' +
             '<div class="book-scroll kw-scroll-area">' + chainsHtml + '</div>' +
-            '<div class="modal-buttons dp-bottom-btn-row">' +
-                '<button class="modal-btn primary" id="mb-close">' + (typeof I18N !== 'undefined' ? I18N.t('handbook.btn_close') : 'Đóng') + '</button>' +
-            '</div>' +
         '</div>',
         'book-box kem-wood-modal',
         (typeof I18N !== 'undefined' ? I18N.t('handbook.title') : 'CẨM NANG')
@@ -2426,7 +2464,8 @@ function openDiscoveryBook(focusItemId, opts) {
         };
     });
 
-    overlay.querySelector('#mb-close').onclick = closeModal;
+    var closeElMb = overlay.querySelector('#mb-close');
+    if (closeElMb) closeElMb.onclick = closeModal;
 
     // Tự động cuộn mượt dẫn tới đúng vị trí item / nhánh trong Cẩm Nang Cắm Trại (bấm chữ "i" hoặc click đúp nhiệm vụ)
     if (targetFocusId || focusGenLines.length > 0) {
@@ -2576,9 +2615,6 @@ function openDailyPassModal() {
     var overlay = createModal(
         '<div class="daily-pass-scroll" id="daily-pass-scroll">' +
             '<div class="daily-pass-simple-wrap" id="daily-pass-body"></div>' +
-        '</div>' +
-        '<div class="modal-buttons dp-bottom-btn-row">' +
-            '<button class="modal-btn primary" id="dp-close-btn">' + (isEn ? 'Close' : 'Đóng') + '</button>' +
         '</div>',
         'daily-pass-box',
         modalTitle
@@ -2586,8 +2622,6 @@ function openDailyPassModal() {
 
     var scrollEl = overlay.querySelector('#daily-pass-scroll');
     var bodyEl = overlay.querySelector('#daily-pass-body');
-    var closeBtn = overlay.querySelector('#dp-close-btn');
-    if (closeBtn) closeBtn.onclick = closeModal;
 
     function renderPassContent() {
         var prevScroll = scrollEl ? scrollEl.scrollTop : 0;
@@ -2799,15 +2833,10 @@ function openItemChainInfoModal(itemId) {
                     '<div style="font-size:12px;font-weight:700;color:var(--popup-text-heading, #6B4426);text-align:left;margin:0 0 8px;">Các chuỗi vật phẩm rơi ra:</div>' +
                     '<div class="ici-gen-branches-list">' + branchesHtml + '</div>' +
                 '</div>' +
-                '<div class="modal-buttons dp-bottom-btn-row">' +
-                    '<button class="modal-btn primary" id="ici-close-btn">Đóng</button>' +
-                '</div>' +
             '</div>',
             'item-info-popup-box kem-wood-modal',
             'NGUỒN PHÁT'
         );
-        var gClose = genOverlay.querySelector('#ici-close-btn');
-        if (gClose) gClose.onclick = closeModal;
         return;
     }
 
@@ -2855,9 +2884,6 @@ function openItemChainInfoModal(itemId) {
                     '<img src="' + gen.icon + '" class="ici-v2-gen-img" alt="' + gen.name + '">' +
                     '<span class="ici-v2-gen-name">' + gen.name + '</span>' +
                 '</div>' +
-            '</div>' +
-            '<div class="modal-buttons dp-bottom-btn-row">' +
-                '<button class="modal-btn primary" id="ici-close-btn">Đóng</button>' +
             '</div>' +
         '</div>',
         'item-info-popup-box kem-wood-modal ici-v2-modal',
@@ -3072,6 +3098,23 @@ function openSettingsModal(opts) {
                         '</button>' +
                     '</div>' +
 
+                    '<!-- Toàn màn hình trình duyệt -->' +
+                    (function () {
+                        var isFs = !!(document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement);
+                        return '<div class="st-row">' +
+                            '<div class="st-row-left">' +
+                                '<svg class="st-icon" viewBox="0 0 24 24" fill="none" stroke="#8a4f24" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+                                    '<path d="M4 9V5a1 1 0 0 1 1-1h4"/><path d="M15 4h4a1 1 0 0 1 1 1v4"/>' +
+                                    '<path d="M20 15v4a1 1 0 0 1-1 1h-4"/><path d="M9 20H5a1 1 0 0 1-1-1v-4"/>' +
+                                '</svg>' +
+                                '<span class="st-label" id="st-lbl-fullscreen">' + (typeof I18N !== 'undefined' ? I18N.t('settings.fullscreen_label') : 'Toàn màn hình') + '</span>' +
+                            '</div>' +
+                            '<button class="toggle-btn ' + (isFs ? 'on' : 'off') + '" id="st-fullscreen">' +
+                                (isFs ? (typeof I18N !== 'undefined' ? I18N.t('settings.on') : 'BẬT') : (typeof I18N !== 'undefined' ? I18N.t('settings.off') : 'TẮT')) +
+                            '</button>' +
+                        '</div>';
+                    })() +
+
                     devRowsHtml +
                 '</div>' +
             '</div>' +
@@ -3084,8 +3127,7 @@ function openSettingsModal(opts) {
                 '</div>' +
             '</div>' +
 
-            '<div class="modal-buttons dp-bottom-btn-row is-dual-btns" id="st-main-btns">' +
-                '<button class="modal-btn primary" id="st-close">' + (typeof I18N !== 'undefined' ? I18N.t('settings.close_btn') : 'Đóng') + '</button>' +
+            '<div class="modal-buttons dp-bottom-btn-row" id="st-main-btns">' +
                 '<button class="modal-btn gem-btn" id="st-reset">' + (typeof I18N !== 'undefined' ? I18N.t('settings.reset_btn') : 'Xóa dữ liệu') + '</button>' +
             '</div>' +
         '</div>',
@@ -3093,22 +3135,32 @@ function openSettingsModal(opts) {
         (typeof I18N !== 'undefined' ? I18N.t('settings.title') : 'CÀI ĐẶT')
     );
 
-    var closeBtn = overlay.querySelector('#st-close');
-    if (closeBtn) closeBtn.onclick = closeModal;
-
     // Elements
     var bgmBtn = overlay.querySelector('#st-bgm');
     var soundBtn = overlay.querySelector('#st-sound');
+    var fullscreenBtn = overlay.querySelector('#st-fullscreen');
     var unlockBtn = overlay.querySelector('#st-unlock');
     var autoBtn = overlay.querySelector('#st-auto');
+
+    function isFullscreenActive() {
+        return !!(document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement);
+    }
+
+    function syncFullscreenButton() {
+        if (!fullscreenBtn) return;
+        var isOn = isFullscreenActive();
+        fullscreenBtn.className = 'toggle-btn ' + (isOn ? 'on' : 'off');
+        fullscreenBtn.textContent = typeof I18N !== 'undefined'
+            ? I18N.t(isOn ? 'settings.on' : 'settings.off')
+            : (isOn ? 'BẬT' : 'TẮT');
+    }
 
     // Cập nhật text trong popup cài đặt tại chỗ khi đổi ngôn ngữ
     function updateAllSettingsTexts(lang) {
         var isEnLang = (lang === 'en');
 
         // Tiêu đề Ribbon & Phụ đề
-        var ribbonSpan = overlay.querySelector('.popup-ribbon span');
-        if (ribbonSpan && typeof I18N !== 'undefined') ribbonSpan.textContent = I18N.t('settings.title');
+        if (typeof I18N !== 'undefined') setPopupRibbonTitle(overlay, I18N.t('settings.title'));
         var subEl = overlay.querySelector('.popup-sub');
         if (subEl && typeof I18N !== 'undefined') subEl.textContent = I18N.t('settings.sub');
 
@@ -3152,6 +3204,8 @@ function openSettingsModal(opts) {
         if (lblBgm && typeof I18N !== 'undefined') lblBgm.textContent = I18N.t('settings.bgm_label');
         var lblSfx = overlay.querySelector('#st-lbl-sfx');
         if (lblSfx && typeof I18N !== 'undefined') lblSfx.textContent = I18N.t('settings.sfx_label');
+        var lblFullscreen = overlay.querySelector('#st-lbl-fullscreen');
+        if (lblFullscreen && typeof I18N !== 'undefined') lblFullscreen.textContent = I18N.t('settings.fullscreen_label');
         var lblUnlock = overlay.querySelector('#st-lbl-unlock');
         if (lblUnlock && typeof I18N !== 'undefined') lblUnlock.textContent = I18N.t('settings.unlock_all');
         var lblAuto = overlay.querySelector('#st-lbl-auto');
@@ -3164,6 +3218,7 @@ function openSettingsModal(opts) {
         if (soundBtn && typeof I18N !== 'undefined') {
             soundBtn.textContent = I18N.t(s.sound ? 'settings.on' : 'settings.off');
         }
+        syncFullscreenButton();
         if (unlockBtn && typeof I18N !== 'undefined') {
             unlockBtn.textContent = I18N.t(s.unlockAllLevels ? 'settings.on' : 'settings.off');
         }
@@ -3435,6 +3490,70 @@ function openSettingsModal(opts) {
             soundBtn.textContent = typeof I18N !== 'undefined' ? I18N.t(isOn ? 'settings.on' : 'settings.off') : (isOn ? 'BẬT' : 'TẮT');
         };
     }
+
+    if (fullscreenBtn) {
+        fullscreenBtn.onclick = function (e) {
+            e.stopPropagation();
+            if (typeof playSound === 'function') playSound('tap');
+            var rootEl = document.documentElement;
+            if (isFullscreenActive()) {
+                var exitFn = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
+                if (exitFn) {
+                    try {
+                        var exitRes = exitFn.call(document);
+                        if (exitRes && typeof exitRes.then === 'function') {
+                            exitRes.then(syncFullscreenButton).catch(syncFullscreenButton);
+                        } else {
+                            setTimeout(syncFullscreenButton, 50);
+                        }
+                    } catch (err) {
+                        syncFullscreenButton();
+                    }
+                }
+            } else {
+                var reqFn = rootEl.requestFullscreen || rootEl.webkitRequestFullscreen || rootEl.msRequestFullscreen;
+                if (!reqFn) {
+                    var msgUnsupported = typeof I18N !== 'undefined'
+                        ? I18N.t('settings.fullscreen_unsupported')
+                        : 'Trình duyệt không hỗ trợ toàn màn hình!';
+                    if (typeof showToast === 'function') showToast(msgUnsupported);
+                    syncFullscreenButton();
+                    return;
+                }
+                try {
+                    var reqRes = reqFn.call(rootEl);
+                    if (reqRes && typeof reqRes.then === 'function') {
+                        reqRes.then(syncFullscreenButton).catch(function () {
+                            var msgFail = typeof I18N !== 'undefined'
+                                ? I18N.t('settings.fullscreen_unsupported')
+                                : 'Trình duyệt không hỗ trợ toàn màn hình!';
+                            if (typeof showToast === 'function') showToast(msgFail);
+                            syncFullscreenButton();
+                        });
+                    } else {
+                        setTimeout(syncFullscreenButton, 50);
+                    }
+                } catch (err) {
+                    var msgErr = typeof I18N !== 'undefined'
+                        ? I18N.t('settings.fullscreen_unsupported')
+                        : 'Trình duyệt không hỗ trợ toàn màn hình!';
+                    if (typeof showToast === 'function') showToast(msgErr);
+                    syncFullscreenButton();
+                }
+            }
+        };
+    }
+
+    function onSettingsFullscreenChange() {
+        if (!document.body.contains(overlay)) {
+            document.removeEventListener('fullscreenchange', onSettingsFullscreenChange);
+            document.removeEventListener('webkitfullscreenchange', onSettingsFullscreenChange);
+            return;
+        }
+        syncFullscreenButton();
+    }
+    document.addEventListener('fullscreenchange', onSettingsFullscreenChange);
+    document.addEventListener('webkitfullscreenchange', onSettingsFullscreenChange);
 
     if (unlockBtn) {
         unlockBtn.onclick = function (e) {
@@ -3752,7 +3871,6 @@ function showFirebaseSetupModal(opts) {
         '<div class="modal-buttons" style="flex-direction:row;gap:8px;margin-top:8px;flex-shrink:0;">' +
             '<button class="modal-btn primary" id="fb-apply-cfg-btn" style="flex:2;height:42px;font-size:0.875rem;">Kích Hoạt</button>' +
             (isLinked ? '<button class="modal-btn danger-btn" id="fb-clear-cfg-btn" style="flex:1;height:42px;font-size:0.8125rem;">Hủy</button>' : '') +
-            '<button class="modal-btn" id="fb-close-guide-btn" style="flex:1;height:42px;font-size:0.875rem;">Đóng</button>' +
         '</div>',
         'google-auth-box',
         'FIREBASE CLOUD'
@@ -3761,7 +3879,7 @@ function showFirebaseSetupModal(opts) {
     var configInput = overlay.querySelector('#fb-config-input');
     var applyBtn = overlay.querySelector('#fb-apply-cfg-btn');
     var clearBtn = overlay.querySelector('#fb-clear-cfg-btn');
-    var closeBtn = overlay.querySelector('#fb-close-guide-btn');
+    var closeBtn = overlay.querySelector('#popup-close-icon-btn');
 
     if (closeBtn) {
         closeBtn.onclick = function () {
@@ -5042,9 +5160,15 @@ function renderMyCampScene() {
     var eq = (SAVE && SAVE.myCampEquipped) ? SAVE.myCampEquipped : {};
     var itemsList = (cfg && Array.isArray(cfg.items)) ? cfg.items : [];
     var activeLampData = (typeof getActiveCampLampItemData === 'function') ? getActiveCampLampItemData() : null;
+    var activeLocId = (SAVE && SAVE.activeLocation) ? SAVE.activeLocation : 'loc_dongdo';
 
     var html = '';
-    itemsList.forEach(function (item) {
+    itemsList.forEach(function (baseItem) {
+        var locOv = (baseItem.locationOverrides && baseItem.locationOverrides[activeLocId])
+            ? baseItem.locationOverrides[activeLocId]
+            : null;
+        var item = locOv ? Object.assign({}, baseItem, locOv) : baseItem;
+
         // TÍNH NĂNG ẨN / HIỆN: Nếu đặt visible: false hoặc hidden: true thì bỏ qua không vẽ lên bãi cắm trại
         if (item.visible === false || item.hidden === true || item.enabled === false) return;
 

@@ -6637,9 +6637,8 @@ function openGeneratorRestModal(genCell, cellIdx) {
             '</div>' +
             '<div class="gen-rest-actions">' +
                 (canAd ? '<div class="gen-rest-row1"><button type="button" class="modal-btn gem-btn gen-rest-full-btn" id="btn-gen-rest-ad">Xem Ads Hồi Ngay</button></div>' : '') +
-                '<div class="gen-rest-row2">' +
-                    '<button type="button" class="modal-btn danger-btn gen-rest-half-btn" id="btn-gen-rest-close">Đóng</button>' +
-                    '<button type="button" class="modal-btn primary gen-rest-half-btn" id="btn-gen-rest-gem"><span>Hồi Ngay (<span id="gen-rest-gem-cost">' + gemCost + '</span> ' + rubyIconHtml + ')</span></button>' +
+                '<div class="gen-rest-row1">' +
+                    '<button type="button" class="modal-btn primary gen-rest-full-btn" id="btn-gen-rest-gem"><span>Hồi Ngay (<span id="gen-rest-gem-cost">' + gemCost + '</span> ' + rubyIconHtml + ')</span></button>' +
                 '</div>' +
             '</div>' +
         '</div>';
@@ -7159,7 +7158,6 @@ function openAvatarPickerModal(onDone) {
             '</div>' +
             '<div class="profile-divider" aria-hidden="true"></div>' +
             '<div class="modal-buttons profile-bottom-btns">' +
-                '<button type="button" class="modal-btn gem-btn btn-profile-cancel" id="btn-avatar-picker-close">Đóng</button>' +
                 '<button type="button" class="modal-btn disabled-btn btn-profile-save" id="btn-avatar-picker-save" disabled>Lưu</button>' +
             '</div>' +
         '</div>';
@@ -7283,8 +7281,7 @@ function openCampJourneyModal(playerLevel, playerExp) {
                     '</div>' +
                 '</div>' +
             '</div>' +
-            '<div class="modal-buttons dp-bottom-btn-row is-dual-btns profile-bottom-btns">' +
-                '<button type="button" class="modal-btn gem-btn btn-profile-cancel" id="btn-profile-cancel">Đóng</button>' +
+            '<div class="modal-buttons dp-bottom-btn-row profile-bottom-btns">' +
                 '<button type="button" class="modal-btn disabled-btn btn-profile-save" id="btn-profile-save" disabled>Lưu</button>' +
             '</div>' +
         '</div>';
@@ -8301,9 +8298,6 @@ function openBubbleModal(idx) {
                 '<button class="kw-subtle-link-btn" id="btn-bubble-pop" type="button">Chọc vỡ nhận Xu Lv.1 ngay</button>' +
             '</div>' +
         '</div>' +
-        '<div class="modal-buttons dp-bottom-btn-row">' +
-            '<button class="modal-btn primary" id="btn-bubble-close">Đóng</button>' +
-        '</div>' +
     '</div>';
 
     var overlay = createModal(html, 'bubble-modal-box kem-wood-modal', 'BONG BÓNG MAY MẮN');
@@ -8572,10 +8566,9 @@ function openStorageModal() {
             '<div class="kw-scroll-area storage-scroll-wrap">' +
                 '<div class="storage-grid storage-grid-12">' + slotsHtml + '</div>' +
             '</div>' +
-            '<div class="modal-buttons dp-bottom-btn-row' + (canStashSelected ? ' is-dual-btns' : '') + '">' +
-                stashBtnHtml +
-                '<button class="modal-btn primary" id="btn-storage-close">Đóng</button>' +
-            '</div>';
+            (canStashSelected
+                ? '<div class="modal-buttons dp-bottom-btn-row">' + stashBtnHtml + '</div>'
+                : '');
 
         enhanceAll3sButtons(shellEl);
 
