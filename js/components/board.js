@@ -4545,7 +4545,7 @@ function renderOrders() {
                     var newTicketPill = document.createElement('div');
                     newTicketPill.className = 'pet-group-reward-pill pet-group-ticket-pill';
                     newTicketPill.innerHTML = '<span class="reward-pill-val">1</span>' +
-                        '<img src="assets/Minigame/matong/icon_nhiemvu.png" alt="Vé Mật Ong">';
+                        '<img src="assets/Minigame/matong/icon_nhiemvu.webp" alt="Vé Mật Ong">';
                     rwStack.insertBefore(newTicketPill, rwStack.firstChild);
                 } else if (!wantTicket && curTicketPill) {
                     curTicketPill.remove();
@@ -4692,7 +4692,7 @@ function renderOrders() {
             var ticketPill = document.createElement('div');
             ticketPill.className = 'pet-group-reward-pill pet-group-ticket-pill';
             ticketPill.innerHTML = '<span class="reward-pill-val">1</span>' +
-                '<img src="assets/Minigame/matong/icon_nhiemvu.png" alt="Vé Mật Ong">';
+                '<img src="assets/Minigame/matong/icon_nhiemvu.webp" alt="Vé Mật Ong">';
             rewardStack.appendChild(ticketPill);
         }
 
@@ -7023,27 +7023,34 @@ function showLevelUpModal(info) {
 }
 
 var PROFILE_AVATARS = [
-    { id: 'a01', img: 'assets/images/avata/a01.jpg', name: 'Avatar 1' },
-    { id: 'a02', img: 'assets/images/avata/a02.jpg', name: 'Avatar 2' },
-    { id: 'a03', img: 'assets/images/avata/a03.jpg', name: 'Avatar 3' },
-    { id: 'a04', img: 'assets/images/avata/a04.jpg', name: 'Avatar 4' },
-    { id: 'a05', img: 'assets/images/avata/a05.jpg', name: 'Avatar 5' },
-    { id: 'a06', img: 'assets/images/avata/a06.jpg', name: 'Avatar 6' },
-    { id: 'a07', img: 'assets/images/avata/a07.jpg', name: 'Avatar 7' },
-    { id: 'a08', img: 'assets/images/avata/a08.jpg', name: 'Avatar 8' },
-    { id: 'a09', img: 'assets/images/avata/a09.jpg', name: 'Avatar 9' },
-    { id: 'a10', img: 'assets/images/avata/a10.jpg', name: 'Avatar 10' },
-    { id: 'a11', img: 'assets/images/avata/a11.jpg', name: 'Avatar 11' },
-    { id: 'a12', img: 'assets/images/avata/a12.jpg', name: 'Avatar 12' },
-    { id: 'a13', img: 'assets/images/avata/a13.jpg', name: 'Avatar 13' },
-    { id: 'a14', img: 'assets/images/avata/a14.jpg', name: 'Avatar 14' },
-    { id: 'a15', img: 'assets/images/avata/a15.jpg', name: 'Avatar 15' }
+    { id: 'a01', img: 'assets/avata/a01.webp', name: 'Avatar 1' },
+    { id: 'a02', img: 'assets/avata/a02.webp', name: 'Avatar 2' },
+    { id: 'a03', img: 'assets/avata/a03.webp', name: 'Avatar 3' },
+    { id: 'a04', img: 'assets/avata/a04.webp', name: 'Avatar 4' },
+    { id: 'a05', img: 'assets/avata/a05.webp', name: 'Avatar 5' },
+    { id: 'a06', img: 'assets/avata/a06.webp', name: 'Avatar 6' },
+    { id: 'a07', img: 'assets/avata/a07.webp', name: 'Avatar 7' },
+    { id: 'a08', img: 'assets/avata/a08.webp', name: 'Avatar 8' },
+    { id: 'a09', img: 'assets/avata/a09.webp', name: 'Avatar 9' },
+    { id: 'a10', img: 'assets/avata/a10.webp', name: 'Avatar 10' },
+    { id: 'a11', img: 'assets/avata/a11.webp', name: 'Avatar 11' },
+    { id: 'a12', img: 'assets/avata/a12.webp', name: 'Avatar 12' },
+    { id: 'a13', img: 'assets/avata/a13.webp', name: 'Avatar 13' },
+    { id: 'a14', img: 'assets/avata/a14.webp', name: 'Avatar 14' },
+    { id: 'a15', img: 'assets/avata/a15.webp', name: 'Avatar 15' }
 ];
 
 function getSelectedPlayerAvatarImg() {
     var saved = (typeof SAVE !== 'undefined' && SAVE && SAVE.playerAvatar) ? SAVE.playerAvatar : '';
     if (saved) {
         var found = PROFILE_AVATARS.find(function (a) { return a.id === saved || a.img === saved; });
+        if (!found) {
+            var m = String(saved).match(/(a\d{2})\.(jpg|jpeg|png|webp)$/i);
+            if (m) {
+                var legacyId = m[1].toLowerCase();
+                found = PROFILE_AVATARS.find(function (a) { return a.id === legacyId; });
+            }
+        }
         if (found) return found.img;
     }
     return PROFILE_AVATARS[0].img;
@@ -7891,11 +7898,12 @@ function openLevelChestRewardOverlay(claimLv, energyRw, coinRw, gemRw, nextExpNe
     playSound('click');
 
     var chestFrames = [
-        'assets/images_webp/ui/icon_ruong_anim0.webp',
-        'assets/images_webp/ui/icon_ruong_anim0a.webp',
-        'assets/images_webp/ui/icon_ruong_anim1.webp',
-        'assets/images_webp/ui/icon_ruong_anim2.webp',
-        'assets/images_webp/ui/icon_ruong_anim3.webp'
+        'assets/images_webp/ui/icon_ruong_anim0.webp?v=12.58',
+        'assets/images_webp/ui/icon_ruong_anim1.webp?v=12.58',
+        'assets/images_webp/ui/icon_ruong_anim2.webp?v=12.58',
+        'assets/images_webp/ui/icon_ruong_anim3.webp?v=12.58',
+        'assets/images_webp/ui/icon_ruong_anim4.webp?v=12.58',
+        'assets/images_webp/ui/icon_ruong_anim5.webp?v=12.58'
     ];
     chestFrames.forEach(function (src) {
         var pre = new Image();
@@ -8114,21 +8122,26 @@ function openLevelChestRewardOverlay(claimLv, energyRw, coinRw, gemRw, nextExpNe
         setTimeout(function () {
             if (!document.body.contains(overlay) || !heroImg) return;
             heroImg.src = chestFrames[1];
-        }, 50);
+        }, 45);
 
         setTimeout(function () {
             if (!document.body.contains(overlay) || !heroImg) return;
             heroImg.src = chestFrames[2];
-        }, 100);
+        }, 90);
 
         setTimeout(function () {
             if (!document.body.contains(overlay) || !heroImg) return;
             heroImg.src = chestFrames[3];
-        }, 150);
+        }, 135);
 
         setTimeout(function () {
             if (!document.body.contains(overlay) || !heroImg) return;
             heroImg.src = chestFrames[4];
+        }, 180);
+
+        setTimeout(function () {
+            if (!document.body.contains(overlay) || !heroImg) return;
+            heroImg.src = chestFrames[5];
             heroImg.classList.remove('is-step-pop');
             heroImg.classList.add('is-opened');
 
@@ -8178,7 +8191,7 @@ function openLevelChestRewardOverlay(claimLv, energyRw, coinRw, gemRw, nextExpNe
             }
 
             tapLocked = false;
-        }, 200);
+        }, 225);
     };
 
     var playChest4FrameSequence = function (stepNum, isFinal) {
@@ -8187,25 +8200,29 @@ function openLevelChestRewardOverlay(claimLv, energyRw, coinRw, gemRw, nextExpNe
             runChestOpenFrames(stepNum, isFinal);
             return;
         }
-        // Từ lần chạm thứ 2 trở đi: diễn ngược từ frame mở (4 -> 3 -> 2 -> 1 -> 0) để đóng rương mượt rồi mở bung lại
+        // Từ lần chạm thứ 2 trở đi: diễn ngược từ frame mở (5 -> 4 -> 3 -> 2 -> 1 -> 0) để đóng rương mượt rồi mở bung lại
         heroImg.classList.remove('is-bouncing', 'is-opened', 'is-step-pop');
-        heroImg.src = chestFrames[4];
+        heroImg.src = chestFrames[5];
+        setTimeout(function () {
+            if (!document.body.contains(overlay) || !heroImg) return;
+            heroImg.src = chestFrames[4];
+        }, 34);
         setTimeout(function () {
             if (!document.body.contains(overlay) || !heroImg) return;
             heroImg.src = chestFrames[3];
-        }, 38);
+        }, 68);
         setTimeout(function () {
             if (!document.body.contains(overlay) || !heroImg) return;
             heroImg.src = chestFrames[2];
-        }, 76);
+        }, 102);
         setTimeout(function () {
             if (!document.body.contains(overlay) || !heroImg) return;
             heroImg.src = chestFrames[1];
-        }, 114);
+        }, 136);
         setTimeout(function () {
             if (!document.body.contains(overlay) || !heroImg) return;
             runChestOpenFrames(stepNum, isFinal);
-        }, 152);
+        }, 170);
     };
 
     var cardEl = overlay.querySelector('#star-chest-card');

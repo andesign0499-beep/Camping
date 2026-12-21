@@ -18,21 +18,21 @@
     var BEE_ANIM_FPS = 10;
     var BEE_SPRITE_CONFIG = {
         ong1: {
-            frames: [ASSET_DIR + 'ong1_frame1.png', ASSET_DIR + 'ong1_frame2.png'],
+            frames: [ASSET_DIR + 'ong1_frame1.webp', ASSET_DIR + 'ong1_frame2.webp'],
             nativeFacing: 1,
             drawW: 35,
             drawH: 36,
             bodyRadius: 12
         },
         ong2: {
-            frames: [ASSET_DIR + 'ong2_frame1.png', ASSET_DIR + 'ong2_frame2.png'],
+            frames: [ASSET_DIR + 'ong2_frame1.webp', ASSET_DIR + 'ong2_frame2.webp'],
             nativeFacing: -1,
             drawW: 40,
             drawH: 36,
             bodyRadius: 12.5
         },
         ong3: {
-            frames: [ASSET_DIR + 'ong3_frame1.png', ASSET_DIR + 'ong3_frame2.png'],
+            frames: [ASSET_DIR + 'ong3_frame1.webp', ASSET_DIR + 'ong3_frame2.webp'],
             nativeFacing: 1,
             drawW: 48,
             drawH: 49,
@@ -50,30 +50,30 @@
     var CAT_ACCEL = 195;
     var CAT_STRIDE_PX = 14;
     var CAT_CRAWL_FRAMES = [
-        ASSET_DIR + 'meo2.png',
-        ASSET_DIR + 'meo3.png',
-        ASSET_DIR + 'meo4.png',
-        ASSET_DIR + 'meo5.png',
-        ASSET_DIR + 'meo6.png',
-        ASSET_DIR + 'meo1.png'
+        ASSET_DIR + 'meo2.webp',
+        ASSET_DIR + 'meo3.webp',
+        ASSET_DIR + 'meo4.webp',
+        ASSET_DIR + 'meo5.webp',
+        ASSET_DIR + 'meo6.webp',
+        ASSET_DIR + 'meo1.webp'
     ];
 
     var SCENE_IMAGES_SRC = {
-        bg: ASSET_DIR + 'bg_matong.jpg',
-        branch: ASSET_DIR + 'caylon.png',
-        hive: ASSET_DIR + 'toong.png',
-        bushLeft: ASSET_DIR + 'cauduoi_trai.png',
-        bushRight: ASSET_DIR + 'cayduoi_phai.png',
-        catWin: ASSET_DIR + 'meo_win.png',
-        catLose: ASSET_DIR + 'meo_lose.png',
+        bg: ASSET_DIR + 'bg_matong.webp',
+        branch: ASSET_DIR + 'caylon.webp?v=12.54',
+        hive: ASSET_DIR + 'toong.webp',
+        bushLeft: ASSET_DIR + 'cauduoi_trai.webp',
+        bushRight: ASSET_DIR + 'cayduoi_phai.webp',
+        catWin: ASSET_DIR + 'meo_win.webp',
+        catLose: ASSET_DIR + 'meo_lose.webp',
         goBtn: ASSET_DIR + 'btn_go.webp',
         bubble: 'assets/images_webp/items/icon_bongbong.webp',
-        ticketIcon: ASSET_DIR + 'icon_nhiemvu.png',
-        entryThumb: ASSET_DIR + 'img_ve.png',
-        popupBg: ASSET_DIR + 'popup_bg.jpg',
-        popupLogo: ASSET_DIR + 'logo_matong.png',
-        ticketStatIcon: ASSET_DIR + 'icon_ve.png',
-        cupIcon: ASSET_DIR + 'icon_cup.png'
+        ticketIcon: ASSET_DIR + 'icon_nhiemvu.webp',
+        entryThumb: ASSET_DIR + 'img_ve.webp',
+        popupBg: ASSET_DIR + 'popup_bg.webp',
+        popupLogo: ASSET_DIR + 'logo_matong.webp',
+        ticketStatIcon: ASSET_DIR + 'icon_ve.webp',
+        cupIcon: ASSET_DIR + 'icon_cup.webp'
     };
 
     var imgCache = {};
@@ -939,7 +939,7 @@
             hasMovedOnce: false,
             goBtnHeld: false,
             goPointerId: null,
-            hive: { x: 262, y: 157, hitY: 198, hitR: 32, bounce: 0 },
+            hive: { x: 262, y: 151, hitY: 198, hitR: 32, bounce: 0 },
             pathPickups: createPathPickups(),
             collectedPickups: [],
             pickupsFlushed: false,
@@ -2003,10 +2003,10 @@
                 ctx.fill();
             });
 
-            // Tổ ong đung đưa nhẹ dưới cành cây (thu nhỏ còn 60% và hạ vừa đúng để cuống tổ chạm khít cành cây)
+            // Tổ ong đung đưa nhẹ dưới cành cây (dịch lên 6px theo cành cây -> y=97 để cuống tổ chạm khít cành)
             if (hiveIm && hiveIm.complete && hiveIm.naturalWidth) {
                 ctx.save();
-                ctx.translate(state.hive.x, 103);
+                ctx.translate(state.hive.x, 97);
                 var hiveSwing = Math.sin(state.elapsed * 2.1) * 0.038;
                 var bounceScale = 1 + Math.sin(state.hive.bounce * Math.PI * 3) * 0.14 * state.hive.bounce;
                 ctx.rotate(hiveSwing);
@@ -2015,11 +2015,14 @@
                 ctx.restore();
             }
 
-            // Cành cây lớn phía trên
+            // Cành cây lớn phía trên (dịch lên trên 6px -> mép dưới neo tại y=174, giữ tỷ lệ gốc khi tán lá mở rộng lên trên)
             if (branchIm && branchIm.complete && branchIm.naturalWidth) {
+                var branchW = 474;
+                var branchH = branchW * (branchIm.naturalHeight / branchIm.naturalWidth);
+                var branchY = 174 - branchH;
                 ctx.save();
                 ctx.rotate(branchSway);
-                ctx.drawImage(branchIm, -6, -4, 474, 184);
+                ctx.drawImage(branchIm, -6, branchY, branchW, branchH);
                 ctx.restore();
             }
 
@@ -2362,14 +2365,17 @@
                 ctx.restore();
             });
 
-            // 9. HAI BỤI CÂY TIỀN CẢNH GÓC DƯỚI TRÁI & PHẢI (cauduoi_trai.png + cayduoi_phai.png)
+            // 9. HAI BỤI CÂY TIỀN CẢNH GÓC DƯỚI TRÁI & PHẢI (căn sát mép dưới thực tế của màn hình trên mọi tỷ lệ điện thoại)
             var bLeftIm = loadImg(SCENE_IMAGES_SRC.bushLeft);
             var bRightIm = loadImg(SCENE_IMAGES_SRC.bushRight);
+            var screenLeftX = -offsetX / uScale;
+            var screenRightX = (cw - offsetX) / uScale;
+            var screenBottomY = (ch - offsetY) / uScale;
             if (bLeftIm && bLeftIm.complete && bLeftIm.naturalWidth) {
-                ctx.drawImage(bLeftIm, -10, H - 172, 182, 180);
+                ctx.drawImage(bLeftIm, screenLeftX - 6, screenBottomY - 176, 182, 180);
             }
             if (bRightIm && bRightIm.complete && bRightIm.naturalWidth) {
-                ctx.drawImage(bRightIm, W - 176, H - 168, 186, 176);
+                ctx.drawImage(bRightIm, screenRightX - 180, screenBottomY - 172, 186, 176);
             }
 
             ctx.restore();

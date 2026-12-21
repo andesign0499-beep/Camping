@@ -80,7 +80,7 @@ var MYCAMP_CONFIG = {
         width: 460,             // Chiều rộng ảnh nền cố định (mặc định 400px - bạn có thể sửa tại đây)
         height: 569,            // Chiều cao ảnh nền (tỷ lệ 800x989 tương ứng 569px)
         color: '#263622',       // Màu nền màn hình dự phòng
-        fullScreenBg: 'assets/images_webp/ui/bg_game_all.jpg', // Lớp 1 (đáy): Ảnh bầu trời kéo 100% full màn hình
+        fullScreenBg: 'assets/images_webp/ui/bg_game_all.webp', // Lớp 1 (đáy): Ảnh bầu trời kéo 100% full màn hình
 
         // ==========================================
         // 1. TÙY CHỈNH GRADIENT MÀU NỀN MÀN HÌNH (LỚP THỨ 3)

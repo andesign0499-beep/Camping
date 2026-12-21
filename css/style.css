@@ -155,7 +155,7 @@ body {
     inset: 0;
     width: 100%;
     height: 100%;
-    background-image: url('../assets/images_webp/ui/bg_game_home.jpg');
+    background-image: url('../assets/images_webp/ui/bg_game_home.webp');
     background-position: center center;
     background-repeat: no-repeat;
     background-size: cover;
@@ -6710,7 +6710,7 @@ button.hint-pulse {
     width: 100%;
     height: 100%;
     background-color: #263622;
-    background-image: url('../assets/images_webp/ui/bg_game_all.jpg');
+    background-image: url('../assets/images_webp/ui/bg_game_all.webp');
     background-position: center top;
     background-repeat: no-repeat;
     background-size: cover;
@@ -7842,7 +7842,7 @@ button.hint-pulse {
         content: '';
         position: absolute;
         inset: -24px;
-        background: url('../assets/images_webp/ui/splash.jpg') center center / cover no-repeat;
+        background: url('../assets/images_webp/ui/splash.webp') center center / cover no-repeat;
         filter: blur(24px) brightness(0.58);
         pointer-events: none;
         z-index: 0;
@@ -11314,7 +11314,7 @@ button.hint-pulse {
 .honey-mg-backdrop {
     position: absolute;
     inset: -24px;
-    background: #2f4f22 url('../assets/Minigame/matong/bg_matong.jpg') center / cover no-repeat;
+    background: #2f4f22 url('../assets/Minigame/matong/bg_matong.webp') center / cover no-repeat;
     filter: blur(20px) brightness(0.62);
     z-index: 0;
 }
@@ -14196,4 +14196,24 @@ button.hint-pulse {
     font-weight: 700;
     color: #8b5a2b;
     margin-top: 2px;
+}
+
+/* Bóng elip mềm dưới chân các NPC trong Trại của tôi */
+.mycamp-pet-shadow {
+    position: absolute;
+    left: 50%;
+    bottom: -2px;
+    transform: translateX(-50%);
+    width: 60%;
+    height: 14px;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.30);
+    filter: blur(3px);
+    pointer-events: none;
+    z-index: 0;
+}
+
+.mycamp-pet .mycamp-prop-img {
+    position: relative;
+    z-index: 1;
 }

@@ -5086,7 +5086,7 @@ function renderMyCampScene() {
 
     // 1. Cấu hình 3 lớp nền: Lớp 1 (đáy): bg_game_all.jpg 100% cover; Lớp 2: hòn đảo trại; Lớp 3: gradient overlay đè 20% chân đảo
     if (screen) {
-        screen.style.backgroundImage = "url('assets/images_webp/ui/bg_game_all.jpg')";
+        screen.style.backgroundImage = "url('assets/images_webp/ui/bg_game_all.webp')";
         screen.style.backgroundPosition = "center top";
         screen.style.backgroundRepeat = "no-repeat";
         screen.style.backgroundSize = "cover";
@@ -5220,6 +5220,7 @@ function renderMyCampScene() {
             var initialW = petConfig.state1Width || petConfig.standWidth || petConfig.idleWidth || 60;
 
             html += '<div id="' + elemId + '" class="mycamp-item mycamp-anim-item mycamp-pet mycamp-pet-' + activePetId + '" data-pet-id="' + activePetId + '" style="' + petStyle + '" title="' + (petConfig.name || '') + '">';
+            html += '<div class="mycamp-pet-shadow" aria-hidden="true"></div>';
             if (hasSheet) {
                 var activeS = s1Sheet || s2Sheet;
                 html += '<canvas id="' + elemId + '-canvas" class="mycamp-prop-img" style="display:block;width:' + initialW + 'px;height:auto;pointer-events:none;" width="' + activeS.frameWidth + '" height="' + activeS.frameHeight + '"></canvas>';

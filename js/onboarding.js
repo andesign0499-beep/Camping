@@ -1023,7 +1023,7 @@
     // =========================================================================
     var INTRO_STORY_SLIDES = [
         {
-            src: 'assets/images_webp/ui/intro1.jpg',
+            src: 'assets/images_webp/ui/intro1.webp',
             mood: 'calm',
             titleKey: 'npc.intro_slide1_title',
             textKey: 'npc.intro_slide1_text',
@@ -1031,7 +1031,7 @@
             fallbackText: 'Giữa đồi thông yên bình, chú chó Golden đã tự tay dựng nên một khu trại ấm áp dưới ánh trăng...'
         },
         {
-            src: 'assets/images_webp/ui/intro2.jpg',
+            src: 'assets/images_webp/ui/intro2.webp',
             mood: 'warm',
             titleKey: 'npc.intro_slide2_title',
             textKey: 'npc.intro_slide2_text',
@@ -1039,7 +1039,7 @@
             fallbackText: 'Mỗi tối, bạn bè khắp rừng lại ghé chơi, quây quần nướng tiệc và trò chuyện rôm rả bên bếp lửa.'
         },
         {
-            src: 'assets/images_webp/ui/intro3.jpg',
+            src: 'assets/images_webp/ui/intro3.webp',
             mood: 'storm',
             titleKey: 'npc.intro_slide3_title',
             textKey: 'npc.intro_slide3_text',
@@ -1047,7 +1047,7 @@
             fallbackText: 'Nhưng rồi một đêm giông sét ập tới! Mưa lớn trút xuống khiến buổi tiệc của cả nhóm náo loạn...'
         },
         {
-            src: 'assets/images_webp/ui/intro4.jpg',
+            src: 'assets/images_webp/ui/intro4.webp',
             mood: 'windstorm',
             titleKey: 'npc.intro_slide4_title',
             textKey: 'npc.intro_slide4_text',
