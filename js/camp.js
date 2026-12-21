@@ -2658,7 +2658,6 @@ function openDailyPassModal() {
                     '<img src="assets/images_webp/ui/icon_check.webp" class="dp-tile-check-icon" alt="✓">';
             } else {
                 innerHtml =
-                    '<div class="dp-tile-lid" aria-hidden="true"><span class="dp-lid-notch"></span></div>' +
                     (isClaimable ? '<div class="dp-claim-halo" aria-hidden="true"></div>' : '') +
                     '<div class="dp-tile-label-stack">' +
                         '<span class="dp-tile-word">' + dayWord + '</span>' +

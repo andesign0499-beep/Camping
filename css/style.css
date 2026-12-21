@@ -9415,10 +9415,10 @@ button.hint-pulse {
     margin: 2px 0;
 }
 
-/* Lưới 7 ngày thu gọn 2 hàng x 4 cột (Ngày 1..6 bên trái, Ngày 7 cao 2 hàng bên phải) — Tông cam gỗ chủ đạo #cf8755 */
+/* Lưới 7 ngày thu gọn 2 hàng x 4 cột (Ngày 1..6 bên trái, Ngày 7 cao 2 hàng bên phải) — Dùng bộ ảnh nền gỗ daily_bg1..3.webp */
 .dp-7day-simple-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr) 1.34fr;
+    grid-template-columns: repeat(3, 1fr) 1.35fr;
     grid-template-rows: repeat(2, auto);
     gap: 8px;
     padding: 4px 2px 2px 2px;
@@ -9426,8 +9426,8 @@ button.hint-pulse {
 
 .dp-gift-tile {
     position: relative;
-    aspect-ratio: 1 / 1.02;
-    border-radius: 13px;
+    aspect-ratio: 235 / 258;
+    border-radius: 0;
     border: none;
     outline: none;
     padding: 0;
@@ -9439,10 +9439,13 @@ button.hint-pulse {
     justify-content: center;
     overflow: visible;
     box-sizing: border-box;
-    --tile-bg: linear-gradient(180deg, #d89262 0%, #cf8755 55%, #c17947 100%);
-    --tile-lid: linear-gradient(180deg, #e19f70 0%, #d48c5a 100%);
-    --tile-lip: #9e5d30;
+    background-color: transparent;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
+    box-shadow: none;
     --tile-stroke: #683816;
+    filter: drop-shadow(0 3px 4px rgba(62, 32, 12, 0.24));
     transition: transform 0.15s cubic-bezier(0.2, 0.9, 0.3, 1), filter 0.18s ease;
 }
 
@@ -9450,65 +9453,31 @@ button.hint-pulse {
     transform: scale(0.94);
 }
 
-/* Ô lớn Ngày 7 nằm bên phải, cao bằng trọn 2 hàng */
+/* Ngày 1..6 CHƯA NHẬN: Ảnh nền gỗ đóng daily_bg1.webp */
+.dp-gift-tile:not(.is-claimed) {
+    background-image: url('../assets/images_webp/ui/daily_bg1.webp');
+    padding: 27% 6% 8% 6%;
+}
+
+/* Ô lớn Ngày 7 nằm bên phải, cao bằng trọn 2 hàng: Ảnh nền vàng rực daily_bg3.webp */
 .dp-gift-tile.day-grand {
     grid-column: 4;
     grid-row: 1 / span 2;
     aspect-ratio: auto;
     height: 100%;
     min-height: 100%;
-    border-radius: 14px;
-    --tile-bg: linear-gradient(180deg, #da9565 0%, #cf8755 55%, #be7644 100%);
-    --tile-lid: linear-gradient(180deg, #e3a274 0%, #d58e5c 100%);
-    --tile-lip: #9a592c;
-    --tile-stroke: #683816;
-}
-
-.dp-gift-tile:not(.is-claimed) {
-    background: var(--tile-bg);
-    box-shadow:
-        0 3.5px 0 var(--tile-lip),
-        0 5px 8px rgba(62, 32, 12, 0.2),
-        inset 0 0 0 1.2px rgba(255, 255, 255, 0.24);
-    padding-top: 12px;
+    background-image: url('../assets/images_webp/ui/daily_bg3.webp');
+    --tile-stroke: #7a4408;
 }
 
 .dp-gift-tile.day-grand:not(.is-claimed) {
-    padding-top: 18px;
+    background-image: url('../assets/images_webp/ui/daily_bg3.webp');
+    padding: 20% 8% 10% 8%;
 }
 
-/* Nắp hộp quà phía trên có rãnh khuyết giữa */
+/* Ẩn nắp hộp vẽ bằng CSS cũ vì bộ ảnh daily_bg1..3.webp đã có sẵn thanh nắp gỗ */
 .dp-tile-lid {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 17px;
-    border-radius: 13px 13px 4px 4px;
-    background: var(--tile-lid);
-    box-shadow:
-        0 2.5px 0 rgba(0, 0, 0, 0.14),
-        inset 0 1.5px 1px rgba(255, 255, 255, 0.52);
-    overflow: hidden;
-    pointer-events: none;
-    z-index: 2;
-}
-
-.dp-gift-tile.day-grand .dp-tile-lid {
-    height: 24px;
-    border-radius: 14px 14px 5px 5px;
-}
-
-.dp-lid-notch {
-    position: absolute;
-    top: -4px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 13px;
-    height: 7.5px;
-    border-radius: 0 0 8px 8px;
-    background: rgba(252, 243, 227, 0.92);
-    box-shadow: inset 0 -1px 1px rgba(0, 0, 0, 0.15);
+    display: none;
 }
 
 /* Vòng sáng lan tỏa cho ô hôm nay có thể bấm mở ngay */
@@ -9517,11 +9486,11 @@ button.hint-pulse {
     width: 52px;
     height: 52px;
     border-radius: 50%;
-    top: 56%;
+    top: 60%;
     left: 50%;
     transform: translate(-50%, -50%);
-    background: radial-gradient(circle, rgba(255, 255, 255, 0.52) 0%, rgba(255, 255, 255, 0.2) 48%, rgba(255, 255, 255, 0) 72%);
-    box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.12);
+    background: radial-gradient(circle, rgba(255, 248, 196, 0.58) 0%, rgba(255, 213, 79, 0.24) 48%, rgba(255, 213, 79, 0) 72%);
+    box-shadow: 0 0 0 4px rgba(255, 232, 130, 0.16);
     pointer-events: none;
     z-index: 1;
     animation: dpHaloPulse 1.35s ease-in-out infinite alternate;
@@ -9529,12 +9498,8 @@ button.hint-pulse {
 
 .dp-gift-tile.is-claimable,
 .dp-gift-tile.day-grand.is-claimable {
-    --tile-bg: linear-gradient(180deg, #8ccf34 0%, #7dc026 55%, #6ead1b 100%);
-    --tile-lid: linear-gradient(180deg, #9ad943 0%, #84c72d 100%);
-    --tile-lip: #528710;
-    --tile-stroke: #345808;
     animation: dpTileReadyBounce 1.35s ease-in-out infinite alternate;
-    filter: drop-shadow(0 0 7px rgba(125, 192, 38, 0.55));
+    filter: brightness(1.07) drop-shadow(0 0 8px rgba(255, 206, 56, 0.88));
 }
 
 @keyframes dpHaloPulse {
@@ -9594,18 +9559,21 @@ button.hint-pulse {
     margin-top: 1px;
 }
 
-/* Trạng thái ĐÃ NHẬN: Hộp mở lõm nền kem đào, CĂN GIỮA tuyệt đối cả Icon & Số lượng */
+/* Trạng thái ĐÃ NHẬN: Ngày 1..6 dùng khung giấy kem khâu chỉ daily_bg2.webp; Ngày 7 giữ khung vàng daily_bg3.webp */
 .dp-gift-tile.is-claimed {
-    background: linear-gradient(180deg, #ecd0b1 0%, #f7e6d1 42%, #fcf2e6 100%);
-    border: 1.8px solid #e2c19e;
-    box-shadow:
-        inset 0 2.5px 5px rgba(145, 95, 48, 0.2),
-        0 1px 0 rgba(255, 255, 255, 0.85);
-    padding: 4px;
+    background-image: url('../assets/images_webp/ui/daily_bg2.webp');
+    border: none;
+    box-shadow: none;
+    padding: 27% 8% 10% 8%;
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: default;
+}
+
+.dp-gift-tile.day-grand.is-claimed {
+    background-image: url('../assets/images_webp/ui/daily_bg3.webp');
+    padding: 21% 8% 10% 8%;
 }
 
 .dp-open-rw-group {
@@ -9613,7 +9581,7 @@ button.hint-pulse {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 5px;
+    gap: 4px;
     width: 100%;
     height: 100%;
     margin: 0 auto;
@@ -9630,8 +9598,8 @@ button.hint-pulse {
 }
 
 .dp-open-rw-img {
-    width: 34px;
-    height: 34px;
+    width: 28px;
+    height: 28px;
     object-fit: contain;
     display: block;
     margin: 0 auto;
