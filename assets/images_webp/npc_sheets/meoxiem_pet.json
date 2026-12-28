@@ -1,0 +1,147 @@
+﻿{
+    "meta":  {
+                 "image":  "meoxiem_pet.webp",
+                 "format":  "WebP",
+                 "size":  {
+                              "w":  572,
+                              "h":  880
+                          },
+                 "scale":  1,
+                 "totalFrames":  16,
+                 "frameWidth":  143,
+                 "frameHeight":  220,
+                 "columns":  4,
+                 "rows":  4,
+                 "fps":  8
+             },
+    "frames":  [
+                   {
+                       "name":  "meoxiem_pet1",
+                       "index":  0,
+                       "x":  0,
+                       "y":  0,
+                       "width":  143,
+                       "height":  220
+                   },
+                   {
+                       "name":  "meoxiem_pet2",
+                       "index":  1,
+                       "x":  143,
+                       "y":  0,
+                       "width":  143,
+                       "height":  220
+                   },
+                   {
+                       "name":  "meoxiem_pet3",
+                       "index":  2,
+                       "x":  286,
+                       "y":  0,
+                       "width":  143,
+                       "height":  220
+                   },
+                   {
+                       "name":  "meoxiem_pet4",
+                       "index":  3,
+                       "x":  429,
+                       "y":  0,
+                       "width":  143,
+                       "height":  220
+                   },
+                   {
+                       "name":  "meoxiem_pet5",
+                       "index":  4,
+                       "x":  0,
+                       "y":  220,
+                       "width":  143,
+                       "height":  220
+                   },
+                   {
+                       "name":  "meoxiem_pet6",
+                       "index":  5,
+                       "x":  143,
+                       "y":  220,
+                       "width":  143,
+                       "height":  220
+                   },
+                   {
+                       "name":  "meoxiem_pet7",
+                       "index":  6,
+                       "x":  286,
+                       "y":  220,
+                       "width":  143,
+                       "height":  220
+                   },
+                   {
+                       "name":  "meoxiem_pet8",
+                       "index":  7,
+                       "x":  429,
+                       "y":  220,
+                       "width":  143,
+                       "height":  220
+                   },
+                   {
+                       "name":  "meoxiem_pet9",
+                       "index":  8,
+                       "x":  0,
+                       "y":  440,
+                       "width":  143,
+                       "height":  220
+                   },
+                   {
+                       "name":  "meoxiem_pet10",
+                       "index":  9,
+                       "x":  143,
+                       "y":  440,
+                       "width":  143,
+                       "height":  220
+                   },
+                   {
+                       "name":  "meoxiem_pet11",
+                       "index":  10,
+                       "x":  286,
+                       "y":  440,
+                       "width":  143,
+                       "height":  220
+                   },
+                   {
+                       "name":  "meoxiem_pet12",
+                       "index":  11,
+                       "x":  429,
+                       "y":  440,
+                       "width":  143,
+                       "height":  220
+                   },
+                   {
+                       "name":  "meoxiem_pet13",
+                       "index":  12,
+                       "x":  0,
+                       "y":  660,
+                       "width":  143,
+                       "height":  220
+                   },
+                   {
+                       "name":  "meoxiem_pet14",
+                       "index":  13,
+                       "x":  143,
+                       "y":  660,
+                       "width":  143,
+                       "height":  220
+                   },
+                   {
+                       "name":  "meoxiem_pet15",
+                       "index":  14,
+                       "x":  286,
+                       "y":  660,
+                       "width":  143,
+                       "height":  220
+                   },
+                   {
+                       "name":  "meoxiem_pet16",
+                       "index":  15,
+                       "x":  429,
+                       "y":  660,
+                       "width":  143,
+                       "height":  220
+                   }
+               ]
+}

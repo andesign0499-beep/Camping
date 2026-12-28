@@ -1,0 +1,147 @@
+﻿{
+    "meta":  {
+                 "image":  "meoxiem_jump.webp",
+                 "format":  "WebP",
+                 "size":  {
+                              "w":  700,
+                              "h":  992
+                          },
+                 "scale":  1,
+                 "totalFrames":  16,
+                 "frameWidth":  175,
+                 "frameHeight":  248,
+                 "columns":  4,
+                 "rows":  4,
+                 "fps":  8
+             },
+    "frames":  [
+                   {
+                       "name":  "meoxiem_jump1",
+                       "index":  0,
+                       "x":  0,
+                       "y":  0,
+                       "width":  175,
+                       "height":  248
+                   },
+                   {
+                       "name":  "meoxiem_jump2",
+                       "index":  1,
+                       "x":  175,
+                       "y":  0,
+                       "width":  175,
+                       "height":  248
+                   },
+                   {
+                       "name":  "meoxiem_jump3",
+                       "index":  2,
+                       "x":  350,
+                       "y":  0,
+                       "width":  175,
+                       "height":  248
+                   },
+                   {
+                       "name":  "meoxiem_jump4",
+                       "index":  3,
+                       "x":  525,
+                       "y":  0,
+                       "width":  175,
+                       "height":  248
+                   },
+                   {
+                       "name":  "meoxiem_jump5",
+                       "index":  4,
+                       "x":  0,
+                       "y":  248,
+                       "width":  175,
+                       "height":  248
+                   },
+                   {
+                       "name":  "meoxiem_jump6",
+                       "index":  5,
+                       "x":  175,
+                       "y":  248,
+                       "width":  175,
+                       "height":  248
+                   },
+                   {
+                       "name":  "meoxiem_jump7",
+                       "index":  6,
+                       "x":  350,
+                       "y":  248,
+                       "width":  175,
+                       "height":  248
+                   },
+                   {
+                       "name":  "meoxiem_jump8",
+                       "index":  7,
+                       "x":  525,
+                       "y":  248,
+                       "width":  175,
+                       "height":  248
+                   },
+                   {
+                       "name":  "meoxiem_jump9",
+                       "index":  8,
+                       "x":  0,
+                       "y":  496,
+                       "width":  175,
+                       "height":  248
+                   },
+                   {
+                       "name":  "meoxiem_jump10",
+                       "index":  9,
+                       "x":  175,
+                       "y":  496,
+                       "width":  175,
+                       "height":  248
+                   },
+                   {
+                       "name":  "meoxiem_jump11",
+                       "index":  10,
+                       "x":  350,
+                       "y":  496,
+                       "width":  175,
+                       "height":  248
+                   },
+                   {
+                       "name":  "meoxiem_jump12",
+                       "index":  11,
+                       "x":  525,
+                       "y":  496,
+                       "width":  175,
+                       "height":  248
+                   },
+                   {
+                       "name":  "meoxiem_jump13",
+                       "index":  12,
+                       "x":  0,
+                       "y":  744,
+                       "width":  175,
+                       "height":  248
+                   },
+                   {
+                       "name":  "meoxiem_jump14",
+                       "index":  13,
+                       "x":  175,
+                       "y":  744,
+                       "width":  175,
+                       "height":  248
+                   },
+                   {
+                       "name":  "meoxiem_jump15",
+                       "index":  14,
+                       "x":  350,
+                       "y":  744,
+                       "width":  175,
+                       "height":  248
+                   },
+                   {
+                       "name":  "meoxiem_jump16",
+                       "index":  15,
+                       "x":  525,
+                       "y":  744,
+                       "width":  175,
+                       "height":  248
+                   }
+               ]
+}

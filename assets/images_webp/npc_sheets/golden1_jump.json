@@ -1,0 +1,147 @@
+﻿{
+    "meta":  {
+                 "image":  "golden1_jump.webp",
+                 "format":  "WebP",
+                 "size":  {
+                              "w":  720,
+                              "h":  1008
+                          },
+                 "scale":  1,
+                 "totalFrames":  16,
+                 "frameWidth":  180,
+                 "frameHeight":  252,
+                 "columns":  4,
+                 "rows":  4,
+                 "fps":  8
+             },
+    "frames":  [
+                   {
+                       "name":  "golden1_jump1",
+                       "index":  0,
+                       "x":  0,
+                       "y":  0,
+                       "width":  180,
+                       "height":  252
+                   },
+                   {
+                       "name":  "golden1_jump2",
+                       "index":  1,
+                       "x":  180,
+                       "y":  0,
+                       "width":  180,
+                       "height":  252
+                   },
+                   {
+                       "name":  "golden1_jump3",
+                       "index":  2,
+                       "x":  360,
+                       "y":  0,
+                       "width":  180,
+                       "height":  252
+                   },
+                   {
+                       "name":  "golden1_jump4",
+                       "index":  3,
+                       "x":  540,
+                       "y":  0,
+                       "width":  180,
+                       "height":  252
+                   },
+                   {
+                       "name":  "golden1_jump5",
+                       "index":  4,
+                       "x":  0,
+                       "y":  252,
+                       "width":  180,
+                       "height":  252
+                   },
+                   {
+                       "name":  "golden1_jump6",
+                       "index":  5,
+                       "x":  180,
+                       "y":  252,
+                       "width":  180,
+                       "height":  252
+                   },
+                   {
+                       "name":  "golden1_jump7",
+                       "index":  6,
+                       "x":  360,
+                       "y":  252,
+                       "width":  180,
+                       "height":  252
+                   },
+                   {
+                       "name":  "golden1_jump8",
+                       "index":  7,
+                       "x":  540,
+                       "y":  252,
+                       "width":  180,
+                       "height":  252
+                   },
+                   {
+                       "name":  "golden1_jump9",
+                       "index":  8,
+                       "x":  0,
+                       "y":  504,
+                       "width":  180,
+                       "height":  252
+                   },
+                   {
+                       "name":  "golden1_jump10",
+                       "index":  9,
+                       "x":  180,
+                       "y":  504,
+                       "width":  180,
+                       "height":  252
+                   },
+                   {
+                       "name":  "golden1_jump11",
+                       "index":  10,
+                       "x":  360,
+                       "y":  504,
+                       "width":  180,
+                       "height":  252
+                   },
+                   {
+                       "name":  "golden1_jump12",
+                       "index":  11,
+                       "x":  540,
+                       "y":  504,
+                       "width":  180,
+                       "height":  252
+                   },
+                   {
+                       "name":  "golden1_jump13",
+                       "index":  12,
+                       "x":  0,
+                       "y":  756,
+                       "width":  180,
+                       "height":  252
+                   },
+                   {
+                       "name":  "golden1_jump14",
+                       "index":  13,
+                       "x":  180,
+                       "y":  756,
+                       "width":  180,
+                       "height":  252
+                   },
+                   {
+                       "name":  "golden1_jump15",
+                       "index":  14,
+                       "x":  360,
+                       "y":  756,
+                       "width":  180,
+                       "height":  252
+                   },
+                   {
+                       "name":  "golden1_jump16",
+                       "index":  15,
+                       "x":  540,
+                       "y":  756,
+                       "width":  180,
+                       "height":  252
+                   }
+               ]
+}
