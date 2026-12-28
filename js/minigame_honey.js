@@ -107,9 +107,6 @@
         if (typeof SAVE.minigameTickets.honey !== 'number' || SAVE.minigameTickets.honey < 0) {
             SAVE.minigameTickets.honey = 0;
         }
-        if ((SAVE.playerLevel || 1) < 4 && SAVE.minigameTickets.honey > 0) {
-            SAVE.minigameTickets.honey = 0;
-        }
         if (typeof SAVE.minigameTickets.honeyStage !== 'number' || SAVE.minigameTickets.honeyStage < 1) {
             SAVE.minigameTickets.honeyStage = 1;
         }
@@ -1372,19 +1369,10 @@
 
         function grantHoneyRewards(multiplier) {
             var mul = multiplier || 1;
-            var energyGain = (isEasyTutorialRun ? 40 : 35) * mul;
-            var goldGain = (isEasyTutorialRun ? 35 : 20) * mul;
+            var goldGain = 500 * mul;
             var gemGain = 3 * mul;
+            var boosterGain = 1 * mul;
 
-            if (isEasyTutorialRun && typeof ONBOARDING !== 'undefined' && typeof ONBOARDING.ensureState === 'function') {
-                ONBOARDING.ensureState().honeyFirstEasyDone = true;
-            }
-
-            if (typeof playerEnergy !== 'undefined') {
-                var eCap = (typeof getEnergyOverflowCap === 'function') ? getEnergyOverflowCap() : 999;
-                playerEnergy = Math.min(eCap, playerEnergy + energyGain);
-                if (typeof SAVE !== 'undefined' && SAVE) SAVE.energy = playerEnergy;
-            }
             if (typeof playerCoins !== 'undefined') {
                 playerCoins += goldGain;
                 if (typeof SAVE !== 'undefined' && SAVE) SAVE.coins = playerCoins;
@@ -1393,14 +1381,23 @@
                 playerGems += gemGain;
                 if (typeof SAVE !== 'undefined' && SAVE) SAVE.gems = playerGems;
             }
+            if (typeof SAVE !== 'undefined' && SAVE) {
+                if (!SAVE.mahjong) SAVE.mahjong = { level: 1, highestCleared: 0, boosters: { undo: 3, shuffle: 3, hint: 3 } };
+                if (!SAVE.mahjong.boosters) SAVE.mahjong.boosters = { undo: 3, shuffle: 3, hint: 3 };
+                SAVE.mahjong.boosters.undo = (SAVE.mahjong.boosters.undo || 0) + boosterGain;
+                SAVE.mahjong.boosters.shuffle = (SAVE.mahjong.boosters.shuffle || 0) + boosterGain;
+                SAVE.mahjong.boosters.hint = (SAVE.mahjong.boosters.hint || 0) + boosterGain;
+            }
 
             if (state.useTickets) {
                 st.honeyStage = (st.honeyStage || 1) + 1;
                 st.honeyWins = (typeof st.honeyWins === 'number' ? st.honeyWins : 0) + 1;
             }
-            flushCollectedPickupsToPouch(false);
             if (typeof updateUIStats === 'function') updateUIStats();
-            if (typeof saveGame === 'function') saveGame();
+            if (typeof window.MAHJONG !== 'undefined' && typeof window.MAHJONG.refreshHud === 'function') {
+                window.MAHJONG.refreshHud();
+            }
+            if (typeof saveGame === 'function') saveGame(true);
 
             closeHoneyMinigame();
             updateTicketHUD();
@@ -1408,27 +1405,21 @@
             var mgBtn = document.getElementById('btn-minigame-entry');
             var anchorEl = (mgBtn && mgBtn.style.display !== 'none')
                 ? mgBtn
-                : (document.getElementById('btn-daily-pass') || document.getElementById('grid-board') || document.body);
+                : (document.getElementById('btn-daily-pass') || document.body);
             if (typeof spawnFlyingCurrency === 'function') {
-                spawnFlyingCurrency(anchorEl, 'energy', energyGain);
                 spawnFlyingCurrency(anchorEl, 'gold', Math.min(90, goldGain));
                 spawnFlyingCurrency(anchorEl, 'ruby', gemGain);
             }
             if (typeof showToast === 'function') {
-                showToast('Thu hoạch Mật Ong: +' + energyGain + '⚡, +' + goldGain.toLocaleString('vi-VN') + ' Vàng, +' + gemGain + ' Kim cương!');
+                showToast('Thu hoạch Mật Ong: +' + goldGain.toLocaleString('vi-VN') + ' Vàng, +' + gemGain + ' Kim cương & +' + boosterGain + ' bộ Trợ giúp!');
             }
         }
 
         function showWinResultCard() {
             if (!resultLayerEl) return;
-            var baseEnergy = isEasyTutorialRun ? 40 : 35;
-            var baseGold = isEasyTutorialRun ? 35 : 20;
+            var baseGold = 500;
             var baseGem = 3;
-
-            var pickupRwChips = (state.collectedPickups || []).map(function (pid) {
-                var pLv = parseInt(String(pid).split('_lv')[1], 10) || 2;
-                return '<div class="honey-win-rw-chip"><img src="' + getRewardItemImgSrc(pid) + '" alt=""><span>Lv.' + pLv + '</span></div>';
-            }).join('');
+            var baseBooster = 1;
 
             resultLayerEl.style.display = 'flex';
             resultLayerEl.innerHTML = buildHoneyKemModalHtml(
@@ -1437,10 +1428,9 @@
                     '<img src="' + SCENE_IMAGES_SRC.catWin + '" class="honey-result-cat-img is-win" alt="Mèo lấy được mật">' +
                     '<div class="honey-result-sub">Tuyệt đỉnh! Bạn đã khéo léo vượt qua đội hình đàn ong và lấy trọn mật vàng óng!<br><b>Thời gian: ' + formatRecordTime(state.lastClearTimeSec) + '</b>' + (state.isNewRecord ? ' <span style="color:var(--popup-status-warning-text, #9C5918);font-weight:600;">(Kỷ lục mới!)</span>' : ' • Kỷ lục: ' + formatRecordTime(st.honeyBestTimeSec)) + '</div>' +
                     '<div class="honey-win-rewards">' +
-                        '<div class="honey-win-rw-chip"><img src="assets/images_webp/ui/icon_nangluong.webp" alt=""><span>+' + baseEnergy + '</span></div>' +
                         '<div class="honey-win-rw-chip"><img src="assets/images_webp/ui/icon_glod.webp" alt=""><span>+' + baseGold.toLocaleString('vi-VN') + '</span></div>' +
                         '<div class="honey-win-rw-chip"><img src="assets/images_webp/ui/icon_ruby.webp" alt=""><span>+' + baseGem + '</span></div>' +
-                        pickupRwChips +
+                        '<div class="honey-win-rw-chip"><img src="assets/images_webp/mahjong/icon_hint.webp" alt=""><span>+' + baseBooster + ' Bộ</span></div>' +
                     '</div>' +
                 '</div>' +
                 '<div class="honey-result-actions">' +

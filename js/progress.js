@@ -4,7 +4,7 @@
 
 // ---------- LƯU / TẢI (localStorage) ----------
 var SAVE_KEY = 'mergeCamping_save_v1';
-var ECON_VERSION = 3; // Tăng khi cân bằng lại kinh tế để chuyển đổi save cũ (Kinh tế Vàng x10 & Thưởng Combo)
+var ECON_VERSION = 4; // v4: Tăng đơn vị Vàng ×10 toàn game (nhân 10 giá & thưởng Vàng, giữ nguyên tỷ lệ cân bằng)
 
 // ---------- NĂNG LƯỢNG DÙNG CHUNG GIỮA CÁC MÀN (PERSISTENT ENERGY) ----------
 // Năng lượng đọc từ js/config.js. Người chơi bắt đầu với startEnergy,
@@ -70,6 +70,7 @@ function defaultSave() {
         persistentBoard: null,
         totalOrdersDelivered: 0,
         coins: initCoins,
+        cards: 0,
         gems: initGems,
         energy: initEnergy,
         econVer: ECON_VERSION,
@@ -87,6 +88,8 @@ function defaultSave() {
         activeDecors: [],
         campItems: [],
         campItemsMigrated: false,
+        campQuestProgress: 0,
+        campPendingEquip: [],
         myCampEquipped: {},
         myCampUnequipped: {},
         myCampManualEquipped: {},
@@ -97,6 +100,7 @@ function defaultSave() {
         campStorageCap: 4,
         campStorageAdProgress: {},
         minigameTickets: { honey: 0, honeyStage: 1, honeyWins: 0, honeyBestTimeSec: 0 },
+        mahjong: { level: 1, highestCleared: 0, boosters: { undo: 3, shuffle: 3, hint: 3 }, dailyDoneDate: '', dailyTrophies: 0, totalPairsMatched: 0 },
         onboarding: null,
         starterPackBought: false,
         ads: { day: todayKey(), energy: 0, gem: 0, coin: 0, mystery: 0, bubble: 0, rescue: 0, dailyGemClaimed: false },
@@ -202,6 +206,9 @@ function loadSave() {
             if (s.slot1ChairRepeat && (typeof s.slot1ChairRepeat !== 'object' || !s.slot1ChairRepeat.itemId)) s.slot1ChairRepeat = null;
             if (typeof s.slot1RestCooldown !== 'number' || s.slot1RestCooldown < 0) s.slot1RestCooldown = 0;
             if (!s.itemCompletedCounts || typeof s.itemCompletedCounts !== 'object') s.itemCompletedCounts = {};
+            if (typeof s.cards !== 'number' || !isFinite(s.cards) || s.cards < 0) s.cards = 0;
+            if (typeof s.campQuestProgress !== 'number' || !isFinite(s.campQuestProgress) || s.campQuestProgress < 0) s.campQuestProgress = 0;
+            if (!Array.isArray(s.campPendingEquip)) s.campPendingEquip = [];
             if (!s.npcQuestCursor || typeof s.npcQuestCursor !== 'object') s.npcQuestCursor = {};
             if (!Array.isArray(s.allHistoricalOrderedItems)) s.allHistoricalOrderedItems = [];
             if (Array.isArray(s.slot1CompletedIds)) {
@@ -273,6 +280,9 @@ function loadSave() {
             if (typeof s.minigameTickets.honeyStage !== 'number' || s.minigameTickets.honeyStage < 1) {
                 s.minigameTickets.honeyStage = 1;
             }
+            if (!s.mahjong || typeof s.mahjong !== 'object') {
+                s.mahjong = { level: 1, highestCleared: 0, boosters: { undo: 3, shuffle: 3, hint: 3 }, dailyDoneDate: '', dailyTrophies: 0, totalPairsMatched: 0 };
+            }
             if (s.onboarding && typeof s.onboarding !== 'object') {
                 s.onboarding = null;
             }
@@ -311,14 +321,19 @@ function loadSave() {
             }
             if (typeof s.gems !== 'number') s.gems = 8;
             if (typeof s.lastEnergyTs !== 'number') s.lastEnergyTs = Date.now();
-            // Chuyển đổi save sang nền kinh tế Vàng x10
+            // Chuyển đổi save sang nền kinh tế Vàng ×10 (v4): chỉ nhân 10 số Vàng hiện có, giữ nguyên Kim Cương & tiến trình
             if (s.econVer !== ECON_VERSION) {
+                var prevVer = s.econVer || 0;
                 s.econVer = ECON_VERSION;
                 var defCoins = (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.initialProfile) ? GAME_CONFIG.initialProfile.coins : 0;
-                s.coins = Math.max(defCoins, (s.coins || 0) * 10);
-                s.gems = Math.min(Math.max(s.gems || 8, 8), 50);
-                s.energy = START_ENERGY;
-                s.lastEnergyTs = Date.now();
+                if (prevVer === 3) {
+                    s.coins = Math.max(defCoins, Math.round((s.coins || 0) * 10));
+                } else {
+                    s.coins = Math.max(defCoins, Math.round((s.coins || 0) * 10));
+                    s.gems = Math.min(Math.max(s.gems || 8, 8), 50);
+                    s.energy = START_ENERGY;
+                    s.lastEnergyTs = Date.now();
+                }
             }
             if (typeof s.energy !== 'number' || isNaN(s.energy)) s.energy = START_ENERGY;
 
@@ -491,14 +506,14 @@ function importSyncCode(codeStr) {
 }
 
 // ---------- DANH SÁCH THÚ CƯNG ĐỒNG HÀNH (PETS - HIỂN THỊ 6 NPC CÓ ĐỦ 3 ANIMATION) ----------
-var PET_PRICE = 25;
+var PET_PRICE = 45;
 var PET_CHARACTERS = [
     { id: 'character01', name: 'Golden', img: 'assets/images_webp/ui/character01.webp', price: 0 },
-    { id: 'character04', name: 'Poodle', img: 'assets/images_webp/ui/character04.webp', price: 25 },
-    { id: 'character03', name: 'Bulldog', img: 'assets/images_webp/ui/character03.webp', price: 45 },
-    { id: 'character10', name: 'Ba Tư', img: 'assets/images_webp/ui/character10.webp', price: 90 },
-    { id: 'character07', name: 'Mèo Anh', img: 'assets/images_webp/ui/character07.webp', price: 180 },
-    { id: 'character06', name: 'Xiêm', img: 'assets/images_webp/ui/character06.webp', price: 250 }
+    { id: 'character04', name: 'Poodle', img: 'assets/images_webp/ui/character04.webp', price: 35 },
+    { id: 'character03', name: 'Bulldog', img: 'assets/images_webp/ui/character03.webp', price: 60 },
+    { id: 'character10', name: 'Ba Tư', img: 'assets/images_webp/ui/character10.webp', price: 95 },
+    { id: 'character07', name: 'Mèo Anh', img: 'assets/images_webp/ui/character07.webp', price: 140 },
+    { id: 'character06', name: 'Xiêm', img: 'assets/images_webp/ui/character06.webp', price: 190 }
 ];
 
 // ---------- HỒI NĂNG LƯỢNG TỰ ĐỘNG THEO THỜI GIAN THỰC (KỂ CẢ KHI TẮT GAME) ----------
@@ -1056,9 +1071,9 @@ var ITEM_CHAINS = [
     {
         line: 'ban', icon: '', title: 'Bàn Dã Ngoại',
         names: [
-            'Bàn Nhôm Vuông Mini', 'Bàn Vải Khung Gấp', 'Bàn Gỗ Xếp Chữ X', 'Bàn Xếp Chiến Thuật Xanh',
-            'Bàn Xếp Thổ Cẩm Dã Ngoại', 'Bàn Gỗ Nan Xếp Dã Ngoại', 'Bàn Gỗ Khung Hợp Kim', 'Bàn Nhôm Gấp Cắm Trại',
-            'Bàn Dã Ngoại Gỗ Sồi', 'Bàn Gỗ Óc Chó Chân Cao', 'Bàn Bếp IGT Đơn Đa Năng', 'Trạm Bếp Inox Glamping'
+            'Bàn Nhôm Mini', 'Bàn Xếp Khay Lưới', 'Bàn Vải Xanh Rêu', 'Bàn Xếp Thổ Cẩm',
+            'Bàn Gỗ Xanh Rêu', 'Bàn Nan Hợp Kim', 'Bàn Gỗ Chân X', 'Bàn Gỗ Sồi',
+            'Bàn Bếp IGT Đơn', 'Trạm Bếp Chậu Rửa', 'Trạm Bếp Treo Đồ', 'Bếp Đảo Hoàng Gia'
         ]
     },
     {
@@ -1072,9 +1087,9 @@ var ITEM_CHAINS = [
     {
         line: 'trai', icon: '', title: 'Lều Trại Trú Ngụ',
         names: [
-            'Cọc Ghim Lều Xanh', 'Cuộn Dây Dù Căng Lều', 'Bộ Khung Cọc Lều', 'Lều Vòm Mini Cam Xanh',
-            'Lều Vòm Cắm Trại Xanh Rêu', 'Lều Chữ A Vải Vàng', 'Lều Vòm Gia Đình Nâu', 'Lều Đường Hầm Gia Đình',
-            'Lều Chuông Bell Glamping', 'Lều Vòm Cầu Geodesic', 'Lều Mái Vòm Sàn Gỗ Đèn LED', 'Biệt Thự Lều Safari Hoàng Gia'
+            'Cọc Ghim Lều', 'Cuộn Dây Dù Lều', 'Khung Cọc Lều', 'Lều Vòm Mini',
+            'Lều Vòm Xanh Rêu', 'Lều Chữ A Vàng', 'Lều Gia Đình Nâu', 'Lều Đường Hầm',
+            'Lều Chuông Bell', 'Lều Vòm Geodesic', 'Lều Vòm Đèn LED', 'Biệt Thự Safari'
         ]
     },
     {
@@ -1088,16 +1103,16 @@ var ITEM_CHAINS = [
     {
         line: 'ghe', icon: '', title: 'Ghế Nghỉ Ngơi',
         names: [
-            'Ghế Đôn Xếp Cầu Vồng', 'Ghế Xếp Mini Xanh Ngọc', 'Ghế Xếp Vải Bố Màu Cát', 'Ghế Xếp Xanh Rêu Tay Vịn',
-            'Ghế Xếp Thổ Cẩm Dã Ngoại', 'Ghế Xếp Siêu Nhẹ Khung Cong', 'Ghế Xếp Xanh Navy Cao Cấp', 'Ghế Gỗ Đệm Nâu Cổ Điển',
-            'Ghế Khung Gỗ Vải Kem', 'Ghế Đạo Diễn Đỏ Trắng', 'Ghế Tựa Cao Khung Bạc', 'Ghế Đạo Diễn Glamping Đỏ'
+            'Ghế Đôn Cầu Vồng', 'Ghế Mini Xanh', 'Ghế Vải Màu Cát', 'Ghế Xanh Tay Vịn',
+            'Ghế Xếp Thổ Cẩm', 'Ghế Khung Cong', 'Ghế Xếp Xanh Navy', 'Ghế Gỗ Đệm Nâu',
+            'Ghế Gỗ Vải Kem', 'Ghế Đạo Diễn Đỏ', 'Ghế Tựa Cao Nâu', 'Ghế Glamping Đỏ'
         ]
     },
     {
         line: 'bep', icon: '', title: 'Lửa & Bếp Trại',
         names: [
             'Nhánh Củi Khô', 'Khúc Gỗ Tròn', 'Bó Củi Buộc Dây', 'Hố Đá Xếp Củi',
-            'Đống Củi Trại Vòng Đá', 'Lửa Trại Rực Hồng'
+            'Đống Củi Vòng Đá', 'Lửa Trại Rực Hồng'
         ]
     },
     {
@@ -1110,9 +1125,9 @@ var ITEM_CHAINS = [
     {
         line: 'congcu', icon: '', title: 'Chiếu Sáng Dã Ngoại',
         names: [
-            'Bóng Đèn Treo Lều', 'Đèn Pin Cầm Tay', 'Dây Đèn LED Đom Đóm', 'Đèn Lồng Sạc Dã Ngoại',
-            'Đèn Bảng LED Dã Ngoại', 'Đèn Bão Dã Ngoại Cam', 'Đèn Bão Xanh Rêu Cổ Điển', 'Đèn Bão Đỏ Cổ Điển',
-            'Đèn Măng-Xông Quân Đội', 'Đèn Măng-Xông Chụp Bạc', 'Đèn Măng-Xông Đồng Vàng', 'Đèn Măng-Xông Hoàng Gia'
+            'Bóng Đèn Lều', 'Đèn Pin Cầm Tay', 'Dây Đèn Đom Đóm', 'Đèn Lồng Sạc',
+            'Đèn Bảng LED', 'Đèn Bão Màu Cam', 'Đèn Bão Xanh Rêu', 'Đèn Bão Cổ Điển',
+            'Đèn Măng-Xông Rêu', 'Đèn Chụp Bạc', 'Đèn Đồng Vàng', 'Đèn Hoàng Gia'
         ]
     },
     {
@@ -1294,7 +1309,7 @@ function getChainBookReward(line) {
     return {
         energy: (cfg && typeof cfg.energy === 'number') ? cfg.energy : 30,
         gems: (cfg && typeof cfg.gems === 'number') ? cfg.gems : 5,
-        coins: (cfg && typeof cfg.coins === 'number') ? cfg.coins : 300
+        coins: (cfg && typeof cfg.coins === 'number') ? cfg.coins : 150
     };
 }
 
@@ -1353,24 +1368,31 @@ function countUnclaimedBookRewards() {
 // HỆ THỐNG THƯỞNG ĐIỂM DANH MỖI NGÀY (7 NGÀY + MỐC 8/15/22/30 NGÀY)
 // ==========================================
 function getDailyPassConfig() {
-    if (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.dailyPass) return GAME_CONFIG.dailyPass;
-    return {
+    var baseCfg = (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.dailyPass) ? GAME_CONFIG.dailyPass : {
         cycleDurationDays: 7,
         sevenDayRewards: [
-            { day: 1, title: 'Ngày 1', energy: 0,   coins: 8,  gems: 0 },
-            { day: 2, title: 'Ngày 2', energy: 40,  coins: 0,  gems: 0 },
-            { day: 3, title: 'Ngày 3', energy: 0,   coins: 0,  gems: 8 },
-            { day: 4, title: 'Ngày 4', energy: 0,   coins: 16, gems: 0 },
-            { day: 5, title: 'Ngày 5', energy: 60,  coins: 0,  gems: 0 },
-            { day: 6, title: 'Ngày 6', energy: 0,   coins: 0,  gems: 15 },
-            { day: 7, title: 'Ngày 7', energy: 100, coins: 35, gems: 25, isGrand: true }
+            { day: 1, title: 'Ngày 1', energy: 0,   coins: 450,  gems: 0 },
+            { day: 2, title: 'Ngày 2', energy: 0,   coins: 650,  gems: 0 },
+            { day: 3, title: 'Ngày 3', energy: 0,   coins: 0,    gems: 6 },
+            { day: 4, title: 'Ngày 4', energy: 0,   coins: 950,  gems: 0 },
+            { day: 5, title: 'Ngày 5', energy: 0,   coins: 1300, gems: 0 },
+            { day: 6, title: 'Ngày 6', energy: 0,   coins: 0,    gems: 12 },
+            { day: 7, title: 'Ngày 7', energy: 0,   coins: 2200, gems: 20, isGrand: true }
         ],
         dailyTasks: [
-            { id: 'merge_25', type: 'merge', target: 25, title: 'Ghép vật phẩm 25 lần', energy: 20, coins: 5, gems: 0 },
-            { id: 'order_3',  type: 'order', target: 3,  title: 'Hoàn thành 3 đơn hàng NPC', energy: 15, coins: 8, gems: 2 },
-            { id: 'camp_1',   type: 'camp',  target: 1,  title: 'Vuốt ve thú cưng ở Trại', energy: 20, coins: 5, gems: 2 }
+            { id: 'merge_25', type: 'merge', target: 15, title: 'Ghép 15 cặp thẻ cắm trại', energy: 0, coins: 350, gems: 0 },
+            { id: 'order_3',  type: 'order', target: 2,  title: 'Hoàn thành 2 màn Mahjong', energy: 0, coins: 550, gems: 2 },
+            { id: 'camp_1',   type: 'camp',  target: 1,  title: 'Vuốt ve thú cưng ở Trại', energy: 0, coins: 300, gems: 2 }
         ]
     };
+    var ecoMult = (typeof window !== 'undefined' && typeof window.getCampEconomyScale === 'function')
+        ? Math.max(1, window.getCampEconomyScale() * 0.72)
+        : 1;
+    var scaledSeven = (baseCfg.sevenDayRewards || []).map(function (it) {
+        var c = it.coins > 0 ? (Math.round((it.coins * ecoMult) / 50) * 50) : 0;
+        return Object.assign({}, it, { coins: c });
+    });
+    return Object.assign({}, baseCfg, { sevenDayRewards: scaledSeven });
 }
 
 function ensureDailyPassState() {
@@ -1476,21 +1498,13 @@ function recordDailyTaskProgress(type, amount) {
 function countUnclaimedDailyPassRewards() {
     var dp = ensureDailyPassState();
     if (!dp) return 0;
-    var cfg = getDailyPassConfig();
     var count = 0;
 
+    // Chỉ đếm quà Điểm Danh 7 Ngày chưa nhận (đã gỡ phần Nhiệm Vụ Ngày)
     var unlockedDays = dp.loginDaysUnlocked || 1;
     for (var d = 1; d <= unlockedDays; d++) {
         if (!dp.claimedDays[d]) count++;
     }
-
-    var tasks = cfg.dailyTasks || [];
-    tasks.forEach(function (t) {
-        var cur = dp.progress[t.type] || 0;
-        if (cur >= t.target && !dp.claimedTasks[t.id]) {
-            count++;
-        }
-    });
 
     return count;
 }

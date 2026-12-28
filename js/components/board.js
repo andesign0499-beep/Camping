@@ -3031,7 +3031,7 @@ function updateMyCampNotifyBadge() {
         : (typeof ONBOARDING !== 'undefined' && ONBOARDING && typeof ONBOARDING.hasEarnedTableChairTent === 'function' ? ONBOARDING.hasEarnedTableChairTent() : false);
     if (petFeatureUnlocked && typeof SAVE !== 'undefined' && SAVE) {
         var cfg = (typeof MYCAMP_CONFIG !== 'undefined' && MYCAMP_CONFIG) ? MYCAMP_CONFIG : null;
-        var cdMin = (cfg && cfg.petReward && cfg.petReward.cooldownMinutes) ? cfg.petReward.cooldownMinutes : 10;
+        var cdMin = (cfg && cfg.petReward && cfg.petReward.cooldownMinutes) ? cfg.petReward.cooldownMinutes : 60;
         var elapsed = Date.now() - (SAVE.lastPetRewardTime || 0);
         if (elapsed >= cdMin * 60 * 1000) total += 1;
     }

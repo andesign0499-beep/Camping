@@ -42,9 +42,13 @@
     var campFireflyEmitter = null;
     var campExtraEmitters = [];
     var campSunbeams = [];
-    var campWaterContainer = null;
-    var campWaterState = { key: '', streams: [], twinkles: [], mists: [] };
-    var waterStreakTex = null;
+    var campWaterCanvas = null;
+    var campWaterCtx = null;
+    var campWaterSize = { w: 460, h: 569, dpr: 1 };
+    var campWaterState = { key: '', streams: [], twinkles: [], mists: [], debug: false };
+    var waterStreakCanvas = null;
+    var waterTwinkleCanvas = null;
+    var waterMistCanvas = null;
     var lastEquippedSnapshot = {};
 
     var softDotTex = null;
@@ -607,23 +611,85 @@
     // =========================================================================
     var _waterPt = { x: 0, y: 0, ang: 0 };
 
-    function ensureWaterTexture() {
-        if (waterStreakTex || typeof PIXI === 'undefined') return;
-        var c = document.createElement('canvas');
-        c.width = 64;
-        c.height = 12;
-        var ctx = c.getContext('2d');
-        ctx.translate(32, 6);
-        ctx.scale(1, 6 / 32);
-        var g = ctx.createRadialGradient(0, 0, 0, 0, 0, 32);
-        g.addColorStop(0, 'rgba(255, 255, 255, 1)');
-        g.addColorStop(0.4, 'rgba(232, 250, 255, 0.6)');
-        g.addColorStop(1, 'rgba(255, 255, 255, 0)');
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(0, 0, 32, 0, Math.PI * 2);
-        ctx.fill();
-        waterStreakTex = PIXI.Texture.from(c);
+    function ensureWaterTextures2D() {
+        if (!waterStreakCanvas) {
+            var c = document.createElement('canvas');
+            c.width = 64;
+            c.height = 12;
+            var ctx = c.getContext('2d');
+            ctx.translate(32, 6);
+            ctx.scale(1, 6 / 32);
+            var g = ctx.createRadialGradient(0, 0, 0, 0, 0, 32);
+            g.addColorStop(0, 'rgba(255, 255, 255, 1)');
+            g.addColorStop(0.4, 'rgba(232, 250, 255, 0.6)');
+            g.addColorStop(1, 'rgba(255, 255, 255, 0)');
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.arc(0, 0, 32, 0, Math.PI * 2);
+            ctx.fill();
+            waterStreakCanvas = c;
+        }
+        if (!waterTwinkleCanvas) {
+            var ct = document.createElement('canvas');
+            ct.width = 36;
+            ct.height = 36;
+            var ctxt = ct.getContext('2d');
+            ctxt.translate(18, 18);
+            var gt = ctxt.createRadialGradient(0, 0, 1, 0, 0, 16);
+            gt.addColorStop(0, 'rgba(232, 250, 255, 1)');
+            gt.addColorStop(0.5, 'rgba(232, 250, 255, 0.92)');
+            gt.addColorStop(1, 'rgba(232, 250, 255, 0)');
+            ctxt.fillStyle = gt;
+            ctxt.beginPath();
+            for (var i = 0; i < 4; i++) {
+                ctxt.rotate(Math.PI / 2);
+                ctxt.moveTo(0, 0);
+                ctxt.quadraticCurveTo(2.4, -3.5, 0, -15);
+                ctxt.quadraticCurveTo(-2.4, -3.5, 0, 0);
+            }
+            ctxt.fill();
+            ctxt.beginPath();
+            ctxt.arc(0, 0, 3.5, 0, Math.PI * 2);
+            ctxt.fill();
+            waterTwinkleCanvas = ct;
+        }
+        if (!waterMistCanvas) {
+            var cm = document.createElement('canvas');
+            cm.width = 48;
+            cm.height = 48;
+            var ctxm = cm.getContext('2d');
+            var gm = ctxm.createRadialGradient(24, 24, 2, 24, 24, 20);
+            gm.addColorStop(0, 'rgba(255, 255, 255, 0.45)');
+            gm.addColorStop(0.55, 'rgba(236, 239, 241, 0.22)');
+            gm.addColorStop(1, 'rgba(255, 255, 255, 0)');
+            ctxm.fillStyle = gm;
+            ctxm.beginPath();
+            ctxm.arc(24, 24, 20, 0, Math.PI * 2);
+            ctxm.fill();
+            waterMistCanvas = cm;
+        }
+    }
+
+    function ensureCampWaterCanvas(stageEl, w, h) {
+        if (!stageEl) return null;
+        var dpr = Math.min(window.devicePixelRatio || 1, 2);
+        if (!campWaterCanvas) {
+            campWaterCanvas = document.createElement('canvas');
+            campWaterCanvas.id = 'mycamp-water-canvas';
+            campWaterCtx = campWaterCanvas.getContext('2d');
+        }
+        if (campWaterSize.w !== w || campWaterSize.h !== h || campWaterSize.dpr !== dpr || campWaterCanvas.width !== Math.round(w * dpr)) {
+            campWaterSize = { w: w, h: h, dpr: dpr };
+            campWaterCanvas.width = Math.round(w * dpr);
+            campWaterCanvas.height = Math.round(h * dpr);
+        }
+        // Đặt z-index: 2 để sóng/thác nước CHỈ nằm ngay trên lớp đảo (.mycamp-bg-img z-index: 1),
+        // luôn nằm dưới mây, cầu gỗ, thuyền SUP, lều, bàn ghế và toàn bộ NPC!
+        campWaterCanvas.style.cssText = 'position:absolute;left:0;top:0;width:' + w + 'px;height:' + h + 'px;pointer-events:none;z-index:2;';
+        if (campWaterCanvas.parentNode !== stageEl) {
+            stageEl.appendChild(campWaterCanvas);
+        }
+        return campWaterCtx;
     }
 
     function samplePolyline(st, u) {
@@ -652,8 +718,15 @@
     }
 
     function buildCampWaterFlow() {
-        if (!campApp || !campWaterContainer || typeof PIXI === 'undefined') return;
-        var cfgAll = (typeof MYCAMP_CONFIG !== 'undefined' && MYCAMP_CONFIG && MYCAMP_CONFIG.waterFlow) ? MYCAMP_CONFIG.waterFlow : null;
+        var stageEl = document.getElementById('mycamp-stage');
+        var cfg = (typeof MYCAMP_CONFIG !== 'undefined' && MYCAMP_CONFIG) ? MYCAMP_CONFIG : {};
+        var bgCfg = cfg.background || {};
+        var w = bgCfg.width || 460;
+        var h = bgCfg.height || 569;
+        var ctx = ensureCampWaterCanvas(stageEl, w, h);
+        if (!ctx) return;
+
+        var cfgAll = (cfg && cfg.waterFlow) ? cfg.waterFlow : null;
         var bgImg = document.getElementById('mycamp-bg-img');
         var src = bgImg ? String(bgImg.getAttribute('src') || '') : '';
         var sceneKey = '';
@@ -665,18 +738,17 @@
         var stateKey = sceneKey ? (sceneKey + '|' + (cfgAll.debug ? 1 : 0)) : '';
         if (campWaterState.key === stateKey) return;
 
-        campWaterContainer.removeChildren();
-        campWaterState = { key: stateKey, streams: [], twinkles: [], mists: [] };
-        if (!sceneKey) return;
+        campWaterState = { key: stateKey, streams: [], twinkles: [], mists: [], debug: !!(cfgAll && cfgAll.debug) };
+        if (!sceneKey) {
+            ctx.setTransform(campWaterSize.dpr, 0, 0, campWaterSize.dpr, 0, 0);
+            ctx.clearRect(0, 0, campWaterSize.w, campWaterSize.h);
+            return;
+        }
 
-        ensureParticleTextures();
-        ensureWaterTexture();
-        if (!waterStreakTex) return;
+        ensureWaterTextures2D();
 
-        var bgCfg = (typeof MYCAMP_CONFIG !== 'undefined' && MYCAMP_CONFIG && MYCAMP_CONFIG.background) ? MYCAMP_CONFIG.background : {};
-        var sc = (bgCfg.width || 460) / (cfgAll.refWidth || 800);
+        var sc = w / (cfgAll.refWidth || 800);
         var scene = cfgAll.scenes[sceneKey];
-        var blendAdd = (PIXI.BLEND_MODES && PIXI.BLEND_MODES.ADD !== undefined) ? PIXI.BLEND_MODES.ADD : 1;
 
         (scene.streams || []).forEach(function (sd) {
             if (!sd.points || sd.points.length < 2) return;
@@ -699,27 +771,17 @@
             };
             var count = sd.count || 10;
             for (var gi = 0; gi < count; gi++) {
-                var spr = new PIXI.Sprite(waterStreakTex);
-                spr.anchor.set(0.5);
-                spr.blendMode = blendAdd;
-                spr.alpha = 0;
-                campWaterContainer.addChild(spr);
-                var g = { sprite: spr };
+                var g = {};
                 rollWaterGlint(g, st, true);
                 st.glints.push(g);
             }
-            // Điểm lấp lánh nhấp nháy như nắng phản chiếu mặt nước
             var twCount = sd.twinkles || 0;
             for (var ti = 0; ti < twCount; ti++) {
-                var tsp = new PIXI.Sprite(sparkTex);
-                tsp.anchor.set(0.5);
-                tsp.blendMode = blendAdd;
-                tsp.tint = 0xE8FAFF;
-                tsp.alpha = 0;
-                campWaterContainer.addChild(tsp);
                 campWaterState.twinkles.push({
-                    sprite: tsp,
                     st: st,
+                    x: 0,
+                    y: 0,
+                    rot: 0,
                     phase: Math.random() * Math.PI * 2,
                     rate: 1.3 + Math.random() * 1.4,
                     cycle: -1,
@@ -732,12 +794,7 @@
         (scene.mists || []).forEach(function (md) {
             var n = md.count || 4;
             for (var mi = 0; mi < n; mi++) {
-                var puff = new PIXI.Sprite(smokeTex);
-                puff.anchor.set(0.5);
-                puff.alpha = 0;
-                campWaterContainer.addChild(puff);
                 campWaterState.mists.push({
-                    sprite: puff,
                     x: md.x * sc,
                     y: md.y * sc,
                     radius: (md.radius || 22) * sc,
@@ -747,24 +804,18 @@
                 });
             }
         });
-
-        if (cfgAll.debug) {
-            var dbg = new PIXI.Graphics();
-            (scene.streams || []).forEach(function (sd) {
-                dbg.lineStyle(2, 0xff0000, 0.9);
-                sd.points.forEach(function (p, i) {
-                    if (i === 0) dbg.moveTo(p[0] * sc, p[1] * sc);
-                    else dbg.lineTo(p[0] * sc, p[1] * sc);
-                });
-            });
-            campWaterContainer.addChild(dbg);
-        }
     }
 
     function updateCampWaterFlow(dtSec, elapsed) {
+        var ctx = campWaterCtx;
+        if (!ctx) return;
         var ws = campWaterState;
+        ctx.setTransform(campWaterSize.dpr, 0, 0, campWaterSize.dpr, 0, 0);
+        ctx.clearRect(0, 0, campWaterSize.w, campWaterSize.h);
         if (!ws || !ws.key) return;
 
+        // 1. Dòng sóng/vệt nước chảy (Additive)
+        ctx.globalCompositeOperation = 'lighter';
         for (var si = 0; si < ws.streams.length; si++) {
             var st = ws.streams[si];
             for (var gi = 0; gi < st.glints.length; gi++) {
@@ -776,17 +827,19 @@
                 var nx = -Math.sin(p.ang);
                 var ny = Math.cos(p.ang);
                 var wob = Math.sin(elapsed * 2.2 + g.phase) * 1.1;
-                var spr = g.sprite;
-                spr.x = p.x + nx * (g.off + wob);
-                spr.y = p.y + ny * (g.off + wob);
-                spr.rotation = p.ang;
-                spr.scale.x = g.length / 64;
-                spr.scale.y = g.thick / 12;
                 var env = Math.pow(Math.max(0, Math.sin(Math.PI * t)), 0.7);
-                spr.alpha = st.alpha * env * (0.65 + 0.35 * Math.sin(elapsed * 3.1 + g.phase));
+                var alpha = st.alpha * env * (0.65 + 0.35 * Math.sin(elapsed * 3.1 + g.phase));
+                if (alpha <= 0.01) continue;
+                ctx.save();
+                ctx.translate(p.x + nx * (g.off + wob), p.y + ny * (g.off + wob));
+                ctx.rotate(p.ang);
+                ctx.globalAlpha = Math.min(1, alpha);
+                ctx.drawImage(waterStreakCanvas, -g.length * 0.5, -g.thick * 0.5, g.length, g.thick);
+                ctx.restore();
             }
         }
 
+        // 2. Điểm lấp lánh mặt nước (Additive)
         for (var ti = 0; ti < ws.twinkles.length; ti++) {
             var tw = ws.twinkles[ti];
             var ph = elapsed * tw.rate + tw.phase;
@@ -796,25 +849,50 @@
                 var tu = Math.random() * tw.st.len;
                 var tp = samplePolyline(tw.st, tu);
                 var toff = (Math.random() - 0.5) * tw.st.width * 0.7;
-                tw.sprite.x = tp.x - Math.sin(tp.ang) * toff;
-                tw.sprite.y = tp.y + Math.cos(tp.ang) * toff;
-                tw.sprite.rotation = Math.random() * 1.2;
+                tw.x = tp.x - Math.sin(tp.ang) * toff;
+                tw.y = tp.y + Math.cos(tp.ang) * toff;
+                tw.rot = Math.random() * 1.2;
             }
             var s = Math.sin(ph);
             var glow = s > 0 ? Math.pow(s, 3) : 0;
-            tw.sprite.alpha = glow * 0.9;
-            var sz = tw.size * (0.55 + 0.45 * glow) / 36;
-            tw.sprite.scale.set(sz);
+            if (glow <= 0.005) continue;
+            var szPx = tw.size * (0.55 + 0.45 * glow);
+            ctx.save();
+            ctx.translate(tw.x, tw.y);
+            ctx.rotate(tw.rot);
+            ctx.globalAlpha = Math.min(1, glow * 0.9);
+            ctx.drawImage(waterTwinkleCanvas, -szPx * 0.5, -szPx * 0.5, szPx, szPx);
+            ctx.restore();
         }
 
+        // 3. Sương / bọt nước chân thác (Normal blend)
+        ctx.globalCompositeOperation = 'source-over';
         for (var mi = 0; mi < ws.mists.length; mi++) {
             var m = ws.mists[mi];
             var mt = ((elapsed / m.life) + m.phase) % 1;
-            m.sprite.x = m.x + m.drift * mt;
-            m.sprite.y = m.y - 16 * mt;
-            m.sprite.scale.set((m.radius * (0.55 + 0.95 * mt)) / 24);
-            m.sprite.alpha = 0.8 * Math.sin(Math.PI * mt);
+            var mAlpha = 0.8 * Math.sin(Math.PI * mt);
+            if (mAlpha <= 0.01) continue;
+            var d = m.radius * (0.55 + 0.95 * mt) * 2;
+            ctx.globalAlpha = Math.min(1, mAlpha);
+            ctx.drawImage(waterMistCanvas, (m.x + m.drift * mt) - d * 0.5, (m.y - 16 * mt) - d * 0.5, d, d);
         }
+
+        // 4. Đường debug nếu bật MYCAMP_CONFIG.waterFlow.debug
+        if (ws.debug) {
+            ctx.globalAlpha = 0.9;
+            ctx.strokeStyle = '#ff0000';
+            ctx.lineWidth = 2;
+            for (var di = 0; di < ws.streams.length; di++) {
+                var dst = ws.streams[di];
+                ctx.beginPath();
+                for (var pi = 0; pi < dst.pts.length; pi++) {
+                    if (pi === 0) ctx.moveTo(dst.pts[pi].x, dst.pts[pi].y);
+                    else ctx.lineTo(dst.pts[pi].x, dst.pts[pi].y);
+                }
+                ctx.stroke();
+            }
+        }
+        ctx.globalAlpha = 1;
     }
 
     function initOrUpdateCampPixiEffects() {
@@ -847,9 +925,7 @@
 
                 campSunbeamContainer = new PIXI.Container();
                 campParticleContainer = new PIXI.Container();
-                campWaterContainer = new PIXI.Container();
 
-                campApp.stage.addChild(campWaterContainer);
                 campApp.stage.addChild(campSunbeamContainer);
                 campApp.stage.addChild(campParticleContainer);
 
@@ -1532,8 +1608,15 @@
         var droppedAny = false;
 
         if (forceDropSlotKey) {
-            gsapDropCampItemOnIsland(forceDropSlotKey);
-            droppedAny = true;
+            var forcedList = Array.isArray(forceDropSlotKey)
+                ? forceDropSlotKey
+                : (forceDropSlotKey === 'chair' ? ['chair1', 'chair2'] : [forceDropSlotKey]);
+            forcedList.forEach(function (sk) {
+                if (sk) {
+                    gsapDropCampItemOnIsland(sk);
+                    droppedAny = true;
+                }
+            });
         } else {
             slots.forEach(function (sk) {
                 var curVal = eq[sk];

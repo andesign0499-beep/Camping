@@ -223,18 +223,18 @@ var GAME_CONFIG = {
                 { id: 'golden_q1',  title: 'Dọn Bãi Cỏ Ven Suối',       items: ['trai_lv2', 'ban_lv2'],              dialogue: 'Chầm chậm thôi, từng cọc lều một nhé! Cùng mình dựng góc trại đầu tiên nào!' },
                 { id: 'golden_q2',  title: 'Ghế Nghỉ Hướng Đạo (1/2)',  items: ['ghe_lv3', 'trai_lv3'],              dialogue: 'Tuyệt lắm bạn ơi! Ghép chiếc ghế xếp đầu tiên để nghỉ chân bên bờ suối nhé!' },
                 { id: 'golden_q3',  title: 'Bàn Trà Gỗ Xếp Nhỏ',        items: ['ban_lv3', 'ghe_lv2'],               dialogue: 'Có thêm chiếc bàn xếp nhỏ bên ghế vải là bày được bình nước mát rồi!' },
-                { id: 'golden_q4',  title: 'Bạt Tăng Che Nắng Sớm',     items: ['trai_lv4'],                         dialogue: 'Tuyệt lắm bạn ơi! Căng tấm bạt tăng che nắng đầu tiên cho bãi cỏ ven suối nào!' },
-                { id: 'golden_q5',  title: 'Bàn Gỗ Cuộn Ven Suối',      items: ['ban_lv4', 'trai_lv2'],              dialogue: 'Có chiếc bàn gỗ cuộn này, khách ghé thăm sẽ có chỗ bày đồ thật gọn gàng!' },
+                { id: 'golden_q4',  title: 'Lều Vòm Mini Đầu Tiên',     items: ['trai_lv4'],                         dialogue: 'Tuyệt lắm bạn ơi! Dựng chiếc lều vòm mini cam xanh đầu tiên cho bãi cỏ ven suối nào!' },
+                { id: 'golden_q5',  title: 'Bàn Thổ Cẩm Ven Suối',      items: ['ban_lv4', 'trai_lv2'],              dialogue: 'Có chiếc bàn xếp thổ cẩm này, khách ghé thăm sẽ có chỗ bày đồ thật nổi bật!' },
                 { id: 'golden_q6',  title: 'Đôi Ghế Tay Vịn (1/2)',     items: ['ghe_lv4', 'trai_lv5'],              dialogue: 'Chầm chậm thôi! Mình nâng cấp lên ghế có tay vịn ngồi ngắm suối cho êm nhé!' },
                 { id: 'golden_q7',  title: 'Ghế Nghỉ Hướng Đạo (2/2)',  items: ['ghe_lv3', 'ban_lv5'],               dialogue: 'Thêm 1 chiếc ghế xếp giống hệt nữa là đủ bộ đôi ghế đẹp cho khu trại rồi!' },
                 { id: 'golden_q8',  title: 'Góc Trại Xanh Mát',         items: ['trai_lv3', 'tham_lv2'],             dialogue: 'Trải thêm tấm thảm nhỏ bên cọc lều cho góc nghỉ trưa thật sạch sẽ nào!' },
                 { id: 'golden_q9',  title: 'Bàn Kèm Giá Lưới Tiện Lợi', items: ['ban_lv6', 'tham_lv3'],              dialogue: 'Kỹ năng hướng đạo cơ bản: Luôn giữ đồ đạc khô ráo trên bàn và thảm cách nhiệt!' },
-                { id: 'golden_q10', title: 'Cặp Ghế Câu Cá (1/2)',      items: ['ghe_lv5', 'trai_lv4'],              dialogue: 'Chuẩn bị ghế câu cá có khay để ngồi thư giãn bên dòng suối trong vắt nhé!' },
+                { id: 'golden_q10', title: 'Cặp Ghế Thổ Cẩm (1/2)',     items: ['ghe_lv5', 'trai_lv4'],              dialogue: 'Chuẩn bị ghế xếp thổ cẩm rực rỡ để ngồi thư giãn bên dòng suối trong vắt nhé!' },
                 { id: 'golden_q11', title: 'Đôi Ghế Tay Vịn (2/2)',     items: ['ghe_lv4', 'tham_lv4'],              dialogue: 'Tuyệt lắm bạn ơi! Chiếc ghế tay vịn thứ hai sẽ giúp bãi cỏ cân đối hoàn hảo!' },
                 { id: 'golden_q12', title: 'Lều Chữ A Chống Gió',       items: ['trai_lv6', 'ban_lv4'],              dialogue: 'Đêm rừng gió lớn mấy cũng yên tâm vì đã có lều chữ A kiên cố!' },
                 { id: 'golden_q13', title: 'Bàn Cắm Trại Đa Năng',      items: ['ban_lv7', 'trai_lv5'],              dialogue: 'Tuyệt lắm bạn ơi! Chiếc bàn đa năng này sẽ là tâm điểm của Lều Chính!' },
                 { id: 'golden_q14', title: 'Lều Gia Đình Vững Chãi',    items: ['trai_lv7', 'tham_lv5'],             dialogue: 'Khu Lều Chính & Bãi Cỏ Ven Suối của ông nội năm xưa đã hồi sinh rực rỡ rồi!' },
-                { id: 'golden_q15', title: 'Cặp Ghế Câu Cá & Biệt Thự', items: ['trai_lv8', 'ghe_lv5'],              dialogue: 'Tự hào về bạn quá! Mọi vị khách đến Thung Lũng Thông Xanh đều tìm thấy bình yên!' }
+                { id: 'golden_q15', title: 'Ghế Thổ Cẩm & Lều Đường Hầm',items: ['trai_lv8', 'ghe_lv5'],             dialogue: 'Tự hào về bạn quá! Mọi vị khách đến Thung Lũng Thông Xanh đều tìm thấy bình yên!' }
             ]
         },
 
@@ -262,15 +262,15 @@ var GAME_CONFIG = {
                 { id: 'poodle_q1',  title: 'Góc Ngồi Thư Giãn',          items: ['ghe_lv2', 'cafe_lv2'],              dialogue: 'Một góc Glamping chữa lành thì không thể thiếu chiếc ghế êm và hương cà phê sớm!' },
                 { id: 'poodle_q2',  title: 'Hương Cà Phê Thủ Công',      items: ['cafe_lv3', 'qua_lv2'],              dialogue: 'Tiếng cối xay cà phê thủ công hòa cùng hương cam tươi thật lãng mạn làm sao~' },
                 { id: 'poodle_q3',  title: 'Ấm Moka Pot Kiểu Ý',         items: ['cafe_lv4', 'an_lv2'],               dialogue: 'Đặt ấm Moka Pot bên chiếc bánh sừng bò nóng hổi, hương thơm lan tỏa khắp đồi thông!' },
-                { id: 'poodle_q4',  title: 'Bàn Trà Thổ Cẩm',            items: ['ban_lv5', 'qua_lv3'],               dialogue: 'Ôi, họa tiết thổ cẩm trên chiếc bàn này hợp với ánh nắng chiều bên bờ suối quá!' },
+                { id: 'poodle_q4',  title: 'Bàn Gỗ Nan Xanh Rêu',        items: ['ban_lv5', 'qua_lv3'],               dialogue: 'Ôi, mặt bàn gỗ nan xanh rêu này hợp với ánh nắng chiều bên bờ suối quá!' },
                 { id: 'poodle_q5',  title: 'Tách Cappuccino Nghệ Thuật', items: ['cafe_lv6', 'congcu_lv2'],           dialogue: 'Nhìn lớp bọt sữa Cappuccino mịn màng này xem, đúng chuẩn tiệc trà Glamping!' },
                 { id: 'poodle_q6',  title: 'Dây Đèn Đom Đóm Bờ Suối',    items: ['congcu_lv3', 'cafe_lv5'],           dialogue: 'Giăng dây đèn LED đom đóm vàng ấm lên, góc tiệc trà lung linh như tranh vẽ!' },
-                { id: 'poodle_q7',  title: 'Cặp Ghế Mặt Trăng (1/2)',    items: ['ghe_lv6', 'hoa_lv2'],               dialogue: 'Ghế Mặt Trăng Moon Chair tròn trịa êm ái là tuyệt tác cho góc thưởng trà!' },
+                { id: 'poodle_q7',  title: 'Ghế Khung Cong Siêu Nhẹ (1/2)',items: ['ghe_lv6', 'hoa_lv2'],             dialogue: 'Ghế xếp siêu nhẹ khung cong êm ái là tuyệt tác cho góc thưởng trà!' },
                 { id: 'poodle_q8',  title: 'Ánh Đèn Lồng Dịu Nhẹ',       items: ['congcu_lv4', 'hoa_lv3'],            dialogue: 'Ánh đèn lồng cam dịu nhẹ chiếu lên khóm hoa rừng thật nên thơ!' },
                 { id: 'poodle_q9',  title: 'Đèn Bão Cổ Điển Vintage',    items: ['congcu_lv6', 'cafe_lv7'],           dialogue: 'Ánh đèn bão cam cổ điển phản chiếu xuống mặt suối đẹp đến nao lòng!' },
                 { id: 'poodle_q10', title: 'Đôi Ghế Đạo Diễn (1/2)',     items: ['ghe_lv8', 'hoa_lv4'],               dialogue: 'Ghế Đạo Diễn cao cấp kết hợp hoa đồng nội tinh khôi — chuẩn mực thẩm mỹ!' },
                 { id: 'poodle_q11', title: 'Bình Hoa Oải Hương Tím',     items: ['hoa_lv6', 'cafe_lv8', 'congcu_lv5'],dialogue: 'Ôi, sắc tím hoa oải hương đặt cạnh ly cà phê sữa đá mới tinh tế làm sao!' },
-                { id: 'poodle_q12', title: 'Cặp Ghế Mặt Trăng (2/2)',    items: ['ghe_lv6', 'ghe_lv7'],               dialogue: 'Thêm chiếc Ghế Mặt Trăng thứ hai và ghế thư giãn cho đôi bạn tri kỷ!' },
+                { id: 'poodle_q12', title: 'Ghế Khung Cong Siêu Nhẹ (2/2)',items: ['ghe_lv6', 'ghe_lv7'],             dialogue: 'Thêm chiếc ghế khung cong thứ hai và ghế xanh navy cho đôi bạn tri kỷ!' },
                 { id: 'poodle_q13', title: 'Lều Chóp Bell Tent Cổ Tích', items: ['trai_lv9', 'congcu_lv8', 'hoa_lv5'],dialogue: 'Chiếc lều Bell Tent màu kem dưới ánh đèn bão đỏ là giấc mơ Glamping của đời mình!' },
                 { id: 'poodle_q14', title: 'Đôi Ghế Đạo Diễn (2/2)',     items: ['ghe_lv8', 'cafe_lv9'],              dialogue: 'Hoàn thiện cặp Ghế Đạo Diễn cùng ly trà trái cây nhiệt đới rực rỡ sắc màu!' },
                 { id: 'poodle_q15', title: 'Đại Tiệc Trà Hoa Thảo Mộc',  items: ['cafe_lv11', 'ghe_lv9'],             dialogue: 'Ấm trà hoa thảo mộc nóng và ghế nghỉ sang trọng — tuyệt tác chữa lành tâm hồn!' }
@@ -303,13 +303,13 @@ var GAME_CONFIG = {
                 { id: 'bulldog_q3',  title: 'Gia Cố Mặt Bàn Gỗ',          items: ['ban_lv3', 'an_lv5'],                dialogue: 'Bàn trại là phải chắc như bàn thạch! Xong đĩa Kimbap này anh đóng lại khung bàn ngay!' },
                 { id: 'bulldog_q4',  title: 'Pizza Nóng Bên Bếp Củi',     items: ['an_lv6', 'bep_lv3'],                dialogue: 'Hực! Pizza xúc xích phô mai kéo sợi nóng hổi đây, ăn một miếng là khỏe re!' },
                 { id: 'bulldog_q5',  title: 'Đồ Nghề Kỹ Sư Đêm',          items: ['antoan_lv4', 'congcu_lv4'],         dialogue: 'Cáp sạc bọc dù và đèn sạc phải bền bỉ thì ca trực đóng cầu đêm mới chuẩn được!' },
-                { id: 'bulldog_q6',  title: 'Bàn Chiến Thuật IGT',        items: ['ban_lv7', 'antoan_lv5'],            dialogue: 'Khung bàn chiến thuật IGT lắp ghép chuẩn từng milimet! Hàng chất lượng đấy!' },
+                { id: 'bulldog_q6',  title: 'Bàn Gỗ Vàng Chân Chữ X',    items: ['ban_lv7', 'antoan_lv5'],            dialogue: 'Khung bàn gỗ vàng chữ X lắp ghép chuẩn từng milimet! Hàng chất lượng đấy!' },
                 { id: 'bulldog_q7',  title: 'Pizza Hải Sản Đãi Cả Đội',   items: ['an_lv7', 'ban_lv6'],                dialogue: 'Cầu gỗ qua suối nối xong nhịp đầu rồi! Nướng ngay chiếc Pizza hải sản ăn mừng nào!' },
                 { id: 'bulldog_q8',  title: 'Xây Hố Đá Lửa Trại',         items: ['bep_lv4', 'antoan_lv6'],            dialogue: 'Cứ để anh xếp vòng đá lửa trại! Luôn để sẵn túi sơ cứu bên cạnh cho an toàn nhé!' },
                 { id: 'bulldog_q9',  title: 'Ngọn Lửa Trại & Hoa Rừng',   items: ['bep_lv6', 'an_lv8', 'hoa_lv3'],     dialogue: 'Lửa trại từ Gốc Cây bùng lên rồi! Nướng xiên cá viên bên khóm hoa mao lương vàng thôi!' },
                 { id: 'bulldog_q10', title: 'Lửa Trại & Đèn Khò Gas',     items: ['bep_lv6', 'antoan_lv7'],            dialogue: 'Có đèn khò gas mini này thì châm lò than hoa chỉ mất 30 giây! Gọn và chuẩn!' },
-                { id: 'bulldog_q11', title: 'Trạm Bếp Nấu Ăn Glamping',   items: ['ban_lv8', 'bep_lv6', 'an_lv9'],     dialogue: 'Trạm bếp gỗ kết hợp bếp nướng inox và xiên tôm sa tế — đúng tay nghề bếp trưởng!' },
-                { id: 'bulldog_q12', title: 'Bàn Tiệc Gỗ Sồi Hoàng Gia',  items: ['ban_lv9', 'bep_lv5'],               dialogue: 'Gỗ sồi nguyên khối anh tự tay bào nhẵn đấy! Bày tiệc nướng lên đây thì hết ý!' },
+                { id: 'bulldog_q11', title: 'Bàn Gỗ Sồi Nướng Tiệc',      items: ['ban_lv8', 'bep_lv6', 'an_lv9'],     dialogue: 'Bàn gỗ sồi vững chãi đặt cạnh lửa trại và xiên tôm sa tế — đúng tay nghề bếp trưởng!' },
+                { id: 'bulldog_q12', title: 'Bàn Bếp IGT Đơn Đa Năng',   items: ['ban_lv9', 'bep_lv5'],               dialogue: 'Bàn bếp IGT tích hợp bếp đơn gọn gàng! Bày tiệc nướng lên đây thì hết ý!' },
                 { id: 'bulldog_q13', title: 'Mực Nướng Sa Tế Đỏ Lửa',     items: ['an_lv10', 'bep_lv5'],               dialogue: 'Bếp nướng giữ nhiệt cực tốt, nướng mực tươi nguyên con thơm điếc mũi luôn!' },
                 { id: 'bulldog_q14', title: 'Hố Lửa Trại Rực Hồng',    items: ['bep_lv5', 'antoan_lv9'],            dialogue: 'Đỉnh cao lửa trại! Củi nung đỏ hồng, điện mặt trời sẵn sàng — chuẩn bài bếp trưởng!' },
                 { id: 'bulldog_q15', title: 'Ngọn Lửa Trại Bếp Trưởng Bulldog',items: ['bep_lv6'],                          dialogue: 'Cầu gỗ đã vững, ngọn lửa trại rực hồng đã cháy! Tự hào tay nghề anh em mình!' }
@@ -421,14 +421,14 @@ var GAME_CONFIG = {
                 { id: 'xiem_q5',  title: 'Ống Nhòm Quan Sát Tinh Vân',  items: ['cauca_lv7', 'congcu_lv9'],           dialogue: 'Qua ống nhòm xanh rêu và ánh đèn măng-xông, dải Ngân Hà hiện lên rõ từng chòm sao.' },
                 { id: 'xiem_q6',  title: 'Hạ Thủy Thuyền Kayak Vượt Thác',items: ['cauca_lv8', 'thucung_lv7'],        dialogue: 'Khoảnh khắc chinh phục! Hạ thủy thuyền Kayak cam vượt dòng thác thượng nguồn Đồi Thông Xanh!' },
                 { id: 'xiem_q7',  title: 'Lều Vòm Cầu Geodesic Ngắm Sao',items: ['trai_lv10', 'congcu_lv10'],         dialogue: 'Lều Dome kính thiên văn Geodesic giúp chúng ta nằm ngắm trọn vẹn bầu trời sao đêm!' },
-                { id: 'xiem_q8',  title: 'Đôi Ghế Bập Bênh Ngắm Sao (1/2)',items: ['ghe_lv10', 'thucung_lv8'],        dialogue: 'Ngả lưng trên ghế bập bênh nhâm nhi trà ấm và đếm sao băng cùng tôi nhé.' },
+                { id: 'xiem_q8',  title: 'Ghế Đạo Diễn Ngắm Sao (1/2)', items: ['ghe_lv10', 'thucung_lv8'],          dialogue: 'Ngả lưng trên ghế đạo diễn đỏ trắng nhâm nhi trà ấm và đếm sao băng cùng tôi nhé.' },
                 { id: 'xiem_q9',  title: 'Đèn Măng-Xông Đồng Săn Sao',  items: ['congcu_lv11', 'cauca_lv6'],          dialogue: 'Ánh sáng vàng dịu của đèn măng-xông đồng không làm lóa mắt khi quan sát thiên văn.' },
                 { id: 'xiem_q10', title: 'Lều Thổ Cẩm Cho Đội Thám Hiểm Nhí',items: ['thucung_lv11', 'cauca_lv7'],    dialogue: 'Đội thú cưng thám hiểm đã có chiếc lều thổ cẩm riêng bên cạnh đài quan sát!' },
                 { id: 'xiem_q11', title: 'Biệt Thự Vòm Đài Thiên Văn',  items: ['trai_lv11', 'cauca_lv8'],            dialogue: 'Biệt thự vòm sàn gỗ với dải đèn LED ấm áp — trạm dừng chân mơ ước trên Đỉnh Rừng Thông!' },
                 { id: 'xiem_q12', title: 'Đèn Cực Quang Thượng Hạng',   items: ['congcu_lv12'],                       dialogue: 'Kiệt tác ánh sáng! Chiếc đèn măng-xông hoàng gia tỏa sáng như dải cực quang giữa rừng đêm!' },
                 { id: 'xiem_q13', title: 'Bạn Đồng Hành Trên Đỉnh Cao', items: ['thucung_lv10', 'cauca_lv9'],         dialogue: 'Những người bạn nhỏ trên đỉnh núi cũng háo hức đón chờ cơn mưa sao băng đêm nay.' },
-                { id: 'xiem_q14', title: 'Đôi Ghế Bập Bênh Ngắm Sao (2/2)',items: ['ghe_lv10', 'tham_lv9'],           dialogue: 'Đủ hai chiếc ghế bập bênh trên Đài Thiên Văn rồi — nơi bầu trời gần mặt đất nhất!' },
-                { id: 'xiem_q15', title: 'Lâu Đài Cắm Trại Đỉnh Cao',   items: ['trai_lv12'],                         dialogue: 'Đỉnh cao thám hiểm! Bạn đã chinh phục trọn vẹn 6 Chương của Đồi Thông Xanh!' }
+                { id: 'xiem_q14', title: 'Ghế Đạo Diễn Ngắm Sao (2/2)', items: ['ghe_lv10', 'tham_lv9'],             dialogue: 'Đủ hai chiếc ghế đạo diễn trên Đài Thiên Văn rồi — nơi bầu trời gần mặt đất nhất!' },
+                { id: 'xiem_q15', title: 'Biệt Thự Lều Safari Hoàng Gia',items: ['trai_lv12'],                        dialogue: 'Đỉnh cao thám hiểm! Bạn đã chinh phục trọn vẹn 6 Chương của Đồi Thông Xanh!' }
             ]
         }
     },
@@ -447,22 +447,22 @@ var GAME_CONFIG = {
     // -------------------------------------------------------------------------
     initialProfile: {
         coins: 0,       // Vàng khởi đầu = 0 (kiếm từ đơn hàng để mua đồ dựng Trại)
-        gems: 25,       // Kim Cương khởi đầu
-        energy: 110     // Năng lượng khởi đầu đủ chơi mượt Lv.1 -> Lv.4-5
+        gems: 15,       // Kim Cương khởi đầu (cân bằng để tới lúc sắm đủ đồ Mở Tiệc ví vừa chạm đáy)
+        energy: 100     // Năng lượng khởi đầu vừa đủ nhịp chơi mở đầu
     },
 
     // -------------------------------------------------------------------------
     // 4. HỆ THỐNG NĂNG LƯỢNG (ENERGY SYSTEM - CÂN BẰNG CHO GAME THUẦN ADS)
     // -------------------------------------------------------------------------
     energy: {
-        startEnergy: 110,           // Năng lượng ban đầu khi tạo tài khoản
+        startEnergy: 100,           // Năng lượng ban đầu khi tạo tài khoản
         maxEnergyBase: 100,         // Năng lượng tối đa ở Level 1
         maxEnergyPerLevel: 2,       // Mỗi cấp độ tăng thêm +2 giới hạn năng lượng tối đa
         maxEnergyCap: 150,          // Giới hạn kịch trần thanh năng lượng tự hồi
-        regenIntervalSec: 60,       // Thời gian hồi phục 1 điểm Năng lượng: 60 giây (100 phút đầy bình 100⚡)
-        overflowCap: 999,           // Trần năng lượng tràn khi nhận thưởng (Ads/Rương/Lên cấp) vượt bình
-        levelUpEnergy: 30,          // Thưởng năng lượng mỗi lần lên cấp (cộng thẳng, có thể tràn bình)
-        levelUpCoinsBase: 5,        // Vàng lên cấp = 5 + 2 * cấp mới (cân bằng với đơn hàng 1-12 Vàng)
+        regenIntervalSec: 120,      // Thời gian hồi phục 1 điểm Năng lượng: 120 giây (30⚡/giờ chuẩn Merge-2)
+        overflowCap: 999,           // Trần năng lượng tràn khi nhận thưởng (Ads/Rương/Lên cấp/Mở Tiệc)
+        levelUpEnergy: 25,          // Thưởng năng lượng mỗi lần lên cấp
+        levelUpCoinsBase: 5,        // Vàng lên cấp = 5 + 2 * cấp mới
         levelUpCoinsPerLevel: 2,
         levelUpGems: 2,             // Kim cương mỗi cấp
         levelUpGemsMilestone: 5     // Kim cương ở mốc chia hết cho 5 (Lv.5, 10, 15...)
@@ -483,38 +483,38 @@ var GAME_CONFIG = {
         },
         rescue: {
             enabled: true,
-            amount: 25,             // Cứu trợ khẩn cấp 25⚡ khi hết sạch năng lượng
-            dailyLimit: 2           // Tối đa 2 lần/ngày (chống lặp vô hạn làm mất giá trị xem Ads)
+            amount: 20,             // Cứu trợ khẩn cấp 20⚡ khi hết sạch năng lượng
+            dailyLimit: 1           // Tối đa 1 lần/ngày để giữ giá trị xem Ads & Mở Tiệc
         }
     },
 
     // -------------------------------------------------------------------------
-    // 6. NGÂN HÀNG ĐỔI KIM CƯƠNG RA VÀNG (COIN EXCHANGE)
+    // 6. NGÂN HÀNG ĐỔI KIM CƯƠNG RA VÀNG (COIN EXCHANGE - CÂN BẰNG 1💎 ≈ 250-300🪙)
     // -------------------------------------------------------------------------
     coinExchangePacks: [
         {
             id: 'coin_pack_1',
             name: 'Túi Vàng Nhỏ',
-            coins: 1500,
+            coins: 1250,
             gemCost: 5,
             badge: null,
-            desc: 'Đổi từ 5 Kim Cương (1💎 = 300🪙)'
+            desc: 'Đổi từ 5 Kim Cương (1💎 = 250🪙)'
         },
         {
             id: 'coin_pack_2',
             name: 'Rương Vàng Lớn',
-            coins: 5000,
+            coins: 4200,
             gemCost: 15,
-            badge: 'TIẾT KIỆM 15%',
-            desc: 'Đổi từ 15 Kim Cương (1💎 = 333🪙)'
+            badge: 'TIẾT KIỆM +12%',
+            desc: 'Đổi từ 15 Kim Cương (1💎 = 280🪙)'
         },
         {
             id: 'coin_pack_3',
             name: 'Kho Vàng Hoàng Gia',
-            coins: 11000,
+            coins: 9000,
             gemCost: 30,
-            badge: 'SIÊU LỜI +22%',
-            desc: 'Đổi từ 30 Kim Cương (1💎 = 367🪙)'
+            badge: 'SIÊU LỜI +20%',
+            desc: 'Đổi từ 30 Kim Cương (1💎 = 300🪙)'
         }
     ],
 
@@ -854,7 +854,7 @@ var GAME_CONFIG = {
         chainCompletionReward: {
             energy: 30,
             gems: 5,
-            coins: 15
+            coins: 150
         }
     },
 
@@ -866,18 +866,18 @@ var GAME_CONFIG = {
     dailyPass: {
         cycleDurationDays: 7,
         sevenDayRewards: [
-            { day: 1, title: 'Ngày 1', energy: 0,   coins: 8,  gems: 0 },
-            { day: 2, title: 'Ngày 2', energy: 40,  coins: 0,  gems: 0 },
-            { day: 3, title: 'Ngày 3', energy: 0,   coins: 0,  gems: 8 },
-            { day: 4, title: 'Ngày 4', energy: 0,   coins: 16, gems: 0 },
-            { day: 5, title: 'Ngày 5', energy: 60,  coins: 0,  gems: 0 },
-            { day: 6, title: 'Ngày 6', energy: 0,   coins: 0,  gems: 15 },
-            { day: 7, title: 'Ngày 7', energy: 100, coins: 35, gems: 25, isGrand: true }
+            { day: 1, title: 'Ngày 1', energy: 0,   coins: 450,  gems: 0 },
+            { day: 2, title: 'Ngày 2', energy: 0,   coins: 650,  gems: 0 },
+            { day: 3, title: 'Ngày 3', energy: 0,   coins: 0,    gems: 6 },
+            { day: 4, title: 'Ngày 4', energy: 0,   coins: 950,  gems: 0 },
+            { day: 5, title: 'Ngày 5', energy: 0,   coins: 1300, gems: 0 },
+            { day: 6, title: 'Ngày 6', energy: 0,   coins: 0,    gems: 12 },
+            { day: 7, title: 'Ngày 7', energy: 0,   coins: 2200, gems: 20, isGrand: true }
         ],
         dailyTasks: [
-            { id: 'merge_25', type: 'merge', target: 25, title: 'Ghép vật phẩm 25 lần', energy: 20, coins: 5, gems: 0 },
-            { id: 'order_3',  type: 'order', target: 3,  title: 'Hoàn thành 3 đơn hàng NPC', energy: 15, coins: 8, gems: 2 },
-            { id: 'camp_1',   type: 'camp',  target: 1,  title: 'Vuốt ve thú cưng ở Trại', energy: 20, coins: 5, gems: 2 }
+            { id: 'merge_25', type: 'merge', target: 15, title: 'Ghép 15 cặp thẻ cắm trại', energy: 0, coins: 350, gems: 0 },
+            { id: 'order_3',  type: 'order', target: 2,  title: 'Hoàn thành 2 màn Mahjong', energy: 0, coins: 550, gems: 2 },
+            { id: 'camp_1',   type: 'camp',  target: 1,  title: 'Vuốt ve thú cưng ở Trại', energy: 0, coins: 300, gems: 2 }
         ]
     },
 
@@ -885,13 +885,13 @@ var GAME_CONFIG = {
     // 10. QUẢNG CÁO XEM THƯỞNG & QUÀ TẶNG HÀNG NGÀY (REWARDED ADS)
     // -------------------------------------------------------------------------
     adRewards: {
-        energy: { amount: 40, dailyLimit: 6 },   // 1 Ad = 40⚡ (nguồn năng lượng mạnh nhất qua Ads)
-        gem: { amount: 3, dailyLimit: 5 },       // 1 Ad = 3💎 (≈30⚡ quy đổi) để Ad Năng lượng luôn đáng xem hơn
-        coin: { amount: 30, dailyLimit: 5 },
+        energy: { amount: 35, dailyLimit: 5 },   // 1 Ad = 35⚡ (tối đa 175⚡/ngày)
+        gem: { amount: 2, dailyLimit: 4 },       // 1 Ad = 2💎 (tối đa 8💎/ngày)
+        coin: { amount: 350, dailyLimit: 5 },    // 1 Ad = 350🪙 (tối đa 1.750🪙/ngày)
         bubble: { dailyLimit: 5 },               // Tối đa 5 lần xem Ad mở bong bóng/ngày
-        dailyGift: { amount: 5, doubleAmount: 10 },
-        mysteryChest: { minGems: 12, maxGems: 25, dailyLimit: 3 },
-        luckyDrop: { energy: 40, coin: 30, gem: 4, dailyLimit: 3 }
+        dailyGift: { amount: 2, doubleAmount: 4 },
+        mysteryChest: { minGems: 4, maxGems: 6, dailyLimit: 1 },
+        luckyDrop: { energy: 15, coin: 300, gem: 2, dailyLimit: 2 }
     },
 
     // -------------------------------------------------------------------------

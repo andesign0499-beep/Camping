@@ -155,8 +155,8 @@ body {
     inset: 0;
     width: 100%;
     height: 100%;
-    background-image: url('../assets/images_webp/ui/bg_game_home.webp');
-    background-position: center center;
+    background-image: url('../assets/images_webp/ui/bg_game_all.webp');
+    background-position: center top;
     background-repeat: no-repeat;
     background-size: cover;
     z-index: 1;
@@ -7686,21 +7686,22 @@ button.hint-pulse {
 
 .pending-gen-slot {
     position: relative;
-    width: 50px;
-    height: 50px;
-    border-radius: 12px;
-    background: radial-gradient(circle at 50% 45%, #fffef5 0%, #fff3c4 65%, #ffd54f 100%);
-    border: 2.5px solid #ffab00;
-    box-shadow:
-        0 0 0 3px rgba(255, 215, 0, 0.55),
-        0 0 16px 4px rgba(255, 193, 7, 0.85),
-        0 4px 10px rgba(0, 0, 0, 0.35);
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    border-radius: 0;
+    background: url('../assets/images_webp/ui/icon_bg.webp?v=11.51') center / 100% 100% no-repeat;
+    border: none;
+    outline: none;
+    box-shadow: none;
+    filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.32));
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: grab;
     user-select: none;
     touch-action: none;
+    overflow: visible;
     animation: pendingGenFocusPulse 1.3s ease-in-out infinite;
 }
 
@@ -8173,18 +8174,21 @@ button.hint-pulse {
 }
 
 .pending-gen-host .pending-gen-slot {
-    width: 50px !important;
-    height: 50px !important;
-    border-radius: 11px !important;
-    background: linear-gradient(180deg, #fffdf7 0%, #f6ecda 100%) !important;
-    border: 2.5px solid #f7b519 !important;
-    box-shadow: 0 2px 6px rgba(58, 32, 12, 0.18) !important;
+    width: 48px !important;
+    height: 48px !important;
+    margin-bottom: 2px;
+    padding: 0 !important;
+    border-radius: 0 !important;
+    background: url('../assets/images_webp/ui/icon_bg.webp?v=11.51') center / 100% 100% no-repeat !important;
+    border: none !important;
+    box-shadow: none !important;
+    filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.32));
     animation: none !important;
 }
 
 .pending-gen-host .pending-gen-img {
-    width: 86% !important;
-    height: 86% !important;
+    width: 78% !important;
+    height: 78% !important;
 }
 
 /* Ô Nhiệm vụ & Điểm danh dùng chuẩn nền icon_bg.webp (48x48) + icon_nhiemvu.webp (48x48) */
@@ -9148,8 +9152,8 @@ button.hint-pulse {
     --modal-w: min(382px, calc(100vw - 32px));
     position: relative;
     max-width: 382px;
-    height: min(75dvh, 750px) !important;
-    max-height: min(75dvh, 750px);
+    height: auto !important;
+    max-height: min(75dvh, 520px);
 }
 
 .modal-box.daily-pass-box .modal-content-wrap {
@@ -9453,29 +9457,30 @@ button.hint-pulse {
     transform: scale(0.94);
 }
 
-/* Ngày 1..6 CHƯA NHẬN: Ảnh nền gỗ đóng daily_bg1.webp */
+/* Ngày 1..6 — 3 trạng thái: Chưa mở (xanh lam bóng) / Có thể nhận (vàng hổ phách) / Đã nhận (kem sáng) */
 .dp-gift-tile:not(.is-claimed) {
-    background-image: url('../assets/images_webp/ui/daily_bg1.webp');
-    padding: 27% 6% 8% 6%;
+    background-image: url('../assets/images_webp/ui/daily_bg1_nomal.webp?v=13.43');
+    padding: 12% 10%;
+    --tile-stroke: #0b537a;
 }
 
-/* Ô lớn Ngày 7 nằm bên phải, cao bằng trọn 2 hàng: Ảnh nền vàng rực daily_bg3.webp */
+/* Ô lớn Ngày 7 nằm bên phải, cao bằng trọn 2 hàng */
 .dp-gift-tile.day-grand {
     grid-column: 4;
     grid-row: 1 / span 2;
     aspect-ratio: auto;
     height: 100%;
     min-height: 100%;
-    background-image: url('../assets/images_webp/ui/daily_bg3.webp');
-    --tile-stroke: #7a4408;
+    --tile-stroke: #8c2c0e;
 }
 
 .dp-gift-tile.day-grand:not(.is-claimed) {
-    background-image: url('../assets/images_webp/ui/daily_bg3.webp');
-    padding: 20% 8% 10% 8%;
+    background-image: url('../assets/images_webp/ui/daily_bg3_nomal.webp?v=13.43');
+    padding: 12% 10%;
+    --tile-stroke: #8c2c0e;
 }
 
-/* Ẩn nắp hộp vẽ bằng CSS cũ vì bộ ảnh daily_bg1..3.webp đã có sẵn thanh nắp gỗ */
+/* Ẩn nắp hộp vẽ bằng CSS cũ vì bộ ảnh daily_bg đã có sẵn thanh nắp gỗ */
 .dp-tile-lid {
     display: none;
 }
@@ -9496,10 +9501,19 @@ button.hint-pulse {
     animation: dpHaloPulse 1.35s ease-in-out infinite alternate;
 }
 
-.dp-gift-tile.is-claimable,
-.dp-gift-tile.day-grand.is-claimable {
+/* Trạng thái CÓ THỂ NHẬN NGAY (active): Nền vàng bóng rực rỡ */
+.dp-gift-tile.is-claimable {
+    background-image: url('../assets/images_webp/ui/daily_bg1_active.webp?v=13.43');
+    --tile-stroke: #8c4806;
     animation: dpTileReadyBounce 1.35s ease-in-out infinite alternate;
-    filter: brightness(1.07) drop-shadow(0 0 8px rgba(255, 206, 56, 0.88));
+    filter: brightness(1.03) drop-shadow(0 0 8px rgba(255, 206, 56, 0.88));
+}
+
+.dp-gift-tile.day-grand.is-claimable {
+    background-image: url('../assets/images_webp/ui/daily_bg3_active.webp?v=13.43');
+    --tile-stroke: #8c4806;
+    animation: dpTileReadyBounce 1.35s ease-in-out infinite alternate;
+    filter: brightness(1.03) drop-shadow(0 0 8px rgba(255, 206, 56, 0.88));
 }
 
 @keyframes dpHaloPulse {
@@ -9526,45 +9540,43 @@ button.hint-pulse {
     font-family: 'Baloo 2', 'Nunito', sans-serif;
     font-size: 12.5px;
     font-weight: 800;
-    line-height: 1.05;
+    line-height: 1.15;
+    padding: 0 2px;
     color: #ffffff;
-    text-shadow:
-        0 1.5px 0 var(--tile-stroke, #3b2213),
-        -1px -1px 0 var(--tile-stroke, #3b2213),
-        1px -1px 0 var(--tile-stroke, #3b2213),
-        -1px 1px 0 var(--tile-stroke, #3b2213),
-        1px 1px 0 var(--tile-stroke, #3b2213);
+    -webkit-text-stroke: 2.6px var(--tile-stroke, #5b3112);
+    paint-order: stroke fill;
+    text-shadow: 0 1.5px 0 var(--tile-stroke, #5b3112);
 }
 
 .dp-tile-num {
     font-family: 'Baloo 2', 'Nunito', sans-serif;
     font-size: 23px;
     font-weight: 800;
-    line-height: 1;
+    line-height: 1.05;
+    padding: 0 2px;
     color: #ffffff;
-    text-shadow:
-        0 2px 0 var(--tile-stroke, #3b2213),
-        -1.2px -1.2px 0 var(--tile-stroke, #3b2213),
-        1.2px -1.2px 0 var(--tile-stroke, #3b2213),
-        -1.2px 1.2px 0 var(--tile-stroke, #3b2213),
-        1.2px 1.2px 0 var(--tile-stroke, #3b2213);
+    -webkit-text-stroke: 3.4px var(--tile-stroke, #5b3112);
+    paint-order: stroke fill;
+    text-shadow: 0 2px 0 var(--tile-stroke, #5b3112);
 }
 
 .dp-gift-tile.day-grand .dp-tile-word {
     font-size: 16px;
+    -webkit-text-stroke: 3px var(--tile-stroke, #5b3112);
 }
 
 .dp-gift-tile.day-grand .dp-tile-num {
     font-size: 31px;
     margin-top: 1px;
+    -webkit-text-stroke: 4px var(--tile-stroke, #5b3112);
 }
 
-/* Trạng thái ĐÃ NHẬN: Ngày 1..6 dùng khung giấy kem khâu chỉ daily_bg2.webp; Ngày 7 giữ khung vàng daily_bg3.webp */
+/* Trạng thái ĐÃ NHẬN (done): Nền kem sáng bóng đồng bộ viền nút game */
 .dp-gift-tile.is-claimed {
-    background-image: url('../assets/images_webp/ui/daily_bg2.webp');
+    background-image: url('../assets/images_webp/ui/daily_bg1_done.webp?v=13.43');
     border: none;
     box-shadow: none;
-    padding: 27% 8% 10% 8%;
+    padding: 12% 10%;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -9572,8 +9584,8 @@ button.hint-pulse {
 }
 
 .dp-gift-tile.day-grand.is-claimed {
-    background-image: url('../assets/images_webp/ui/daily_bg3.webp');
-    padding: 21% 8% 10% 8%;
+    background-image: url('../assets/images_webp/ui/daily_bg3_done.webp?v=13.43');
+    padding: 12% 10%;
 }
 
 .dp-open-rw-group {
@@ -9593,36 +9605,34 @@ button.hint-pulse {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 1px;
+    gap: 2px;
     text-align: center;
 }
 
 .dp-open-rw-img {
-    width: 28px;
-    height: 28px;
+    width: 22px;
+    height: 22px;
     object-fit: contain;
     display: block;
     margin: 0 auto;
-    filter: drop-shadow(0 2px 3px rgba(72, 38, 10, 0.24));
+    filter: drop-shadow(0 1.5px 2px rgba(72, 38, 10, 0.22));
 }
 
 .dp-open-rw-qty {
     position: relative;
     right: auto;
     bottom: auto;
-    margin-top: -1px;
+    margin-top: 0;
+    padding: 0 2px;
     font-family: 'Baloo 2', 'Nunito', sans-serif;
     font-size: 13px;
     font-weight: 800;
-    line-height: 1.05;
+    line-height: 1.15;
     text-align: center;
     color: #ffffff;
-    text-shadow:
-        0 1.5px 0 #5b3112,
-        -1px -1px 0 #5b3112,
-        1px -1px 0 #5b3112,
-        -1px 1px 0 #5b3112,
-        1px 1px 0 #5b3112;
+    -webkit-text-stroke: 2.6px #5b3112;
+    paint-order: stroke fill;
+    text-shadow: 0 1.5px 0 #5b3112;
 }
 
 /* Khi mở Ngày 7 (có đủ 3 phần thưởng trong ô dọc cao): xếp dọc 3 dòng cân đối ở chính giữa */
@@ -9636,8 +9646,8 @@ button.hint-pulse {
 }
 
 .dp-open-rw-group.is-multi .dp-open-rw-img {
-    width: 24px;
-    height: 24px;
+    width: 20px;
+    height: 20px;
     margin: 0;
 }
 
@@ -11731,8 +11741,9 @@ button.hint-pulse {
 
 .reward-pouch-slot {
     position: relative;
-    border: 2px solid #ffd54f !important;
-    background: linear-gradient(180deg, #fff8e1 0%, #ffe082 100%) !important;
+    border: none !important;
+    background: url('../assets/images_webp/ui/icon_bg.webp?v=11.51') center / 100% 100% no-repeat !important;
+    box-shadow: none !important;
     cursor: pointer;
 }
 
@@ -12363,7 +12374,16 @@ button.hint-pulse {
 }
 .modal-box.journey-modal-card.profile-modal-card {
     height: auto !important;
-    max-height: min(75dvh, 750px) !important;
+    max-height: min(82dvh, 640px) !important;
+    display: flex;
+    flex-direction: column;
+}
+.modal-box.journey-modal-card.profile-modal-card .modal-content-wrap {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
 }
 .profile-modal-wrap {
     display: flex;
@@ -13861,8 +13881,12 @@ button.hint-pulse {
 .profile-ref-wrap {
     display: flex;
     flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: 100%;
     gap: 10px;
     padding-top: 6px;
+    overflow: hidden;
 }
 
 .profile-name-row {
@@ -13871,7 +13895,8 @@ button.hint-pulse {
     justify-content: center;
     gap: 10px;
     flex-wrap: nowrap;
-    padding: 2px 4px;
+    flex-shrink: 0;
+    padding: 2px 8px;
 }
 
 .profile-name-label {
@@ -13891,7 +13916,7 @@ button.hint-pulse {
     background: #e5c69b;
     border: 1.5px solid #c99d66;
     border-radius: 10px;
-    padding: 3px 38px 3px 10px;
+    padding: 3px 42px 3px 10px;
     min-height: 34px;
     box-shadow: inset 0 1px 3px rgba(93, 58, 26, 0.14);
 }
@@ -13903,14 +13928,14 @@ button.hint-pulse {
     outline: none;
     text-align: center;
     font-family: var(--popup-font-display);
-    font-size: 14px;
-    font-weight: 700;
-    color: #ffffff;
-    text-shadow: 0 1px 2px rgba(70, 38, 12, 0.72);
+    font-size: 14.5px;
+    font-weight: 800;
+    color: #542e12;
+    text-shadow: none;
 }
 
 .profile-name-input::placeholder {
-    color: rgba(255, 255, 255, 0.75);
+    color: rgba(84, 46, 18, 0.52);
 }
 
 .profile-random-btn {
@@ -13918,17 +13943,24 @@ button.hint-pulse {
     right: -4px;
     top: 50%;
     transform: translateY(-50%);
-    width: 34px;
-    height: 34px;
-    border-radius: 10px;
-    border: 1.5px solid #3c8c21;
-    background: linear-gradient(180deg, #7be240 0%, #49b325 100%);
-    box-shadow: 0 2px 0 #317a19;
+    width: 38px;
+    height: 38px;
+    border: none;
+    background: transparent;
+    box-shadow: none;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
     padding: 0;
+}
+
+.profile-random-ico {
+    width: 38px;
+    height: 38px;
+    object-fit: contain;
+    display: block;
+    filter: drop-shadow(0 2px 3px rgba(60, 32, 10, 0.28));
 }
 
 .profile-random-btn:active {
@@ -13942,20 +13974,26 @@ button.hint-pulse {
     font-weight: 700;
     color: var(--popup-text-primary, #5d3a1a);
     margin-top: 2px;
+    flex-shrink: 0;
 }
 
 .profile-divider,
 .st-ref-divider {
     height: 1.5px;
     width: 100%;
+    flex-shrink: 0;
     background: linear-gradient(90deg, rgba(190, 145, 96, 0.15) 0%, rgba(190, 145, 96, 0.65) 50%, rgba(190, 145, 96, 0.15) 100%);
     border-radius: 999px;
 }
 
 .profile-ref-scroll {
-    max-height: min(275px, 40dvh);
-    padding: 6px 4px;
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: min(295px, 44dvh);
+    padding: 6px 8px 10px 6px;
     overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
 }
 
 .profile-ref-wrap .profile-bottom-btns {
@@ -13963,6 +14001,7 @@ button.hint-pulse {
     justify-content: center;
     gap: 14px;
     margin-top: 2px;
+    flex-shrink: 0;
 }
 
 .profile-ref-wrap .profile-bottom-btns .modal-btn {
@@ -14184,4 +14223,2263 @@ button.hint-pulse {
 .mycamp-pet .mycamp-prop-img {
     position: relative;
     z-index: 1;
+}
+
+/* ==========================================
+   ICON MŨI TÊN BÁO NÂNG CẤP ITEM NGOÀI BẢN ĐỒ "TRẠI CỦA BẠN"
+   & POPUP XÁC NHẬN NÂNG CẤP
+   ========================================== */
+.mycamp-item.has-camp-upgrade {
+    overflow: visible;
+}
+
+.mycamp-lamp-item.has-camp-upgrade {
+    z-index: 26 !important;
+}
+
+.mycamp-upgrade-btn {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    margin: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 40;
+    pointer-events: auto;
+    -webkit-tap-highlight-color: transparent;
+    animation: myCampUpgradeBob 1.25s ease-in-out infinite;
+}
+
+.mycamp-upgrade-btn:active .mycamp-upgrade-icon {
+    transform: scale(0.88);
+}
+
+.mycamp-upgrade-icon {
+    width: 28px;
+    height: 28px;
+    object-fit: contain;
+    display: block;
+    pointer-events: none;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.42)) drop-shadow(0 0 6px rgba(102, 221, 51, 0.55));
+    transition: transform 0.12s ease;
+}
+
+@keyframes myCampUpgradeBob {
+    0%, 100% {
+        transform: translate(-50%, -50%) translateY(0) scale(1);
+    }
+    50% {
+        transform: translate(-50%, -50%) translateY(-4px) scale(1.08);
+    }
+}
+
+.modal-box.camp-upgrade-modal {
+    max-width: 332px;
+}
+
+.camp-upgrade-confirm-body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 8px 10px 6px 10px;
+    gap: 8px;
+}
+
+.camp-upgrade-preview-box {
+    width: 108px;
+    height: 108px;
+    border-radius: 18px;
+    background: radial-gradient(circle at 50% 45%, #fffdf6 0%, #f7e9d2 100%);
+    border: 2px solid #e0c39a;
+    box-shadow: inset 0 2px 6px rgba(130, 88, 42, 0.14), 0 3px 8px rgba(74, 42, 16, 0.12);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px;
+    box-sizing: border-box;
+}
+
+.camp-upgrade-preview-img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 3px 5px rgba(58, 30, 10, 0.25));
+}
+
+.camp-upgrade-item-subname {
+    font-family: var(--popup-font-display, 'Baloo 2', 'Nunito', sans-serif);
+    font-size: 14px;
+    font-weight: 700;
+    color: #6b4322;
+    line-height: 1.2;
+}
+
+.camp-upgrade-price-line {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 6px 16px;
+    border-radius: 999px;
+    background: #f5e5cb;
+    border: 1.5px solid #dcb887;
+    font-family: var(--popup-font-display, 'Baloo 2', 'Nunito', sans-serif);
+    font-size: 16px;
+    font-weight: 800;
+    color: #5c3312;
+}
+
+.camp-upgrade-price-val {
+    color: #b45309;
+    font-size: 18px;
+}
+
+.camp-upgrade-gold-icon {
+    width: 22px;
+    height: 22px;
+    object-fit: contain;
+    display: block;
+}
+
+.camp-upgrade-question {
+    font-family: var(--popup-font-body, 'Nunito', sans-serif);
+    font-size: 15px;
+    font-weight: 700;
+    color: #4f2d12;
+    margin: 2px 0 4px 0;
+}
+
+.camp-upgrade-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    width: 100%;
+    margin-top: 2px;
+}
+
+.camp-upgrade-action-btn {
+    flex: 1 1 0;
+    min-width: 112px;
+    max-width: 140px;
+}
+
+.camp-status-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 7px 14px;
+    border-radius: 12px;
+    background: #f5e5cb;
+    border: 1.5px solid #dcb887;
+    font-family: var(--popup-font-body, 'Nunito', sans-serif);
+    font-size: 14px;
+    font-weight: 700;
+    color: #5c3312;
+    line-height: 1.3;
+}
+
+.camp-status-pill b {
+    color: #b45309;
+    font-weight: 800;
+}
+
+.camp-status-pill.is-max {
+    background: #e6f4ea;
+    border-color: #9ccc65;
+    color: #2e7d32;
+}
+
+.camp-status-pill.is-max b {
+    color: #1b5e20;
+}
+
+.camp-status-hint {
+    font-family: var(--popup-font-body, 'Nunito', sans-serif);
+    font-size: 13px;
+    font-weight: 600;
+    color: #7c5838;
+    line-height: 1.35;
+    max-width: 260px;
+}
+
+.camp-status-hint-gold {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    flex-wrap: wrap;
+}
+
+/* ==========================================
+   NPC NGỒI TRÊN GHẾ 3 LỚP (GHẾ GỐC -> NPC NGỒI -> TAY CẦM PHÍA TRƯỚC)
+   ========================================== */
+.mycamp-chair1.has-seated-guest,
+.mycamp-chair2.has-seated-guest {
+    overflow: visible !important;
+}
+
+.mycamp-chair1 .mycamp-prop-img,
+.mycamp-chair2 .mycamp-prop-img {
+    position: relative;
+    z-index: 1;
+}
+
+.mycamp-chair-guest-canvas {
+    position: absolute;
+    left: 50%;
+    bottom: 10%;
+    transform: translateX(-50%);
+    height: auto;
+    pointer-events: none;
+    z-index: 2;
+}
+
+.mycamp-chair-hand-overlay {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    pointer-events: none;
+    z-index: 3;
+}
+
+.camp-status-modal-body {
+    max-height: min(74vh, 520px);
+    overflow: hidden;
+    gap: 8px;
+}
+
+.camp-status-scroll-body {
+    width: 100%;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 2px 2px 6px 2px;
+    box-sizing: border-box;
+}
+
+.camp-status-modal-body .camp-upgrade-actions {
+    flex-shrink: 0;
+    padding-top: 6px;
+    border-top: 1px solid rgba(180, 134, 82, 0.25);
+}
+
+.camp-seat-picker-wrap {
+    width: 100%;
+    margin-top: 2px;
+    padding: 8px;
+    border-radius: 12px;
+    background: #f5e5cb;
+    border: 1.5px solid #dcb887;
+    box-sizing: border-box;
+}
+
+.camp-seat-picker-title {
+    font-family: var(--popup-font-display, 'Baloo 2', 'Nunito', sans-serif);
+    font-size: 13px;
+    font-weight: 800;
+    color: #5c3312;
+    margin-bottom: 6px;
+}
+
+.camp-seat-tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 8px;
+}
+
+.camp-seat-tab {
+    flex: 1;
+    padding: 6px 8px;
+    border-radius: 9px;
+    border: 1.5px solid #d4b080;
+    background: #fff8eb;
+    color: #6b4322;
+    font-weight: 700;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.camp-seat-tab.is-active {
+    background: #e58e26;
+    border-color: #b86612;
+    color: #fff;
+}
+
+.camp-seat-npc-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 7px;
+}
+
+.camp-seat-npc-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    padding: 6px 4px 6px 4px;
+    border-radius: 11px;
+    border: 1.5px solid #dec19a;
+    background: #fffdf7;
+    color: #5c3312;
+    box-sizing: border-box;
+}
+
+.camp-seat-npc-card.is-seated {
+    border-color: #4caf50;
+    background: #ecf9ed;
+}
+
+.camp-seat-badge {
+    position: absolute;
+    top: -6px;
+    right: 4px;
+    padding: 1px 5px;
+    border-radius: 999px;
+    background: #43a047;
+    color: #fff;
+    font-size: 9px;
+    font-weight: 800;
+    line-height: 1.2;
+}
+
+.camp-seat-badge.is-other {
+    background: #d9822b;
+}
+
+.camp-seat-avatar-wrap {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: #f8ecd7;
+    border: 1.5px solid #e4c79c;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.camp-seat-avatar-img {
+    width: 88%;
+    height: 88%;
+    object-fit: contain;
+    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.22));
+    pointer-events: none;
+    display: block;
+}
+
+.camp-seat-npc-name {
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #5c3312;
+    line-height: 1.1;
+}
+
+.camp-seat-invite-btn {
+    width: 100%;
+    min-width: 0;
+    height: 28px;
+}
+
+.camp-seat-invite-btn .btn-3s-text {
+    font-size: 10.5px;
+    white-space: nowrap;
+}
+
+/* Bữa tiệc (BBQ / Trà Chiều / Cafe) bày lên trên mặt bàn cắm trại */
+.mycamp-table.has-table-feast {
+    overflow: visible !important;
+}
+
+.mycamp-table-feast-overlay {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    height: auto;
+    object-fit: contain;
+    pointer-events: none;
+    z-index: 4;
+    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.25));
+}
+
+
+/* =============================================================================
+   CAMPING MAHJONG — GIAO DIỆN TỐI GIẢN GỌN GÀNG (1 HÀNG TOP + BÀN THẺ RỘNG + 3 NÚT ĐÁY)
+   ============================================================================= */
+/* Giữ nguyên Header chung (#game-header) xuyên suốt cả Trại Của Tôi lẫn Màn Chơi để giao diện không bị giật! */
+#game-header .gold-banner.is-gold-flash {
+    animation: mjHeaderGoldPop 0.44s cubic-bezier(0.2, 0.9, 0.3, 1.25);
+    filter: drop-shadow(0 0 12px rgba(255, 224, 92, 0.92)) drop-shadow(0 2px 3px rgba(42, 22, 8, 0.2)) !important;
+}
+
+#game-header .gold-banner.is-gold-flash.is-gold-big {
+    filter: drop-shadow(0 0 18px rgba(255, 236, 120, 1)) drop-shadow(0 2px 4px rgba(42, 22, 8, 0.25)) !important;
+}
+
+@keyframes mjHeaderGoldPop {
+    0%   { transform: scale(1); }
+    35%  { transform: scale(1.13); }
+    100% { transform: scale(1); }
+}
+
+/* Cụm nút công cụ bên phải màn hình Home (#my-camp-screen) */
+.mycamp-right-tools {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    gap: 12px !important;
+}
+
+.mycamp-side-tool-btn {
+    width: 50px !important;
+    height: 50px !important;
+    position: relative !important;
+    flex-shrink: 0;
+}
+
+.mycamp-side-tool-btn .round-ui-icon {
+    width: 28px !important;
+    height: 28px !important;
+}
+
+/* Nút icon đã có khung bo tròn vẽ tay sẵn -> bỏ hẳn lớp nền .round-ui-bg phía dưới & hiển thị full 100% */
+.mj-standalone-icon-btn {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+}
+
+.mj-standalone-icon-btn .round-ui-bg {
+    display: none !important;
+}
+
+.mj-standalone-icon-btn .mj-full-icon {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: contain !important;
+    filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.36));
+}
+
+.mycamp-side-tool-btn .ui-number-pill {
+    bottom: -7px !important;
+    font-size: 9px !important;
+    min-width: 34px !important;
+    height: 14px !important;
+    padding: 0 4px !important;
+}
+
+#my-camp-screen .minigame-entry-btn {
+    position: relative !important;
+    left: auto !important;
+    top: auto !important;
+    bottom: auto !important;
+    transform: none !important;
+    margin: 0 !important;
+}
+
+.mahjong-play-screen {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding-top: calc(max(8px, env(safe-area-inset-top, 0px)) + 78px);
+    padding-bottom: calc(max(16px, env(safe-area-inset-bottom, 0px) + 12px) + 92px);
+    box-sizing: border-box;
+    overflow: hidden;
+    background-color: #2b180e;
+    background-image: url('../assets/images_webp/mahjong/bg_wood_leaves.webp?v=13.11');
+    background-size: cover;
+    background-position: center center;
+    background-repeat: no-repeat;
+    z-index: 5;
+}
+
+/* Dòng thông tin gọn (Màn · Cặp mở) đặt nhẹ ngay dưới Header chung */
+.mj-sub-bar {
+    position: absolute;
+    top: calc(max(8px, env(safe-area-inset-top, 0px)) + 56px);
+    left: 50%;
+    transform: translateX(-50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 13px;
+    font-weight: 800;
+    color: #f4dfba;
+    text-shadow: 0 2px 4px rgba(15, 7, 2, 0.78);
+    white-space: nowrap;
+    pointer-events: none;
+    z-index: 25;
+}
+
+.mj-sub-item strong {
+    font-family: 'Baloo 2', 'Nunito', sans-serif;
+    font-size: 15px;
+    font-weight: 800;
+    color: #fffdf6;
+    margin-left: 2px;
+}
+
+.mj-sub-item strong.is-gold {
+    color: #ffe066;
+}
+
+.mj-sub-dot {
+    opacity: 0.72;
+}
+
+.mj-challenge-tag {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #ff7043 0%, #d84315 100%);
+    border: 1px solid #ffd54f;
+    color: #fffde7;
+    font-family: 'Baloo 2', 'Nunito', sans-serif;
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    line-height: 1.3;
+    box-shadow: 0 2px 5px rgba(25, 10, 2, 0.45);
+}
+
+.mj-streak-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 1px 8px 1px 5px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #ffb72b 0%, #e06d06 100%);
+    border: 1px solid #fff0a8;
+    color: #fffef5;
+    font-family: 'Baloo 2', 'Nunito', sans-serif;
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 1.25;
+    text-shadow: 0 1px 2px rgba(72, 24, 4, 0.72);
+    box-shadow: 0 2px 6px rgba(25, 10, 2, 0.35);
+    white-space: nowrap;
+}
+
+.mj-streak-tag img {
+    width: 13px;
+    height: 13px;
+    object-fit: contain;
+    display: block;
+}
+
+/* 1 HÀNG TOP DUY NHẤT (56px, thoáng, giống Vita Mahjong) */
+.mj-zen-header {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 50px minmax(0, 1fr) 50px;
+    align-items: center;
+    gap: 8px;
+    padding: max(10px, env(safe-area-inset-top, 10px)) 14px 6px;
+    z-index: 25;
+    flex-shrink: 0;
+}
+
+.mj-hdr-btn {
+    width: 46px !important;
+    height: 46px !important;
+    position: relative !important;
+    flex-shrink: 0;
+}
+
+.mj-hdr-btn .round-ui-icon:not(.mj-full-icon) {
+    width: 28px !important;
+    height: 28px !important;
+}
+
+.mj-hdr-setting {
+    width: 46px !important;
+    height: 46px !important;
+    padding: 0;
+    border: none;
+    background: transparent;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.35));
+}
+
+.mj-hdr-setting img {
+    width: 44px;
+    height: 44px;
+    object-fit: contain;
+}
+
+/* Header thoáng không đóng khung — chữ nổi trực tiếp trên tấm gỗ khắc lá giống ảnh mẫu */
+.mj-zen-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    align-items: center;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    padding: 4px 4px;
+    box-shadow: none;
+    filter: none;
+}
+
+.mj-zen-stat {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    line-height: 1.12;
+}
+
+.mj-zen-stat.is-center {
+    border-left: none;
+    border-right: none;
+    position: relative;
+}
+
+.mj-zen-stat.is-gold-center::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 62%;
+    width: 136px;
+    height: 36px;
+    transform: translate(-50%, -50%) scale(0.75);
+    border-radius: 50%;
+    background: radial-gradient(ellipse at center, rgba(255, 224, 96, 0.72) 0%, rgba(255, 190, 48, 0.30) 46%, rgba(255, 190, 48, 0) 76%);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 0;
+}
+
+.mj-zen-stat.is-gold-center.is-gold-flash::before {
+    animation: mjGoldHaloFlash 0.56s cubic-bezier(0.18, 0.88, 0.32, 1) forwards;
+}
+
+.mj-zen-stat.is-gold-center.is-gold-flash.is-gold-big::before {
+    width: 164px;
+    height: 44px;
+    background: radial-gradient(ellipse at center, rgba(255, 244, 152, 0.92) 0%, rgba(255, 198, 42, 0.45) 48%, rgba(255, 190, 48, 0) 78%);
+}
+
+@keyframes mjGoldHaloFlash {
+    0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.55); }
+    24%  { opacity: 1; transform: translate(-50%, -50%) scale(1.12); }
+    100% { opacity: 0; transform: translate(-50%, -50%) scale(1.26); }
+}
+
+.mj-zen-lbl {
+    font-family: 'Nunito', sans-serif;
+    font-size: 12px;
+    font-weight: 800;
+    color: #e9cfa8;
+    letter-spacing: 0.2px;
+    text-shadow: 0 2px 4px rgba(15, 7, 2, 0.72);
+    position: relative;
+    z-index: 1;
+}
+
+.mj-zen-lbl.is-gold-lbl {
+    color: #f6dc9c;
+}
+
+.mj-zen-val {
+    font-family: 'Baloo 2', 'Nunito', sans-serif;
+    font-size: 21px;
+    font-weight: 800;
+    color: #fffdf6;
+    text-shadow: 0 2px 5px rgba(15, 7, 2, 0.8);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 1px;
+    position: relative;
+    z-index: 1;
+}
+
+.mj-zen-val.is-gold {
+    color: #ffd866;
+}
+
+.mj-zen-val.is-gold-hero {
+    font-size: 22px;
+    color: #ffe376;
+    text-shadow: 0 2px 6px rgba(15, 7, 2, 0.85), 0 0 12px rgba(255, 206, 68, 0.34);
+    gap: 5px;
+    transition: transform 0.14s ease-out;
+}
+
+.mj-zen-stat.is-gold-flash .mj-zen-val.is-gold-hero {
+    animation: mjGoldValPop 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.25);
+}
+
+@keyframes mjGoldValPop {
+    0%   { transform: scale(1); filter: brightness(1); }
+    32%  { transform: scale(1.19); filter: brightness(1.24); }
+    100% { transform: scale(1); filter: brightness(1); }
+}
+
+.mj-zen-ico {
+    width: 17px;
+    height: 17px;
+    object-fit: contain;
+}
+
+.mj-zen-ico.mj-zen-ico-gold {
+    width: 20px;
+    height: 20px;
+    filter: drop-shadow(0 2px 3px rgba(15, 7, 2, 0.6));
+}
+
+.mj-done-mark {
+    position: absolute;
+    right: -2px;
+    bottom: -2px;
+    width: 17px;
+    height: 17px;
+    z-index: 5;
+    pointer-events: none;
+}
+
+/* Gợi ý 1 dòng cho Màn 1 & Combo nổi (không chiếm diện tích cố định) */
+.mj-lv1-tip {
+    position: absolute;
+    top: calc(max(8px, env(safe-area-inset-top, 0px)) + 84px);
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: calc(100% - 28px);
+    padding: 5px 14px;
+    border-radius: 999px;
+    background: rgba(8, 42, 30, 0.88);
+    border: 1.5px solid rgba(255, 232, 133, 0.72);
+    color: #fff9db;
+    font-family: 'Nunito', sans-serif;
+    font-size: 12px;
+    font-weight: 800;
+    text-align: center;
+    white-space: normal;
+    line-height: 1.3;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    z-index: 35;
+    pointer-events: none;
+}
+
+/* Combo ảnh không nền (Combo 1..8+): xuất hiện to rõ dần, biến mất nhỏ mờ dần có gia tốc */
+.mj-combo-banner {
+    position: absolute;
+    top: calc(max(8px, env(safe-area-inset-top, 0px)) + 82px);
+    left: 50%;
+    transform: translateX(-50%);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: none;
+    pointer-events: none;
+    z-index: 45;
+}
+
+.mj-combo-banner.is-show {
+    display: flex;
+}
+
+.mj-combo-img {
+    height: 44px;
+    width: auto;
+    max-width: 220px;
+    object-fit: contain;
+    display: block;
+    filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.34));
+    will-change: transform, opacity;
+}
+
+/* Khoảng thở trên bàn chơi để chữ Combo hiện thoáng, đồng thời giữ cụm nút đáy nằm chính giữa khoảng trống dưới */
+.mj-top-flex-spacer {
+    flex: 0.75 1 0;
+    min-height: 22px;
+    max-height: 74px;
+    width: 100%;
+    pointer-events: none;
+}
+
+/* Sân khấu bàn thẻ tràn thoáng toàn màn hình trên tấm gỗ tối khắc lá */
+.mj-board-wrap {
+    position: relative;
+    flex: 0 0 auto;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 10px;
+    overflow: visible;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    z-index: 12;
+}
+
+.mj-board-stage {
+    position: relative;
+    transform-origin: center center;
+    touch-action: none;
+}
+
+.mj-tile {
+    position: absolute;
+    cursor: pointer;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), filter 0.16s ease, opacity 0.16s ease;
+    will-change: transform, opacity;
+}
+
+.mj-tile-bg {
+    position: absolute;
+    left: -2px;
+    top: -2px;
+    width: calc(100% + 9px);
+    height: calc(100% + 11px);
+    background-image: url('../assets/images_webp/mahjong/tile_normal.webp');
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+    filter: drop-shadow(2px 5px 5px rgba(0, 0, 0, 0.44));
+    pointer-events: none;
+}
+
+.mj-tile.is-gold-tile .mj-tile-bg {
+    background-image: url('../assets/images_webp/mahjong/tile_gold.webp');
+    filter: drop-shadow(0 0 6px rgba(255, 213, 79, 0.55)) drop-shadow(2px 5px 5px rgba(0, 0, 0, 0.44));
+}
+
+.mj-gold-tag {
+    position: absolute;
+    right: 2px;
+    top: 1px;
+    padding: 0 4px;
+    border-radius: 6px;
+    background: linear-gradient(180deg, #f59e0b, #b45309);
+    border: 1px solid #fff7cc;
+    color: #fff;
+    font-family: 'Baloo 2', sans-serif;
+    font-size: 9px;
+    font-weight: 800;
+    line-height: 1.25;
+    z-index: 4;
+    pointer-events: none;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+.mj-tile-item {
+    position: absolute;
+    left: 48%;
+    top: 47%;
+    transform: translate(-50%, -50%);
+    width: 78%;
+    height: 76%;
+    object-fit: contain;
+    filter: drop-shadow(0 2px 2px rgba(55, 34, 12, 0.24));
+    pointer-events: none;
+    z-index: 2;
+}
+
+/* Tông bóng râm nâu-gỗ ấm (KHÔNG xám xi-măng lạnh) đồng bộ bảng màu nắng chiều khu trại! */
+.mj-tile.is-locked {
+    cursor: default;
+    filter: brightness(0.72) sepia(0.28) saturate(1.12) hue-rotate(-5deg);
+}
+
+.mj-tile.is-free .mj-tile-bg {
+    filter: drop-shadow(0 0 2px rgba(255, 252, 230, 0.35)) drop-shadow(2px 5px 5px rgba(0, 0, 0, 0.48));
+}
+
+/* Quân bài thứ 1 khi chạm: nảy nhẹ 1.08x + phát sáng viền vàng/xanh giữ trạng thái nổi */
+.mj-tile.is-selected {
+    transform: translate(-2px, -7px) scale(1.08) !important;
+    animation: mjTileSelectPop 0.22s cubic-bezier(0.22, 1.4, 0.36, 1);
+    z-index: 900 !important;
+}
+
+.mj-tile.is-selected .mj-tile-bg {
+    background-image: url('../assets/images_webp/mahjong/tile_selected.webp');
+    filter: drop-shadow(0 0 11px rgba(255, 214, 79, 0.96)) drop-shadow(0 0 5px rgba(105, 240, 174, 0.75)) drop-shadow(2px 8px 8px rgba(0, 0, 0, 0.48));
+}
+
+@keyframes mjTileSelectPop {
+    0% { transform: translate(0, 0) scale(1); }
+    55% { transform: translate(-2px, -9px) scale(1.13); }
+    100% { transform: translate(-2px, -7px) scale(1.08); }
+}
+
+/* Lớp 2 quân bài bay gặp nhau ở giữa (không chặn chạm vào bàn chơi!) */
+.mj-fly-tile {
+    position: fixed;
+    pointer-events: none;
+    z-index: 9500;
+    will-change: transform, opacity;
+}
+
+.mj-fly-tile .mj-tile-bg {
+    background-image: url('../assets/images_webp/mahjong/tile_selected.webp');
+    filter: drop-shadow(0 0 10px rgba(255, 214, 79, 0.85)) drop-shadow(2px 7px 8px rgba(0, 0, 0, 0.45));
+}
+
+.mj-fly-tile.is-gold-tile .mj-tile-bg {
+    background-image: url('../assets/images_webp/mahjong/tile_gold.webp');
+    filter: drop-shadow(0 0 14px rgba(255, 224, 102, 0.98)) drop-shadow(2px 7px 8px rgba(0, 0, 0, 0.45));
+}
+
+/* Hiệu ứng tia sáng & hạt sao lấp lánh tại điểm va chạm */
+.mj-burst-layer {
+    position: fixed;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+    z-index: 9600;
+}
+
+.mj-burst-ring {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 3.5px solid #ffe875;
+    box-shadow: 0 0 18px rgba(255, 232, 117, 0.95), inset 0 0 10px rgba(126, 249, 184, 0.8);
+    transform: translate(-50%, -50%) scale(0.45);
+    animation: mjBurstRing 0.50s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.mj-burst-layer.is-gold .mj-burst-ring {
+    border-color: #fff176;
+    border-width: 4.5px;
+    box-shadow: 0 0 26px rgba(255, 213, 79, 1);
+}
+
+@keyframes mjBurstRing {
+    0% { transform: translate(-50%, -50%) scale(0.45); opacity: 1; }
+    100% { transform: translate(-50%, -50%) scale(4.6); opacity: 0; }
+}
+
+.mj-burst-flash {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 255, 245, 0.98) 0%, rgba(255, 224, 102, 0.72) 45%, rgba(255, 224, 102, 0) 75%);
+    transform: translate(-50%, -50%) scale(0.35);
+    animation: mjBurstFlash 0.38s ease-out forwards;
+}
+
+@keyframes mjBurstFlash {
+    0% { transform: translate(-50%, -50%) scale(0.35); opacity: 1; }
+    35% { transform: translate(-50%, -50%) scale(1.55); opacity: 0.98; }
+    100% { transform: translate(-50%, -50%) scale(1.9); opacity: 0; }
+}
+
+.mj-burst-star {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: var(--sz, 22px);
+    height: var(--sz, 22px);
+    object-fit: contain;
+    filter: drop-shadow(0 0 8px rgba(255, 232, 117, 0.95));
+    animation: mjBurstStar 0.56s cubic-bezier(0.18, 0.88, 0.32, 1) forwards;
+}
+
+@keyframes mjBurstStar {
+    0% { transform: translate(-50%, -50%) scale(0.5) rotate(0deg); opacity: 1; }
+    65% { opacity: 1; }
+    100% { transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(0.28) rotate(var(--rot)); opacity: 0; }
+}
+
+.mj-burst-spark {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    box-shadow: 0 0 10px rgba(255, 240, 150, 0.95);
+    animation: mjBurstSpark 0.54s cubic-bezier(0.16, 0.9, 0.3, 1) forwards;
+}
+
+@keyframes mjBurstSpark {
+    0% { transform: translate(-50%, -50%) scale(1.2); opacity: 1; }
+    100% { transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(0.1); opacity: 0; }
+}
+
+.mj-float-fx.is-fixed {
+    position: fixed;
+    z-index: 9700;
+}
+
+.mj-tile.is-hint {
+    animation: mjTileHintPulse 0.72s ease-in-out infinite;
+    z-index: 880 !important;
+}
+
+.mj-tile.is-hint .mj-tile-bg {
+    background-image: url('../assets/images_webp/mahjong/tile_selected.webp');
+    filter: drop-shadow(0 0 14px rgba(56, 214, 255, 0.95));
+}
+
+@keyframes mjTileHintPulse {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    50% { transform: translate(-1px, -5px) scale(1.06); }
+}
+
+/* Gợi ý dịu mắt tự động sau 12 giây đứng yên (không tốn lượt Gợi ý) */
+.mj-tile.is-idle-hint {
+    animation: mjTileIdleBreath 1.45s ease-in-out infinite;
+    z-index: 860 !important;
+}
+
+.mj-tile.is-idle-hint .mj-tile-bg {
+    filter: drop-shadow(0 0 10px rgba(255, 224, 92, 0.92)) brightness(1.06);
+}
+
+@keyframes mjTileIdleBreath {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    50% { transform: translate(0, -3px) scale(1.035); }
+}
+
+.mj-tile.is-shake {
+    animation: mjTileShake 0.26s ease;
+}
+
+@keyframes mjTileShake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-5px); }
+    75% { transform: translateX(5px); }
+}
+
+.mj-tile.is-matching {
+    pointer-events: none;
+    animation: mjTilePopOut 0.24s ease-out forwards;
+    z-index: 950 !important;
+}
+
+@keyframes mjTilePopOut {
+    0% { transform: scale(1.08); opacity: 1; }
+    45% { transform: scale(1.18); opacity: 1; }
+    100% { transform: scale(0.25) translateY(-16px); opacity: 0; }
+}
+
+.mj-float-fx {
+    position: absolute;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    pointer-events: none;
+    z-index: 999;
+    font-family: 'Baloo 2', sans-serif;
+    font-size: 16px;
+    font-weight: 800;
+    color: #ffe066;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.7);
+    animation: mjFloatRise 0.75s ease-out forwards;
+    white-space: nowrap;
+}
+
+.mj-float-fx.is-gold {
+    font-size: 19px;
+    color: #fff176;
+}
+
+.mj-float-fx img {
+    width: 16px;
+    height: 16px;
+    object-fit: contain;
+}
+
+@keyframes mjFloatRise {
+    0% { opacity: 0; transform: translate(-50%, 4px) scale(0.7); }
+    22% { opacity: 1; transform: translate(-50%, -8px) scale(1.15); }
+    100% { opacity: 0; transform: translate(-50%, -38px) scale(0.95); }
+}
+
+/* Banner chẩn đoán kẹt bài & gỡ kẹt miễn phí (Lùi về nước mở / Xáo miễn phí) */
+.mj-deadlock-banner {
+    position: absolute;
+    left: 50%;
+    bottom: 88px;
+    transform: translateX(-50%);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    width: max-content;
+    min-width: 264px;
+    max-width: calc(100% - 24px);
+    padding: 10px 14px;
+    border-radius: 16px;
+    background: rgba(94, 41, 13, 0.96);
+    border: 2px solid #ffe082;
+    color: #fff8e1;
+    font-family: 'Baloo 2', sans-serif;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.48);
+    z-index: 60;
+}
+
+.mj-deadlock-banner.is-show {
+    display: flex;
+}
+
+.mj-deadlock-text {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    text-align: center;
+}
+
+.mj-deadlock-title {
+    font-size: 14.5px;
+    font-weight: 800;
+    line-height: 1.2;
+    color: #ffe082;
+}
+
+.mj-deadlock-reason {
+    font-family: 'Nunito', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.32;
+    color: #fff8e1;
+    white-space: normal;
+}
+
+.mj-deadlock-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: nowrap;
+}
+
+.mj-deadlock-actions .btn-3s {
+    min-width: 112px;
+}
+
+/* Footer màn chơi khớp 100% vị trí & kích thước với .mycamp-bottom-actions để chuyển màn KHÔNG BỊ GIẬT */
+#game-footer.mj-bottom-bar {
+    position: absolute !important;
+    bottom: max(16px, calc(env(safe-area-inset-bottom, 0px) + 12px)) !important;
+    left: 0 !important;
+    right: 0 !important;
+    transform: none !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 14px !important;
+    box-sizing: border-box !important;
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: flex-end !important;
+    justify-content: space-between !important;
+    gap: 0 !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    pointer-events: none !important;
+    z-index: 30;
+}
+
+.mj-footer-left-btns {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+    pointer-events: auto;
+}
+
+.mj-tool-btn {
+    width: 48px !important;
+    height: 48px !important;
+    flex: 0 0 auto !important;
+    position: relative !important;
+    overflow: visible !important;
+    filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.42));
+}
+
+.mj-red-count-badge {
+    top: -6px !important;
+    right: -6px !important;
+    min-width: 21px !important;
+    height: 21px !important;
+    font-size: 11.5px !important;
+    padding: 0 5px !important;
+    pointer-events: none;
+}
+
+.mj-red-count-badge.is-ad {
+    font-size: 9.5px !important;
+    padding: 0 4px !important;
+}
+
+.mj-back-camp-btn {
+    position: relative;
+    pointer-events: auto;
+}
+
+/* ============================================================================
+   HIỆU ỨNG 2 RÈM MÂY TRẮNG CHUYỂN CẢNH MƯỢT 60FPS (TRẠI ↔ MÀN CHƠI)
+   - Chỉ 2 layer GPU (không filter drop-shadow), giữ sẵn texture đã giải mã bằng visibility
+   ============================================================================ */
+.cloud-transition-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 9800;
+    overflow: hidden;
+    visibility: hidden;
+    pointer-events: none;
+    user-select: none;
+    contain: layout style paint;
+}
+
+.cloud-transition-overlay.is-active {
+    visibility: visible;
+    pointer-events: auto;
+}
+
+.cloud-curtain {
+    position: absolute;
+    top: -2%;
+    width: 108%;
+    height: 104%;
+    object-fit: fill;
+    pointer-events: none;
+    will-change: transform;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+}
+
+.cloud-curtain.is-left {
+    left: 0;
+    z-index: 2;
+    transform: translate3d(-106%, 0, 0);
+}
+
+.cloud-curtain.is-right {
+    right: 0;
+    z-index: 3;
+    transform: translate3d(106%, 0, 0);
+}
+
+/* Pha 1: 2 rèm mây từ trái và phải trượt nhanh vào đâm khít che kín 100% màn hình */
+.cloud-transition-overlay.is-closing .cloud-curtain.is-left {
+    transition: transform 0.34s cubic-bezier(0.22, 0.85, 0.36, 1);
+    transform: translate3d(-2%, 0, 0);
+}
+
+.cloud-transition-overlay.is-closing .cloud-curtain.is-right {
+    transition: transform 0.34s cubic-bezier(0.22, 0.85, 0.36, 1);
+    transform: translate3d(2%, 0, 0);
+}
+
+/* Pha 2: Rút êm về lại 2 phía để lộ màn hình mới phía dưới */
+.cloud-transition-overlay.is-opening .cloud-curtain.is-left {
+    transition: transform 0.38s cubic-bezier(0.42, 0.04, 0.62, 0.96);
+    transform: translate3d(-106%, 0, 0);
+}
+
+.cloud-transition-overlay.is-opening .cloud-curtain.is-right {
+    transition: transform 0.38s cubic-bezier(0.42, 0.04, 0.62, 0.96);
+    transform: translate3d(106%, 0, 0);
+}
+
+.mj-tool-btn.is-active {
+    filter: drop-shadow(0 0 12px rgba(255, 224, 102, 0.95)) drop-shadow(0 4px 6px rgba(0, 0, 0, 0.4));
+    transform: translateY(-2px) scale(1.04);
+}
+
+.mj-tool-ico {
+    width: 36px !important;
+    height: 36px !important;
+    object-fit: contain;
+}
+
+.mj-tool-lbl {
+    position: absolute;
+    bottom: -23px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: 'Baloo 2', 'Nunito', sans-serif;
+    font-size: 11px;
+    font-weight: 800;
+    color: #fffbe6;
+    text-shadow: 0 1px 3px rgba(34, 20, 8, 0.92);
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+/* Nhãn số lượt dùng chính bg_number.webp của Trại Của Tôi — kích thước lớn rõ, không cần nhãn chữ dưới */
+.mj-tool-badge {
+    position: absolute;
+    left: 50%;
+    bottom: -10px;
+    transform: translateX(-50%);
+    min-width: 44px;
+    height: 22px;
+    padding: 0 8px;
+    border-radius: 0;
+    background: url('../assets/images_webp/ui/bg_number.webp') center / 100% 100% no-repeat;
+    border: none;
+    color: #4f2a10;
+    font-family: 'Baloo 2', 'Nunito', sans-serif;
+    font-size: 14.5px;
+    font-weight: 800;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: none;
+    filter: drop-shadow(0 2px 3px rgba(40, 22, 8, 0.34));
+    z-index: 6;
+}
+
+.mj-tool-badge.is-ad {
+    color: #b45309;
+    font-size: 11.5px;
+}
+
+/* Modal Chiến Thắng Camping Mahjong */
+.mj-win-body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    text-align: center;
+    padding: 4px 2px 2px;
+}
+
+.mj-win-stars {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 8px;
+}
+
+.mj-win-star-img {
+    width: 34px;
+    height: 34px;
+    object-fit: contain;
+    filter: drop-shadow(0 3px 5px rgba(138, 84, 12, 0.35));
+}
+
+.mj-win-star-img.is-big {
+    width: 46px;
+    height: 46px;
+    transform: translateY(-4px);
+}
+
+.mj-win-sub {
+    font: 700 13px/1.35 'Nunito', sans-serif;
+    color: #6b4322;
+}
+
+.mj-win-rewards {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.mj-win-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: #fffdf7;
+    border: 1.5px solid #deb887;
+    font-family: 'Baloo 2', sans-serif;
+    font-size: 15px;
+    font-weight: 800;
+    color: #5c3312;
+}
+
+.mj-win-chip img {
+    width: 19px;
+    height: 19px;
+    object-fit: contain;
+}
+
+.mj-win-meta {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    font: 800 12.5px/1.2 'Nunito', sans-serif;
+    color: #7c5230;
+}
+
+.mj-win-meta span {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.mj-win-meta img {
+    width: 16px;
+    height: 16px;
+    object-fit: contain;
+}
+
+.mj-win-unlock-box {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    border-radius: 14px;
+    background: #f5e6cc;
+    border: 1.5px solid #d7b17c;
+    text-align: left;
+}
+
+.mj-win-unlock-thumb {
+    width: 48px;
+    height: 48px;
+    object-fit: contain;
+    flex-shrink: 0;
+    filter: drop-shadow(0 2px 4px rgba(72, 42, 14, 0.25));
+}
+
+.mj-win-unlock-tag {
+    font: 800 10.5px/1.2 'Nunito', sans-serif;
+    color: #b45309;
+    letter-spacing: 0.3px;
+}
+
+.mj-win-unlock-name {
+    font: 800 14px/1.25 'Baloo 2', 'Nunito', sans-serif;
+    color: #4f2f16;
+}
+
+.mj-win-actions-stack {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 4px;
+}
+
+.mj-win-wide-btn {
+    width: 100%;
+}
+
+.mj-win-btn-row {
+    width: 100%;
+    display: flex;
+    gap: 8px;
+}
+
+.mj-win-half-btn {
+    flex: 1 1 0;
+}
+
+/* Profile Mahjong stats chips */
+.profile-mj-stats-row {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.profile-mj-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #f8ebd4;
+    border: 1.5px solid #dfc198;
+    font: 700 12px/1.2 'Nunito', sans-serif;
+    color: #5b371b;
+}
+
+.profile-mj-chip img {
+    width: 16px;
+    height: 16px;
+    object-fit: contain;
+}
+
+/* ==========================================
+   LIVING ISLAND: MULTI-NPC ĐI DẠO TỰ DO, TRÒ CHUYỆN & TỰ NGỒI GHẾ
+   ========================================== */
+.mycamp-roam-pet {
+    will-change: left, top, transform;
+    touch-action: manipulation;
+    transform-origin: center bottom;
+    transform: scale(var(--pet-persp-scale, 1));
+}
+
+.mycamp-roam-pet .mycamp-prop-img.is-flipped-x {
+    transform: scaleX(-1);
+}
+
+.mycamp-roam-pet .is-idle-breathing {
+    transform-origin: center bottom;
+    animation: mycampPetBreathe 2.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mycamp-roam-pet .is-idle-breathing { animation: none; }
+}
+
+/* Bong bóng thoại mini khi các NPC chụm lại trò chuyện hoặc ngồi thư giãn */
+.mycamp-mini-chat-bubble {
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 4px);
+    transform: translateX(-50%) scale(0.75);
+    min-width: 64px;
+    max-width: 112px;
+    padding: 3.5px 7px 4px;
+    border-radius: 11px;
+    background: linear-gradient(180deg, #fffdf7 0%, #f7ebd2 100%);
+    border: 1.5px solid #9d6834;
+    box-shadow: 0 3px 8px rgba(40, 22, 6, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    color: #4f2a10;
+    font: 800 9px/1.22 'Nunito', sans-serif;
+    text-align: center;
+    white-space: normal;
+    word-break: break-word;
+    pointer-events: none;
+    z-index: 38;
+    opacity: 0;
+    animation: mycampMiniChatIn 0.24s cubic-bezier(0.22, 1.25, 0.45, 1) forwards;
+}
+
+.mycamp-mini-chat-bubble::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: -5px;
+    width: 8px;
+    height: 8px;
+    background: #f7ebd2;
+    border-right: 1.5px solid #9d6834;
+    border-bottom: 1.5px solid #9d6834;
+    transform: translateX(-50%) rotate(45deg);
+}
+
+.mycamp-mini-chat-bubble.is-chair-bubble {
+    bottom: calc(100% + 14px);
+    z-index: 39;
+}
+
+.mycamp-mini-chat-bubble.is-fading {
+    animation: mycampMiniChatOut 0.22s ease-in forwards;
+}
+
+@keyframes mycampMiniChatIn {
+    0% {
+        opacity: 0;
+        transform: translateX(-50%) translateY(6px) scale(calc(0.72 * var(--pet-bubble-scale, 1)));
+    }
+    100% {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0) scale(var(--pet-bubble-scale, 1));
+    }
+}
+
+@keyframes mycampMiniChatOut {
+    0% {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0) scale(var(--pet-bubble-scale, 1));
+    }
+    100% {
+        opacity: 0;
+        transform: translateX(-50%) translateY(-5px) scale(calc(0.84 * var(--pet-bubble-scale, 1)));
+    }
+}
+
+/* ==========================================
+   ROADMAP v2.1: THIỆP CHUYỂN CHƯƠNG, COZY BUFF & MỐC QUÀ CÚP NGÀY
+   ========================================== */
+.mj-chapter-card-body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 2px 2px;
+    text-align: center;
+}
+
+.mj-chapter-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 12px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #ffe799 0%, #f5b942 100%);
+    border: 1.5px solid #a66914;
+    color: #5c3208;
+    font: 800 11px/1.2 'Nunito', sans-serif;
+    letter-spacing: 0.6px;
+}
+
+.mj-chapter-title {
+    font: 800 20px/1.15 'Baloo 2', 'Nunito', sans-serif;
+    color: #5b2e10;
+}
+
+.mj-chapter-npc-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 14px;
+    background: rgba(255, 248, 232, 0.9);
+    border: 1.5px solid rgba(173, 121, 66, 0.35);
+    text-align: left;
+}
+
+.mj-chapter-npc-avatar {
+    width: 52px;
+    height: 52px;
+    object-fit: contain;
+    flex-shrink: 0;
+    filter: drop-shadow(0 2px 4px rgba(60, 32, 8, 0.2));
+}
+
+.mj-chapter-npc-name {
+    font: 800 14px/1.2 'Nunito', sans-serif;
+    color: #4f2a10;
+}
+
+.mj-chapter-npc-sub {
+    font: 700 11.5px/1.25 'Nunito', sans-serif;
+    color: #8c5a2b;
+    margin-top: 2px;
+}
+
+.mj-chapter-dialogues {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+}
+
+.mj-chapter-bubble {
+    padding: 9px 12px;
+    border-radius: 12px;
+    background: #fffdf6;
+    border: 1.5px solid #d9b583;
+    color: #4c2b12;
+    font: 700 12.5px/1.38 'Nunito', sans-serif;
+    text-align: left;
+    box-shadow: 0 2px 6px rgba(74, 42, 14, 0.08);
+}
+
+.mj-chapter-bubble.is-second {
+    background: #fff6df;
+}
+
+.mj-chapter-start-btn {
+    width: 100%;
+    margin-top: 4px;
+}
+
+/* Cozy Buff & Mốc Cúp Ngày trong Victory Modal */
+.cozy-buff-inline {
+    color: #b45309;
+    font-weight: 800;
+}
+
+.mj-win-cozy-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 11px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #fff3c4 0%, #fde68a 100%);
+    border: 1.5px solid #d97706;
+    color: #78350f;
+    font: 800 12px/1.2 'Nunito', sans-serif;
+    margin-top: 2px;
+}
+
+.mj-win-trophy-milestone {
+    width: 100%;
+    padding: 6px 10px;
+    border-radius: 10px;
+    background: linear-gradient(180deg, #fef08a 0%, #fde047 100%);
+    border: 1.5px solid #ca8a04;
+    color: #713f12;
+    font: 800 12px/1.3 'Nunito', sans-serif;
+    text-align: center;
+    margin-top: 4px;
+}
+
+/* Mốc Quà Cúp Ngày & Avatar khóa trong Hồ Sơ Trại Viên */
+.profile-trophy-milestones {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin: 6px 0 8px;
+}
+
+.profile-trophy-step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 5px 4px;
+    border-radius: 10px;
+    background: rgba(255, 248, 234, 0.85);
+    border: 1.5px solid rgba(173, 121, 66, 0.35);
+    color: #6b3f18;
+    font-family: 'Nunito', sans-serif;
+    text-align: center;
+}
+
+.profile-trophy-step.is-done {
+    background: linear-gradient(180deg, #ecfdf5 0%, #d1fae5 100%);
+    border-color: #16a34a;
+    color: #166534;
+}
+
+.profile-trophy-cups {
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.profile-trophy-rwd {
+    font-size: 10.5px;
+    font-weight: 700;
+}
+
+.profile-trophy-state {
+    font-size: 10px;
+    font-weight: 800;
+    opacity: 0.85;
+}
+
+.profile-avatar-tile.is-locked .profile-avatar-tile-img {
+    filter: grayscale(0.75) brightness(0.72);
+}
+
+.profile-avatar-lock-tag {
+    position: absolute;
+    left: 50%;
+    bottom: 2px;
+    transform: translateX(-50%);
+    padding: 1px 5px;
+    border-radius: 999px;
+    background: rgba(45, 24, 8, 0.86);
+    color: #fde68a;
+    font: 800 9.5px/1.2 'Nunito', sans-serif;
+    white-space: nowrap;
+}
+
+/* ==========================================
+   THANH TIẾN TRÌNH VẬT PHẨM TRẠI TRONG GAMEPLAY MAHJONG
+   (Thay thế Avatar góc trên-trái, ẩn Gold & Kim Cương khi đang chơi bài —
+    dùng bộ ảnh khung kem 3D + rãnh gỗ + thanh fill bóng đồng bộ game)
+   ========================================== */
+.mj-quest-progress-bar {
+    position: relative;
+    display: none;
+    align-items: center;
+    height: 46px;
+    max-width: calc(100% - 58px);
+    padding: 0;
+    margin: 0;
+    border: none;
+    background: transparent;
+    box-shadow: none;
+    filter: drop-shadow(0 3px 6px rgba(38, 18, 6, 0.34));
+    cursor: pointer;
+    pointer-events: auto;
+    font-family: 'Nunito', sans-serif;
+    text-align: left;
+    transition: transform 0.16s cubic-bezier(0.22, 1.2, 0.36, 1), filter 0.2s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.mj-quest-progress-bar:active {
+    transform: scale(0.96);
+}
+
+body.is-mahjong-active #game-header #btn-world-map,
+body.is-mahjong-active #game-header .hud-stats-group {
+    display: none !important;
+}
+
+body.is-mahjong-active #game-header #mj-quest-progress-bar {
+    display: flex !important;
+}
+
+.mj-qp-icon-box {
+    position: relative;
+    z-index: 3;
+    width: 46px;
+    height: 46px;
+    background: url('../assets/images_webp/ui/qp_icon_frame.webp?v=13.46') center / 100% 100% no-repeat;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.mj-qp-icon {
+    width: 31px;
+    height: 31px;
+    object-fit: contain;
+    display: block;
+    filter: drop-shadow(0 1.5px 2px rgba(48, 24, 6, 0.32));
+}
+
+.mj-qp-ready-badge {
+    top: -4px !important;
+    right: -4px !important;
+    z-index: 5;
+    min-width: 19px !important;
+    height: 19px !important;
+    font-size: 11px !important;
+}
+
+.mj-qp-body {
+    position: relative;
+    z-index: 1;
+    margin-left: -13px;
+    height: 43px;
+    min-width: 174px;
+    max-width: 224px;
+    padding: 3px 11px 4px 18px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 1.5px;
+    flex: 1 1 auto;
+}
+
+.mj-qp-body::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    box-sizing: border-box;
+    border-style: solid;
+    border-color: transparent;
+    border-width: 0 24px 0 24px;
+    border-image: url('../assets/images_webp/ui/qp_plate_bg.webp?v=13.46') 0 64 0 64 fill / 0px 24px 0px 24px stretch;
+}
+
+.mj-qp-top {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 0 2px;
+}
+
+.mj-qp-name {
+    font: 800 11.5px/1.15 'Baloo 2', 'Nunito', sans-serif;
+    color: #542e12;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 164px;
+    letter-spacing: -0.1px;
+}
+
+.mj-qp-track-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    width: 100%;
+}
+
+.mj-qp-card-ico {
+    width: 20px;
+    height: 20px;
+    object-fit: contain;
+    display: block;
+    flex-shrink: 0;
+    margin-left: -1px;
+    filter: drop-shadow(0 1px 2px rgba(42, 20, 4, 0.36));
+}
+
+.mj-qp-card-ico.is-card-catch {
+    animation: mjQpCardCatchPop 0.3s cubic-bezier(0.22, 1.35, 0.36, 1);
+}
+
+@keyframes mjQpCardCatchPop {
+    0% { transform: scale(1); }
+    45% { transform: scale(1.42) rotate(-8deg); filter: drop-shadow(0 0 6px rgba(154, 240, 62, 0.95)); }
+    100% { transform: scale(1) rotate(0deg); }
+}
+
+.mj-card-fly-token {
+    position: fixed;
+    z-index: 255000;
+    width: 26px;
+    height: 26px;
+    pointer-events: none;
+    transform: translate(-50%, -50%);
+    filter: drop-shadow(0 0 7px rgba(145, 238, 72, 0.9)) drop-shadow(0 2px 5px rgba(38, 18, 4, 0.42));
+    will-change: left, top, transform, opacity;
+}
+
+.mj-card-fly-token.is-gold {
+    width: 30px;
+    height: 30px;
+    filter: drop-shadow(0 0 10px rgba(255, 224, 88, 1)) drop-shadow(0 2px 6px rgba(64, 30, 4, 0.48));
+}
+
+.mj-card-fly-token img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+}
+
+.mj-qp-card-gain-pop {
+    position: fixed;
+    z-index: 256000;
+    pointer-events: none;
+    font: 900 13px/1 'Baloo 2', 'Nunito', sans-serif;
+    color: #d9ff70;
+    text-shadow: 0 1.5px 2px rgba(24, 52, 8, 0.95), 0 0 4px rgba(24, 52, 8, 0.75);
+    animation: mjQpCardGainFloat 0.54s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.mj-qp-card-gain-pop.is-gold {
+    color: #ffe866;
+    font-size: 14.5px;
+    text-shadow: 0 1.5px 2px rgba(82, 34, 4, 0.95), 0 0 6px rgba(255, 208, 40, 0.85);
+}
+
+@keyframes mjQpCardGainFloat {
+    0% { opacity: 0; transform: translate(-50%, 4px) scale(0.7); }
+    24% { opacity: 1; transform: translate(-50%, -4px) scale(1.12); }
+    100% { opacity: 0; transform: translate(-50%, -20px) scale(0.95); }
+}
+
+.mj-qp-track {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 16px;
+    padding: 2px;
+    box-sizing: border-box;
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.mj-qp-track::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    box-sizing: border-box;
+    border-style: solid;
+    border-color: transparent;
+    border-width: 0 9px;
+    border-image: url('../assets/images_webp/ui/qp_track_bg.webp?v=13.46') 0 24 0 24 fill / 0px 9px 0px 9px stretch;
+}
+
+.mj-qp-fill {
+    position: relative;
+    z-index: 1;
+    display: block;
+    height: 100%;
+    width: 0%;
+    min-width: 13px;
+    box-sizing: border-box;
+    border-radius: 999px;
+    border-style: solid;
+    border-color: transparent;
+    border-width: 0 7px;
+    border-image: url('../assets/images_webp/ui/qp_fill_gold.webp?v=13.46') 0 20 0 20 fill / 0px 7px 0px 7px stretch;
+    transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+}
+
+.mj-qp-fill.is-empty {
+    width: 0% !important;
+    min-width: 0 !important;
+    border-width: 0 !important;
+    opacity: 0;
+}
+
+.mj-qp-nums {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding-top: 0.5px;
+    font: 800 10.5px/1 'Baloo 2', 'Nunito', sans-serif;
+    color: #ffffff;
+    text-shadow: 0 1px 1.5px rgba(48, 20, 4, 0.96), 0 0 2.5px rgba(48, 20, 4, 0.85);
+    letter-spacing: 0.2px;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+.mj-quest-progress-bar.is-gain-pulse {
+    animation: mjQpGainPop 0.34s cubic-bezier(0.2, 1.15, 0.35, 1);
+}
+
+.mj-quest-progress-bar.is-ready-flash {
+    filter: drop-shadow(0 0 8px rgba(255, 202, 48, 0.55)) drop-shadow(0 3px 6px rgba(38, 18, 6, 0.34));
+}
+
+.mj-quest-progress-bar.is-ready-flash .mj-qp-icon-box {
+    background-image: url('../assets/images_webp/ui/qp_icon_frame_ready.webp?v=13.46');
+}
+
+.mj-quest-progress-bar.is-ready-flash .mj-qp-fill,
+.mj-quest-progress-bar.is-all-done .mj-qp-fill {
+    border-image-source: url('../assets/images_webp/ui/qp_fill_green.webp?v=13.46');
+}
+
+@keyframes mjQpGainPop {
+    0% { transform: scale(1); }
+    45% { transform: scale(1.045); }
+    100% { transform: scale(1); }
+}
+
+@keyframes mjQpReadyBounce {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.07); }
+}
+
+/* Hiệu ứng món hoàn thành biến mất khỏi thanh nhiệm vụ, bay sang Đồ Cắm Trại & món mới trượt vào */
+.mj-quest-progress-bar.is-item-exiting .mj-qp-icon {
+    animation: mjQpIconExit 0.24s cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+.mj-quest-progress-bar.is-item-exiting .mj-qp-name,
+.mj-quest-progress-bar.is-item-exiting .mj-qp-nums,
+.mj-quest-progress-bar.is-item-exiting .mj-qp-fill {
+    animation: mjQpContentFadeOut 0.22s ease-out forwards;
+}
+
+.mj-quest-progress-bar.is-item-entering .mj-qp-icon {
+    animation: mjQpIconEnter 0.3s cubic-bezier(0.22, 1.32, 0.36, 1) both;
+}
+
+.mj-quest-progress-bar.is-item-entering .mj-qp-body {
+    animation: mjQpBodyEnter 0.28s cubic-bezier(0.22, 1.12, 0.36, 1) both;
+}
+
+@keyframes mjQpIconExit {
+    0% { transform: scale(1); opacity: 1; }
+    35% { transform: scale(1.22); opacity: 1; }
+    100% { transform: scale(0.25); opacity: 0; }
+}
+
+@keyframes mjQpContentFadeOut {
+    0% { opacity: 1; transform: translateX(0); }
+    100% { opacity: 0; transform: translateX(8px); }
+}
+
+@keyframes mjQpIconEnter {
+    0% { transform: scale(0.35) rotate(-12deg); opacity: 0; }
+    65% { transform: scale(1.14) rotate(3deg); opacity: 1; }
+    100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+
+@keyframes mjQpBodyEnter {
+    0% { opacity: 0.3; transform: translateX(-8px); }
+    100% { opacity: 1; transform: translateX(0); }
+}
+
+.mj-qp-fly-clone {
+    position: fixed;
+    z-index: 260000;
+    width: 50px;
+    height: 50px;
+    border-radius: 14px;
+    background: url('../assets/images_webp/ui/qp_icon_frame_ready.webp?v=13.46') center / 100% 100% no-repeat;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    transform: translate(-50%, -50%);
+    filter: drop-shadow(0 0 12px rgba(255, 224, 92, 0.95)) drop-shadow(0 4px 10px rgba(48, 22, 4, 0.42));
+    will-change: left, top, transform, opacity;
+}
+
+.mj-qp-fly-clone img {
+    width: 34px;
+    height: 34px;
+    object-fit: contain;
+    display: block;
+}
+
+.mj-camp-btn-receive {
+    animation: mjCampReceiveBounce 0.36s cubic-bezier(0.22, 1.3, 0.36, 1) !important;
+}
+
+@keyframes mjCampReceiveBounce {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.18); filter: brightness(1.15); }
+    100% { transform: scale(1); }
+}
+
+/* Thẻ & Thưởng hiệu suất (Thời gian + Combo + Kim Cương hiếm) trong popup Chiến Thắng */
+.mj-win-chip.is-card-chip {
+    background: linear-gradient(180deg, #f3fae8 0%, #dcf2c4 100%);
+    border-color: #6ab536;
+    color: #275812;
+}
+
+.mj-win-perf-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 4px 11px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #fff6d6 0%, #fde69a 100%);
+    border: 1.5px solid #d98218;
+    color: #6b3406;
+    font: 800 11.5px/1.2 'Nunito', sans-serif;
+    margin-top: 2px;
+}
+
+.mj-win-rare-gem-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #ffe4f1 0%, #fbcfe8 100%);
+    border: 1.5px solid #db2777;
+    color: #831843;
+    font: 800 11.5px/1.2 'Nunito', sans-serif;
+    margin-top: 3px;
+}
+
+.mj-win-rare-gem-badge img {
+    width: 15px;
+    height: 15px;
+    object-fit: contain;
+}
+
+/* Trạng thái vật phẩm ĐÃ HOÀN THÀNH NHIỆM VỤ CHỜ TRANG BỊ trong popup Đồ Cắm Trại */
+.camp-v2-slot.is-quest-ready {
+    border-color: #48ad26 !important;
+    background: linear-gradient(180deg, #f6ffe8 0%, #e1f8c6 100%) !important;
+    box-shadow: 0 0 0 2px rgba(102, 209, 52, 0.38), 0 3px 8px rgba(52, 124, 18, 0.24) !important;
+}
+
+.camp-v2-ready-tag {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    padding: 1px 5px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #74dc33 0%, #3d9a1b 100%);
+    border: 1.5px solid #ffffff;
+    color: #ffffff;
+    font: 800 8.5px/1.2 'Nunito', sans-serif;
+    box-shadow: 0 2px 4px rgba(24, 72, 10, 0.35);
+    pointer-events: none;
+    z-index: 4;
+}
+
+.camp-inline-buy-btn {
+    height: 40px !important;
+    min-width: 136px;
+    flex-shrink: 0;
+}
+
+.camp-inline-buy-btn .btn-3s-text {
+    font-size: 13px !important;
+    line-height: 40px !important;
+    padding: 0 14px 2px 14px !important;
+    white-space: nowrap !important;
+}
+
+.camp-info-name.is-stacked {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+    line-height: 1.18;
+}
+
+.camp-info-title-line {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: #4a2810;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.camp-info-sub-line {
+    font-size: 11px;
+    font-weight: 700;
+    color: #2E7A4B;
+}
+
+.camp-buy-btn-inner {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+}
+
+.camp-buy-btn-coin {
+    width: 15px;
+    height: 15px;
+    object-fit: contain;
+    vertical-align: middle;
 }

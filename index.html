@@ -3,13 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Merge Camping Game</title>
+    <title>Camping Mahjong — My Camp Trip</title>
     <link rel="icon" type="image/png" href="assets/images_webp/ui/icon_map.webp">
     <link rel="preload" as="image" href="assets/images_webp/ui/splash.webp" fetchpriority="high">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=12.59">
+    <link rel="stylesheet" href="css/style.css?v=13.55">
 </head>
 <body>
     <div id="game-app">
@@ -181,6 +181,25 @@
 
         <!-- HEADER DÙNG CHUNG CHO CẢ BÀN CHƠI & TRẠI CỦA TÔI -->
         <header id="game-header">
+            <!-- THANH TIẾN TRÌNH THẺ MỞ KHÓA VẬT PHẨM (CHỈ HIỆN TRONG MÀN CHƠI MAHJONG, THAY CHỖ AVATAR + ẨN VÀNG/KC) -->
+            <button id="mj-quest-progress-bar" class="mj-quest-progress-bar" type="button" title="Gom Thẻ mở khóa vật phẩm cắm trại">
+                <span class="mj-qp-icon-box">
+                    <img id="mj-qp-icon" class="mj-qp-icon" src="assets/images_webp/items_khutrai/ban_lv2.webp" alt="">
+                </span>
+                <span class="mj-qp-body">
+                    <span class="mj-qp-top">
+                        <span id="mj-qp-name" class="mj-qp-name">Bàn Xếp Khay Lưới</span>
+                    </span>
+                    <span class="mj-qp-track-row">
+                        <img class="mj-qp-card-ico" src="assets/images_webp/mahjong/icon_mj_pairs.webp" alt="Thẻ">
+                        <span class="mj-qp-track">
+                            <span id="mj-qp-fill" class="mj-qp-fill is-empty" style="width:0%;"></span>
+                            <span id="mj-qp-nums" class="mj-qp-nums">0/12</span>
+                        </span>
+                    </span>
+                </span>
+            </button>
+
             <button id="btn-world-map" class="hud-icon-btn map-hud-btn profile-hud-btn" title="Hồ Sơ Trại Viên (Profile)" aria-label="Hồ Sơ Trại Viên">
                 <span class="ui-tray-3slice-bg" aria-hidden="true">
                     <span class="ui-t3-left"></span>
@@ -192,30 +211,21 @@
             </button>
 
             <div class="hud-stats-group">
-                <div class="hud-stat-banner energy-banner" id="btn-refill-energy" title="Bấm để mở Trạm Tiếp Năng Lượng">
-                    <div class="hud-icon-badge-wrap energy-icon-wrapper">
-                        <img class="hud-stat-icon" src="assets/images_webp/ui/icon_nangluong.webp" alt="Năng lượng">
-                        <div class="sparkle-star star-1"></div>
-                        <div class="sparkle-star star-2"></div>
-                        <div class="sparkle-star star-3"></div>
-                        <img class="hud-add-btn" src="assets/images_webp/ui/icon_add.webp" alt="+">
-                    </div>
-                    <span id="energy-val" class="hud-stat-val">100</span>
-                </div>
+                <span id="energy-val" style="display:none;">100</span>
 
-                <div class="hud-stat-banner gold-banner" id="btn-coin-shop" title="Vàng tích lũy (Dùng để mua đồ dựng Trại)">
+                <div class="hud-stat-banner gold-banner" id="btn-coin-shop" title="Vàng tích lũy (Dùng để nâng cấp Trại)">
                     <div class="hud-icon-badge-wrap">
                         <img class="hud-stat-icon" src="assets/images_webp/ui/icon_glod.webp" alt="Vàng">
                     </div>
                     <span id="coin-val" class="hud-stat-val">0</span>
                 </div>
 
-                <div class="hud-stat-banner ruby-banner" id="btn-gem-shop" title="Kim cương (Nhận khi qua màn, ghép Lv.8 & Cẩm Nang)">
+                <div class="hud-stat-banner ruby-banner" id="btn-gem-shop" title="Kim cương (Mở cảnh đẹp, thú cưng & tiệc bàn)">
                     <div class="hud-icon-badge-wrap">
                         <img class="hud-stat-icon" src="assets/images_webp/ui/icon_ruby.webp" alt="Kim cương">
                         <img class="hud-add-btn" src="assets/images_webp/ui/icon_add.webp" alt="+">
                     </div>
-                    <span id="gem-val" class="hud-stat-val">20</span>
+                    <span id="gem-val" class="hud-stat-val">15</span>
                 </div>
             </div>
 
@@ -224,118 +234,61 @@
             </button>
         </header>
 
-        <!-- PHẦN TRÊN: CẢNH CẮM TRẠI (CO GIÃN THEO MÀN HÌNH), NHÂN VẬT & ĐƠN HÀNG CHUẨN MERGE -->
-        <section id="top-scene">
-            <!-- MÂY BAY MÀN CHƠI (ẨN ĐỂ ƯU TIÊN MÂY HOÀNG HÔN NỀN TRỜI MỚI) -->
-            <div id="top-scene-clouds" class="top-scene-clouds" style="display:none;" aria-hidden="true"></div>
-            <div class="top-header-spacer" aria-hidden="true"></div>
+        <!-- MÀN HÌNH CHƠI CHÍNH: CAMPING MAHJONG (GIỮ NGUYÊN HEADER & FOOTER TRẠI ĐỂ CHUYỂN MÀN KHÔNG GIẬT) -->
+        <section id="mahjong-play-screen" class="mahjong-play-screen">
+            <!-- DÒNG THÔNG TIN NHẸ NGAY DƯỚI HEADER CHUNG (MÀN · CẶP MỞ · CHUỖI THẮNG) -->
+            <div class="mj-sub-bar" aria-live="polite">
+                <span class="mj-sub-item"><span id="mj-mode-lbl">Màn</span> <strong id="mj-level-title">1</strong></span>
+                <span id="mj-challenge-tag" class="mj-challenge-tag" style="display:none;">KHÓ</span>
+                <span class="mj-sub-dot" aria-hidden="true">·</span>
+                <span class="mj-sub-item">Cặp mở <strong id="mj-matchable-count" class="is-gold">4</strong></span>
+                <span id="mj-streak-tag" class="mj-streak-tag" style="display:none;" title="Chuỗi thắng giữ lửa trại (tặng thêm cặp Thẻ Vàng ×3)"><img src="assets/images_webp/mahjong/icon_mj_flame.webp" alt=""><span id="mj-streak-val">×2</span></span>
+            </div>
 
-            <!-- KHU VỰC HÀNG ĐỢI TRÁI + NÚT NHIỆM VỤ NGÀY + DẢI NPC & ĐƠN HÀNG CUỘN NGANG -->
-            <div id="scene-stage">
-                <div id="npc-stage-cloud" class="npc-stage-cloud" style="display:none;" aria-hidden="true">
-                    <img data-src="assets/images_webp/background/may1.webp" class="npc-stage-cloud-img" alt="">
+            <!-- NHÃN GỢI Ý MÀN 1 & COMBO ẢNH KHÔNG NỀN (COMBO 1..8+) -->
+            <div id="mj-lv1-tip" class="mj-lv1-tip" style="display:none;">Chạm 2 thẻ sáng giống nhau để ghép</div>
+            <div id="mj-combo-banner" class="mj-combo-banner" aria-hidden="true">
+                <img id="mj-combo-img" class="mj-combo-img" src="assets/images_webp/mahjong/combo_1.webp" alt="Combo">
+            </div>
+
+            <!-- SÂN KHẤU BÀN THẺ XẾP TẦNG 2.5D TRÀN TOÀN MÀN HÌNH TRÊN TẤM GỖ -->
+            <main id="mj-board-wrap" class="mj-board-wrap">
+                <div id="mj-board-stage" class="mj-board-stage"></div>
+            </main>
+
+            <!-- BANNER CHẨN ĐOÁN KẸT BÀI & GỠ KẸT MIỄN PHÍ -->
+            <div id="mj-deadlock-banner" class="mj-deadlock-banner" role="alert" aria-live="polite">
+                <div class="mj-deadlock-text">
+                    <div id="mj-deadlock-title" class="mj-deadlock-title">Hết cặp mở rồi!</div>
+                    <div id="mj-deadlock-reason" class="mj-deadlock-reason">Xáo lại các thẻ miễn phí để chơi tiếp nhé</div>
                 </div>
+                <div class="mj-deadlock-actions">
+                    <button type="button" id="btn-mj-free-rollback" class="btn-3s btn-blue size-32" style="display:none;">Lùi 1 bước</button>
+                    <button type="button" id="btn-mj-free-shuffle" class="btn-3s btn-green size-32">Xáo miễn phí</button>
+                </div>
+            </div>
 
-                <div id="npc-guide-wrap" class="npc-guide-wrap">
-                    <button id="npc-avatar-btn" class="npc-character-btn" title="Chạm vào nhân vật để trò chuyện & xem gợi ý">
-                        <img id="npc-avatar-img" class="npc-character-img" src="assets/images_webp/ui/character01.webp" alt="Nhân vật đồng hành">
+            <!-- FOOTER ĐỒNG NHẤT 100% VỚI TRẠI: TRÁI (3 NÚT XÁO · GỢI Ý · LÙI CHẤM ĐỎ) — PHẢI (NÚT LỀU XANH VỀ TRẠI) -->
+            <footer id="game-footer" class="mj-bottom-bar">
+                <div class="mj-footer-left-btns">
+                    <button id="btn-mj-shuffle" class="round-ui-btn mycamp-round-btn mj-tool-btn mj-standalone-icon-btn" type="button" title="Xáo lại các thẻ còn lại">
+                        <img src="assets/images_webp/mahjong/icon_shuffle.webp?v=13.14" class="round-ui-icon mj-full-icon" alt="Xáo">
+                        <span id="mj-badge-shuffle" class="ui-count-badge mj-red-count-badge">3</span>
+                    </button>
+
+                    <button id="btn-mj-hint" class="round-ui-btn mycamp-round-btn mj-tool-btn mj-standalone-icon-btn" type="button" title="Gợi ý 1 cặp đang mở">
+                        <img src="assets/images_webp/mahjong/icon_hint.webp?v=13.14" class="round-ui-icon mj-full-icon" alt="Gợi ý">
+                        <span id="mj-badge-hint" class="ui-count-badge mj-red-count-badge">3</span>
+                    </button>
+
+                    <button id="btn-mj-undo" class="round-ui-btn mycamp-round-btn mj-tool-btn mj-standalone-icon-btn" type="button" title="Lùi lại cặp vừa ghép">
+                        <img src="assets/images_webp/mahjong/icon_undo.webp?v=13.14" class="round-ui-icon mj-full-icon" alt="Lùi">
+                        <span id="mj-badge-undo" class="ui-count-badge mj-red-count-badge">3</span>
                     </button>
                 </div>
 
-                <div id="scene-right-column">
-                    <div id="npc-speech-bubble" class="npc-speech-bubble" style="display:none" title="Chạm để đóng hoặc xem gợi ý">
-                        <div class="talk-bg-3slice" aria-hidden="true">
-                            <div class="t3-left"></div>
-                            <div class="t3-mid"></div>
-                            <div class="t3-right"></div>
-                        </div>
-                        <div id="npc-speech-text" class="npc-speech-text"></div>
-                    </div>
-
-                    <!-- DẢI NGANG SÁT MÉP TRÊN BÀN CỜ: [Ô MÁY PHÁT CHỜ] + [NHIỆM VỤ 3d4h] + [CÁC NPC & KHAY ĐƠN CUỘN NGANG] -->
-                    <div id="merge-order-strip" class="merge-order-strip">
-                        <div id="merge-order-track" class="merge-order-track">
-                            <div id="order-strip-left-dock" class="order-strip-left-dock">
-                                <!-- NÚT MINI-GAME LẤY MẬT ONG (chỉ hiện khi đủ 5 vé) BÁM MÉP TRÁI PHÍA TRÊN DOCK -->
-                                <button id="btn-minigame-entry" class="minigame-entry-btn" type="button" style="display:none;" title="Mini-game Lấy Mật Ong (5 vé / lượt)">
-                                    <span class="minigame-entry-thumb-wrap">
-                                        <span class="ui-tray-3slice-bg" aria-hidden="true">
-                                            <span class="ui-t3-left"></span>
-                                            <span class="ui-t3-mid"></span>
-                                            <span class="ui-t3-right"></span>
-                                        </span>
-                                        <img src="assets/Minigame/matong/img_ve.webp" class="minigame-entry-thumb" alt="Lấy Mật Ong">
-                                    </span>
-                                    <span class="ui-number-pill minigame-ticket-pill"><span id="minigame-ticket-label">5/5</span></span>
-                                </button>
-                                <div id="pending-gen-host" class="pending-gen-host"></div>
-                                <button id="btn-daily-pass" class="round-ui-btn order-strip-daily-round-btn" type="button" title="Lịch Điểm Danh 7 Ngày & Nhiệm Vụ Hàng Ngày">
-                                    <span class="round-ui-bg" aria-hidden="true"></span>
-                                    <img src="assets/images_webp/ui/icon_nhiemvu.webp?v=11.51" class="round-ui-icon daily-task-img" alt="Nhiệm vụ">
-                                    <span id="daily-pass-badge" class="ui-count-badge" style="display:none;">0</span>
-                                    <span class="ui-number-pill"><span id="daily-pass-timer-label">7d0h</span></span>
-                                </button>
-                            </div>
-
-                            <div id="orders-container" class="merge-orders-scroll"></div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- PHẦN DƯỚI: KHUNG BÀN CỜ 7x9 & THANH FOOTER 3 THÀNH PHẦN -->
-        <section id="bottom-play-area">
-            <main class="board-container">
-                <div class="board-frame-wrapper">
-                    <!-- DẢI BỤI CỎ TRANG TRÍ 2 BÊN TRÁI & PHẢI BÀN CHƠI -->
-                    <div class="board-bushes board-bushes-left" aria-hidden="true">
-                        <img src="assets/images_webp/board/glass1.webp" class="board-bush bush-top" alt="">
-                        <img src="assets/images_webp/board/glass2.webp" class="board-bush bush-mid" alt="">
-                        <img src="assets/images_webp/board/glass3.webp" class="board-bush bush-bot" alt="">
-                    </div>
-                    <div class="board-bushes board-bushes-right" aria-hidden="true">
-                        <img src="assets/images_webp/board/glass2.webp" class="board-bush bush-top" alt="">
-                        <img src="assets/images_webp/board/glass3.webp" class="board-bush bush-mid" alt="">
-                        <img src="assets/images_webp/board/glass1.webp" class="board-bush bush-bot" alt="">
-                    </div>
-                    <div id="grid-board"></div>
-                </div>
-            </main>
-
-            <footer id="game-footer" class="board-bottom-bar">
-                <!-- 1. KHO ĐỒ TẠM (0/4) -->
-                <button id="btn-storage" class="round-ui-btn footer-round-btn btn-storage-ui" type="button" title="Kho Lưu Trữ Tạm (4 ô): Kéo đồ vào hoặc bấm để cất/lấy đồ">
-                    <span class="round-ui-bg" aria-hidden="true"></span>
-                    <img src="assets/images_webp/ui/icon_box.webp?v=11.50" class="round-ui-icon storage-box-img" alt="Kho đồ">
-                    <span class="ui-number-pill"><span id="storage-count-label">0/4</span></span>
-                </button>
-
-                <!-- 2. KHUNG THÔNG TIN VẬT PHẨM ĐANG CHỌN & NÚT BÁN (bg_item_home.webp) -->
-                <div id="board-item-info-bar" class="board-item-info-bar">
-                    <div class="board-info-left">
-                        <div class="board-info-title-row">
-                            <span id="board-info-title" class="board-info-title">Chạm vào vật phẩm</span>
-                            <button id="btn-item-chain-info" class="board-info-i-btn" type="button" style="display:none;" title="Xem vị trí trong Cẩm Nang" aria-label="Xem vị trí trong Cẩm Nang">i</button>
-                        </div>
-                        <div id="board-info-desc" class="board-info-desc">Chọn ô trên bàn để xem thông tin hoặc bán</div>
-                    </div>
-                    <div id="board-info-right" class="board-info-right" style="display:none;">
-                        <button id="btn-sell" class="board-inline-sell-btn" type="button" title="Bán vật phẩm đang chọn">
-                            <span id="sell-btn-text">Bán</span>
-                        </button>
-                        <div id="board-sell-price-row" class="board-sell-price-row">
-                            <span class="sell-plus-sign">+</span><span id="sell-price">10</span>
-                            <img id="board-sell-currency-icon" src="assets/images_webp/ui/icon_glod.webp" alt="Vàng">
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 3. XEM TRẠI CỦA TÔI -->
-                <button id="btn-my-camp" class="round-ui-btn footer-round-btn btn-mycamp-ui" type="button" title="Xem trại của bạn">
-                    <span class="round-ui-bg" aria-hidden="true"></span>
-                    <img src="assets/images_webp/ui/icon_trai.webp" class="round-ui-icon camp-tent-img" alt="Xem trại">
-                    <span id="mycamp-notify-badge" class="ui-count-badge" style="display:none;">0</span>
+                <button id="btn-my-camp" class="mycamp-play-icon-btn mj-back-camp-btn btn-mycamp-ui" type="button" title="Quay lại Trại Của Tôi">
+                    <img src="assets/images_webp/mahjong/icon_back_camp.webp?v=13.16" alt="Về Trại">
                 </button>
             </footer>
         </section>
@@ -363,11 +316,17 @@
             <!-- LỚP GRADIENT OVERLAY ĐÈ LÊN 20% PHÍA DƯỚI HÒN ĐẢO (POINTER-EVENTS: NONE) -->
             <div id="mycamp-gradient-overlay" class="mycamp-gradient-overlay"></div>
 
-            <!-- RƯƠNG THƯỞNG CẤP ĐỘ (LEVEL CHEST) Ở MÀN HÌNH HOME DƯỚI NÚT CÀI ĐẶT -->
+            <!-- CỤM CÔNG CỤ PHẢI Ở MÀN HÌNH HOME (TRẠI CỦA TÔI): RƯƠNG CẤP ĐỘ · ĐIỂM DANH 7 NGÀY -->
             <div class="mycamp-right-tools">
                 <button id="btn-mycamp-level-chest" class="mycamp-level-chest-btn" type="button" title="Rương thưởng cấp độ" aria-label="Rương thưởng cấp độ">
                     <img id="mycamp-level-chest-img" src="assets/images_webp/ui/icon_ruongdong.webp" class="mycamp-level-chest-img" alt="Rương thưởng cấp độ">
                     <span id="mycamp-level-chest-badge" class="ui-count-badge mycamp-level-chest-badge" style="display:none;">0</span>
+                </button>
+
+                <button id="btn-daily-pass" class="round-ui-btn mycamp-side-tool-btn mj-standalone-icon-btn" type="button" title="Điểm Danh 7 Ngày (Nhận Vàng & Kim Cương)">
+                    <img src="assets/images_webp/ui/icon_nhiemvu.webp?v=13.14" class="round-ui-icon mj-full-icon" alt="Điểm danh 7 ngày">
+                    <span id="daily-pass-badge" class="ui-count-badge" style="display:none;">0</span>
+                    <span class="ui-number-pill"><span id="daily-pass-timer-label">7d0h</span></span>
                 </button>
             </div>
 
@@ -385,16 +344,23 @@
                         <span id="book-badge" class="ui-count-badge" style="display:none;">0</span>
                     </button>
 
-                    <button id="btn-mycamp-decor" class="round-ui-btn mycamp-round-btn" type="button" title="Đổi đồ trang trí khu cắm trại">
+                    <button id="btn-mycamp-decor" class="round-ui-btn mycamp-round-btn" type="button" title="Đồ cắm trại (Trang bị vật phẩm đã hoàn thành)">
                         <span class="round-ui-bg" aria-hidden="true"></span>
-                        <img src="assets/images_webp/ui/icon_changeitemcam.webp" class="round-ui-icon" alt="Đổi đồ cắm trại">
+                        <img src="assets/images_webp/ui/icon_changeitemcam.webp" class="round-ui-icon" alt="Đồ cắm trại">
+                        <span id="mycamp-decor-badge" class="ui-count-badge" style="display:none;">0</span>
                     </button>
                 </div>
 
-                <button id="btn-mycamp-play" class="mycamp-play-icon-btn" type="button" title="Quay lại bàn chơi ghép đồ">
-                    <img src="assets/images_webp/ui/icon_play.webp" alt="Chơi tiếp">
+                <button id="btn-mycamp-play" class="mycamp-play-icon-btn" type="button" title="Chơi Camping Mahjong">
+                    <img src="assets/images_webp/mahjong/icon_play_mj.webp?v=13.10" alt="Chơi tiếp">
                 </button>
             </div>
+        </div>
+
+        <!-- LỚP 2 RÈM MÂY TRẮNG CHUYỂN CẢNH SIÊU MƯỢT (TRẠI CỦA TÔI ↔ MÀN CHƠI) -->
+        <div id="cloud-transition-overlay" class="cloud-transition-overlay" aria-hidden="true">
+            <img src="assets/images_webp/ui/cloud_curtain_left.webp" class="cloud-curtain is-left" decoding="async" alt="">
+            <img src="assets/images_webp/ui/cloud_curtain_right.webp" class="cloud-curtain is-right" decoding="async" alt="">
         </div>
     </div>
 
@@ -410,19 +376,18 @@
     <script defer src="js/libs/gsap.min.js"></script>
     <script defer src="js/libs/MotionPathPlugin.min.js"></script>
 
-    <script defer src="js/i18n.js?v=12.49"></script>
-    <script defer src="js/config.js?v=12.43"></script>
-    <script defer src="js/data.js?v=11.86"></script>
-    <script defer src="js/engine.js?v=12.43"></script>
-    <script defer src="js/progress.js?v=12.42"></script>
-    <script defer src="js/firebase-sync.js?v=11.51"></script>
-    <script defer src="js/mycamp_config.js?v=12.53"></script>
-    <script defer src="js/visual_fx.js?v=12.43"></script>
-    <script defer src="js/camp.js?v=12.59"></script></script>
-    <script defer src="js/minigame_honey.js?v=12.57"></script>
-    <script defer src="js/onboarding.js?v=12.53"></script>
-    <script defer src="js/components/board.js?v=12.58"></script>
-    <script defer src="js/test_tool.js?v=12.41"></script>
+    <script defer src="js/i18n.js?v=13.00"></script>
+    <script defer src="js/config.js?v=13.24"></script>
+    <script defer src="js/data.js?v=13.24"></script>
+    <script defer src="js/progress.js?v=13.54"></script>
+    <script defer src="js/firebase-sync.js?v=13.00"></script>
+    <script defer src="js/mycamp_config.js?v=13.32"></script>
+    <script defer src="js/visual_fx.js?v=13.28"></script>
+    <script defer src="js/core_shared.js?v=13.54"></script>
+    <script defer src="js/camp.js?v=13.54"></script>
+    <script defer src="js/onboarding.js?v=13.05"></script>
+    <script defer src="js/mahjong.js?v=13.55"></script>
+    <script defer src="js/test_tool.js?v=13.49"></script>
     <script>
         // Tải 4 đám mây nền sau cùng (sau khi toàn bộ ảnh nền, giao diện & script đã tải xong)
         window.addEventListener('load', function () {

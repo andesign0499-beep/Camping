@@ -14,60 +14,57 @@
 // 1. DANH SÁCH VẬT PHẨM KHU TRẠI CÓ THỂ THU THẬP & TRANG BỊ
 var KHUTRAI_ITEMS = {
     // --- LỀU TRẠI (TENT) ---
-    'trai_lv4': { type: 'tent',  path: 'assets/images_webp/items_khutrai/trai_lv4.webp', name: 'Bạt Tăng Che Nắng' },
-    'trai_lv5': { type: 'tent',  path: 'assets/images_webp/items_khutrai/trai_lv5.webp', name: 'Lều Vòm Cắm Trại 2 Người' },
-    'trai_lv6': { type: 'tent',  path: 'assets/images_webp/items_khutrai/trai_lv6.webp', name: 'Lều Gia Đình Chống Gió' },
-    'trai_lv7': { type: 'tent',  path: 'assets/images_webp/items_khutrai/trai_lv7.webp', name: 'Lều Kim Tự Tháp Glamping' },
-    'trai_lv8': { type: 'tent',  path: 'assets/images_webp/items_khutrai/trai_lv8.webp', name: 'Biệt Thự Lều Glamping' },
-    'trai_lv9': { type: 'tent',  path: 'assets/images_webp/items_khutrai/trai_lv9.webp', name: 'Lều Safari Hoàng Gia' },
-    'trai_lv10': { type: 'tent', path: 'assets/images_webp/items_khutrai/trai_lv10.webp', name: 'Lều Dome Kính Thiên Văn' },
-    'trai_lv11': { type: 'tent', path: 'assets/images_webp/items_khutrai/trai_lv11.webp', name: 'Biệt Thự Vòm Glamping' },
-    'trai_lv12': { type: 'tent', path: 'assets/images_webp/items_khutrai/trai_lv112.webp', name: 'Lâu Đài Cắm Trại Đỉnh Cao' },
+    'trai_lv4':  { type: 'tent',  path: 'assets/images_webp/items_khutrai/trai_lv4.webp',  name: 'Lều Vòm Mini' },
+    'trai_lv5':  { type: 'tent',  path: 'assets/images_webp/items_khutrai/trai_lv5.webp',  name: 'Lều Vòm Xanh Rêu' },
+    'trai_lv6':  { type: 'tent',  path: 'assets/images_webp/items_khutrai/trai_lv6.webp',  name: 'Lều Chữ A Vàng' },
+    'trai_lv7':  { type: 'tent',  path: 'assets/images_webp/items_khutrai/trai_lv7.webp',  name: 'Lều Gia Đình Nâu' },
+    'trai_lv8':  { type: 'tent',  path: 'assets/images_webp/items_khutrai/trai_lv8.webp',  name: 'Lều Đường Hầm' },
+    'trai_lv9':  { type: 'tent',  path: 'assets/images_webp/items_khutrai/trai_lv9.webp',  name: 'Lều Chuông Bell' },
+    'trai_lv10': { type: 'tent',  path: 'assets/images_webp/items_khutrai/trai_lv10.webp', name: 'Lều Vòm Geodesic' },
+    'trai_lv11': { type: 'tent',  path: 'assets/images_webp/items_khutrai/trai_lv11.webp', name: 'Lều Vòm Đèn LED' },
+    'trai_lv12': { type: 'tent',  path: 'assets/images_webp/items_khutrai/trai_lv112.webp', name: 'Biệt Thự Safari' },
 
     // --- BÀN DÃ NGOẠI (TABLE) ---
-    'ban_lv1':  { type: 'table', path: 'assets/images_webp/items_khutrai/ban_lv1.webp',  name: 'Bàn Nhôm Vuông Mini' },
-    'ban_lv2':  { type: 'table', path: 'assets/images_webp/items_khutrai/ban_lv2.webp',  name: 'Bàn Vải Gấp Dã Ngoại' },
-    'ban_lv3':  { type: 'table', path: 'assets/images_webp/items_khutrai/ban_lv3.webp',  name: 'Bàn Trà Dã Ngoại' },
-    'ban_lv4':  { type: 'table', path: 'assets/images_webp/items_khutrai/ban_lv4.webp',  name: 'Bàn Gỗ Cuộn Dã Ngoại' },
-    'ban_lv5':  { type: 'table', path: 'assets/images_webp/items_khutrai/ban_lv5.webp',  name: 'Bàn Dã Ngoại Kèm Giá Lưới' },
-    'ban_lv6':  { type: 'table', path: 'assets/images_webp/items_khutrai/ban_lv6.webp',  name: 'Bàn Cắm Trại Đa Năng' },
-    'ban_lv7':  { type: 'table', path: 'assets/images_webp/items_khutrai/ban_lv7.webp',  name: 'Bàn Chiến Thuật IGT' },
-    'ban_lv8':  { type: 'table', path: 'assets/images_webp/items_khutrai/ban_lv8.webp',  name: 'Trạm Bếp Nấu Ăn Glamping' },
-    'ban_lv9':  { type: 'table', path: 'assets/images_webp/items_khutrai/ban_lv9.webp',  name: 'Bàn Tiệc Gỗ Sồi Hoàng Gia' },
-    'ban_lv10': { type: 'table', path: 'assets/images_webp/items_khutrai/ban_lv10.webp', name: 'Bàn Quầy Bar Cắm Trại' },
-    'ban_lv11': { type: 'table', path: 'assets/images_webp/items_khutrai/ban_lv11.webp', name: 'Bàn Đảo Bếp Sang Trọng' },
-    'ban_lv12': { type: 'table', path: 'assets/images_webp/items_khutrai/ban_lv12.webp', name: 'Bàn Hoàng Gia Đỉnh Cao' },
+    'ban_lv1':  { type: 'table', path: 'assets/images_webp/items_khutrai/ban_lv1.webp',  name: 'Bàn Nhôm Mini' },
+    'ban_lv2':  { type: 'table', path: 'assets/images_webp/items_khutrai/ban_lv2.webp',  name: 'Bàn Xếp Khay Lưới' },
+    'ban_lv3':  { type: 'table', path: 'assets/images_webp/items_khutrai/ban_lv3.webp',  name: 'Bàn Vải Xanh Rêu' },
+    'ban_lv4':  { type: 'table', path: 'assets/images_webp/items_khutrai/ban_lv4.webp',  name: 'Bàn Xếp Thổ Cẩm' },
+    'ban_lv5':  { type: 'table', path: 'assets/images_webp/items_khutrai/ban_lv5.webp',  name: 'Bàn Gỗ Xanh Rêu' },
+    'ban_lv6':  { type: 'table', path: 'assets/images_webp/items_khutrai/ban_lv6.webp',  name: 'Bàn Nan Hợp Kim' },
+    'ban_lv7':  { type: 'table', path: 'assets/images_webp/items_khutrai/ban_lv7.webp',  name: 'Bàn Gỗ Chân X' },
+    'ban_lv8':  { type: 'table', path: 'assets/images_webp/items_khutrai/ban_lv8.webp',  name: 'Bàn Gỗ Sồi' },
+    'ban_lv9':  { type: 'table', path: 'assets/images_webp/items_khutrai/ban_lv9.webp',  name: 'Bàn Bếp IGT Đơn' },
+    'ban_lv10': { type: 'table', path: 'assets/images_webp/items_khutrai/ban_lv10.webp', name: 'Trạm Bếp Chậu Rửa' },
+    'ban_lv11': { type: 'table', path: 'assets/images_webp/items_khutrai/ban_lv11.webp', name: 'Trạm Bếp Treo Đồ' },
+    'ban_lv12': { type: 'table', path: 'assets/images_webp/items_khutrai/ban_lv12.webp', name: 'Bếp Đảo Hoàng Gia' },
 
-    // --- BẾP & LỬA TRẠI (STOVE) ---
-    'bep_lv1':  { type: 'stove', path: 'assets/images_webp/items_khutrai/bep_lv1.webp',  name: 'Nhánh Củi Khô' },
-    'bep_lv2':  { type: 'stove', path: 'assets/images_webp/items_khutrai/bep_lv2.webp',  name: 'Khúc Gỗ Tròn' },
-    'bep_lv3':  { type: 'stove', path: 'assets/images_webp/items_khutrai/bep_lv3.webp',  name: 'Bó Củi Buộc Dây' },
-    'bep_lv4':  { type: 'stove', path: 'assets/images_webp/items_khutrai/bep_lv4.webp',  name: 'Hố Đá Xếp Lửa' },
-    'bep_lv5':  { type: 'stove', path: 'assets/images_webp/items_khutrai/bep_lv5.webp',  name: 'Đống Củi Trại Vòng Đá' },
+    // --- BẾP & LỬA TRẠI (STOVE: TỪ LV.4 HỐ ĐÁ XẾP CỦI TRỞ LÊN) ---
+    'bep_lv4':  { type: 'stove', path: 'assets/images_webp/items_khutrai/bep_lv4.webp',  name: 'Hố Đá Xếp Củi' },
+    'bep_lv5':  { type: 'stove', path: 'assets/images_webp/items_khutrai/bep_lv5.webp',  name: 'Đống Củi Vòng Đá' },
     'bep_lv6':  { type: 'stove', path: 'assets/images_webp/items_khutrai/bep_lv6.webp',  name: 'Lửa Trại Rực Hồng' },
 
     // --- GHẾ DÃ NGOẠI (CHAIR) ---
-    'ghe_lv1':  { type: 'chair', path: 'assets/images_webp/items_khutrai/ghe_lv1.webp',  name: 'Ghế Đôn Xếp Mini' },
-    'ghe_lv2':  { type: 'chair', path: 'assets/images_webp/items_khutrai/ghe_lv2.webp',  name: 'Ghế Xếp Tựa Lưng Xanh' },
-    'ghe_lv3':  { type: 'chair', path: 'assets/images_webp/items_khutrai/ghe_lv3.webp',  name: 'Ghế Xếp Dã Ngoại Màu Cát' },
-    'ghe_lv4':  { type: 'chair', path: 'assets/images_webp/items_khutrai/ghe_lv4.webp',  name: 'Ghế Xếp Có Tay Vịn' },
-    'ghe_lv5':  { type: 'chair', path: 'assets/images_webp/items_khutrai/ghe_lv5.webp',  name: 'Ghế Câu Cá Có Khay' },
-    'ghe_lv6':  { type: 'chair', path: 'assets/images_webp/items_khutrai/ghe_lv6.webp',  name: 'Ghế Mặt Trăng Moon Chair' },
-    'ghe_lv7':  { type: 'chair', path: 'assets/images_webp/items_khutrai/ghe_lv7.webp',  name: 'Ghế Tựa Lưng Cao Có Gối' },
-    'ghe_lv8':  { type: 'chair', path: 'assets/images_webp/items_khutrai/ghe_lv8.webp',  name: 'Ghế Đạo Diễn Cao Cấp' },
-    'ghe_lv9':  { type: 'chair', path: 'assets/images_webp/items_khutrai/ghe_lv9.webp',  name: 'Ghế Sofa Hơi Đôi Dã Ngoại' },
-    'ghe_lv10': { type: 'chair', path: 'assets/images_webp/items_khutrai/ghe_lv10.webp', name: 'Ghế Bập Bênh Thư Giãn' },
-    'ghe_lv11': { type: 'chair', path: 'assets/images_webp/items_khutrai/ghe_lv11.webp', name: 'Giường Xếp Glamping Đệm Dày' },
-    'ghe_lv12': { type: 'chair', path: 'assets/images_webp/items_khutrai/ghe_lv12.webp', name: 'Ghế Ngai Vàng Cắm Trại Đỉnh Cao' },
+    'ghe_lv1':  { type: 'chair', path: 'assets/images_webp/items_khutrai/ghe_lv1.webp',  name: 'Ghế Đôn Cầu Vồng' },
+    'ghe_lv2':  { type: 'chair', path: 'assets/images_webp/items_khutrai/ghe_lv2.webp',  name: 'Ghế Mini Xanh' },
+    'ghe_lv3':  { type: 'chair', path: 'assets/images_webp/items_khutrai/ghe_lv3.webp',  name: 'Ghế Vải Màu Cát' },
+    'ghe_lv4':  { type: 'chair', path: 'assets/images_webp/items_khutrai/ghe_lv4.webp',  name: 'Ghế Xanh Tay Vịn' },
+    'ghe_lv5':  { type: 'chair', path: 'assets/images_webp/items_khutrai/ghe_lv5.webp',  name: 'Ghế Xếp Thổ Cẩm' },
+    'ghe_lv6':  { type: 'chair', path: 'assets/images_webp/items_khutrai/ghe_lv6.webp',  name: 'Ghế Khung Cong' },
+    'ghe_lv7':  { type: 'chair', path: 'assets/images_webp/items_khutrai/ghe_lv7.webp',  name: 'Ghế Xếp Xanh Navy' },
+    'ghe_lv8':  { type: 'chair', path: 'assets/images_webp/items_khutrai/ghe_lv8.webp',  name: 'Ghế Gỗ Đệm Nâu' },
+    'ghe_lv9':  { type: 'chair', path: 'assets/images_webp/items_khutrai/ghe_lv9.webp',  name: 'Ghế Gỗ Vải Kem' },
+    'ghe_lv10': { type: 'chair', path: 'assets/images_webp/items_khutrai/ghe_lv10.webp', name: 'Ghế Đạo Diễn Đỏ' },
+    'ghe_lv11': { type: 'chair', path: 'assets/images_webp/items_khutrai/ghe_lv11.webp', name: 'Ghế Tựa Cao Nâu' },
+    'ghe_lv12': { type: 'chair', path: 'assets/images_webp/items_khutrai/ghe_lv12.webp', name: 'Ghế Glamping Đỏ' },
 
     // --- ĐÈN BÃO TREO CỘT ĐÈN TỪ LEVEL 6 (LAMP) ---
-    'congcu_lv6':  { type: 'lamp', path: 'assets/images_webp/items_khutrai/congcu_lv6.webp',  name: 'Đèn Bão Dã Ngoại Vintage' },
-    'congcu_lv7':  { type: 'lamp', path: 'assets/images_webp/items_khutrai/congcu_lv7.webp',  name: 'Đèn Cắm Trại Chân Cao Tripod' },
-    'congcu_lv8':  { type: 'lamp', path: 'assets/images_webp/items_khutrai/congcu_lv8.webp',  name: 'Đèn Bão Cổ Điển Retro' },
-    'congcu_lv9':  { type: 'lamp', path: 'assets/images_webp/items_khutrai/congcu_lv9.webp',  name: 'Cột Đèn Glamping Đôi' },
-    'congcu_lv10': { type: 'lamp', path: 'assets/images_webp/items_khutrai/congcu_lv10.webp', name: 'Đèn Thao Tác Chuyên Dụng' },
-    'congcu_lv11': { type: 'lamp', path: 'assets/images_webp/items_khutrai/congcu_lv11.webp', name: 'Hệ Thống Chiếu Sáng Trại Glamping' },
-    'congcu_lv12': { type: 'lamp', path: 'assets/images_webp/items_khutrai/congcu_lv12.webp', name: 'Đèn Cực Quang Glamping Thượng Hạng' }
+    'congcu_lv6':  { type: 'lamp', path: 'assets/images_webp/items_khutrai/congcu_lv6.webp',  name: 'Đèn Bão Màu Cam' },
+    'congcu_lv7':  { type: 'lamp', path: 'assets/images_webp/items_khutrai/congcu_lv7.webp',  name: 'Đèn Bão Xanh Rêu' },
+    'congcu_lv8':  { type: 'lamp', path: 'assets/images_webp/items_khutrai/congcu_lv8.webp',  name: 'Đèn Bão Cổ Điển' },
+    'congcu_lv9':  { type: 'lamp', path: 'assets/images_webp/items_khutrai/congcu_lv9.webp',  name: 'Đèn Măng-Xông Rêu' },
+    'congcu_lv10': { type: 'lamp', path: 'assets/images_webp/items_khutrai/congcu_lv10.webp', name: 'Đèn Chụp Bạc' },
+    'congcu_lv11': { type: 'lamp', path: 'assets/images_webp/items_khutrai/congcu_lv11.webp', name: 'Đèn Đồng Vàng' },
+    'congcu_lv12': { type: 'lamp', path: 'assets/images_webp/items_khutrai/congcu_lv12.webp', name: 'Đèn Hoàng Gia' }
 };
 
 // 2. CẤU HÌNH SÂN KHẤU, ẢNH NỀN, THAO TÁC KÉO/ZOOM & VỊ TRÍ ITEM
@@ -352,6 +349,49 @@ var MYCAMP_CONFIG = {
                 cols: 5,
                 rows: 5,
                 totalFrames: 24
+            },
+
+            petWidth: 60,
+            petSheet: {
+                image: 'assets/images_webp/npc_sheets/golden1_pet.webp?v=12.89',
+                frameWidth: 180,
+                frameHeight: 224,
+                cols: 4,
+                rows: 4,
+                totalFrames: 16
+            },
+
+            jumpWidth: 60,
+            jumpSheet: {
+                image: 'assets/images_webp/npc_sheets/golden1_jump.webp?v=12.89',
+                frameWidth: 180,
+                frameHeight: 252,
+                cols: 4,
+                rows: 4,
+                totalFrames: 16
+            },
+
+            sitWidth: 72,
+            sitOffsetX: -5,
+            sitOffsetY: 5,
+            sitSheet: {
+                image: 'assets/images_webp/npc_sheets/golden1_sit.webp?v=13.32',
+                frameWidth: 192,
+                frameHeight: 196,
+                cols: 4,
+                rows: 6,
+                totalFrames: 24,
+                fps: 8
+            },
+
+            walkWidth: 60,
+            walkFps: 10,
+            walkSpeed: 40,
+            walkSheets: {
+                down:  { image: 'assets/images_webp/npc_sheets/golden1_walk_down.webp?v=13.26',  frameWidth: 180, frameHeight: 224, cols: 4, rows: 2, totalFrames: 8 },
+                up:    { image: 'assets/images_webp/npc_sheets/golden1_walk_up.webp?v=13.26',    frameWidth: 180, frameHeight: 224, cols: 4, rows: 2, totalFrames: 8 },
+                right: { image: 'assets/images_webp/npc_sheets/golden1_walk_right.webp?v=13.26', frameWidth: 180, frameHeight: 224, cols: 3, rows: 2, totalFrames: 6 },
+                left:  { image: 'assets/images_webp/npc_sheets/golden1_walk_left.webp?v=13.26',  frameWidth: 180, frameHeight: 224, cols: 3, rows: 2, totalFrames: 6 }
             }
         },
 
@@ -368,7 +408,7 @@ var MYCAMP_CONFIG = {
 
             state1Name: 'anim1',
             state1Duration: 10,
-            state1Width: 60,
+            state1Width: 54,
             state1Sheet: {
                 image: 'assets/images_webp/npc_sheets/poodle_anim1.webp',
                 frameWidth: 140,
@@ -380,7 +420,7 @@ var MYCAMP_CONFIG = {
 
             state2Name: 'anim2',
             state2Duration: 3.125,
-            state2Width: 60,
+            state2Width: 54,
             state2Sheet: {
                 image: 'assets/images_webp/npc_sheets/poodle_anim2.webp',
                 frameWidth: 140,
@@ -392,7 +432,7 @@ var MYCAMP_CONFIG = {
 
             state3Name: 'anim3',
             state3Duration: 3.0,
-            state3Width: 60,
+            state3Width: 54,
             state3Chance: 0.35,
             state3Sheet: {
                 image: 'assets/images_webp/npc_sheets/poodle_anim3.webp',
@@ -401,6 +441,49 @@ var MYCAMP_CONFIG = {
                 cols: 5,
                 rows: 5,
                 totalFrames: 24
+            },
+
+            petWidth: 60,
+            petSheet: {
+                image: 'assets/images_webp/npc_sheets/poodle_pet.webp?v=12.89',
+                frameWidth: 140,
+                frameHeight: 200,
+                cols: 4,
+                rows: 4,
+                totalFrames: 16
+            },
+
+            jumpWidth: 54,
+            jumpSheet: {
+                image: 'assets/images_webp/npc_sheets/poodle_jump.webp?v=12.89',
+                frameWidth: 140,
+                frameHeight: 228,
+                cols: 4,
+                rows: 4,
+                totalFrames: 16
+            },
+
+            sitWidth: 62,
+            sitOffsetX: -3,
+            sitOffsetY: 3,
+            sitSheet: {
+                image: 'assets/images_webp/npc_sheets/poodle_sit.webp?v=12.87',
+                frameWidth: 192,
+                frameHeight: 196,
+                cols: 5,
+                rows: 6,
+                totalFrames: 28,
+                fps: 9.3
+            },
+
+            walkWidth: 54,
+            walkFps: 10,
+            walkSpeed: 42,
+            walkSheets: {
+                down:  { image: 'assets/images_webp/npc_sheets/poodle_walk_down.webp?v=13.26',  frameWidth: 140, frameHeight: 200, cols: 3, rows: 2, totalFrames: 6 },
+                up:    { image: 'assets/images_webp/npc_sheets/poodle_walk_up.webp?v=13.26',    frameWidth: 140, frameHeight: 200, cols: 3, rows: 2, totalFrames: 6 },
+                right: { image: 'assets/images_webp/npc_sheets/poodle_walk_right.webp?v=13.26', frameWidth: 140, frameHeight: 200, cols: 3, rows: 2, totalFrames: 6 },
+                left:  { image: 'assets/images_webp/npc_sheets/poodle_walk_left.webp?v=13.26',  frameWidth: 140, frameHeight: 200, cols: 3, rows: 2, totalFrames: 6 }
             }
         },
 
@@ -417,7 +500,7 @@ var MYCAMP_CONFIG = {
 
             state1Name: 'anim1',
             state1Duration: 10,
-            state1Width: 68,
+            state1Width: 64,
             state1Sheet: {
                 image: 'assets/images_webp/npc_sheets/bulldog_anim1.webp',
                 frameWidth: 174,
@@ -429,7 +512,7 @@ var MYCAMP_CONFIG = {
 
             state2Name: 'anim2',
             state2Duration: 3.125,
-            state2Width: 68,
+            state2Width: 64,
             state2Sheet: {
                 image: 'assets/images_webp/npc_sheets/bulldog_anim2.webp',
                 frameWidth: 174,
@@ -441,7 +524,7 @@ var MYCAMP_CONFIG = {
 
             state3Name: 'anim3',
             state3Duration: 3.0,
-            state3Width: 68,
+            state3Width: 64,
             state3Chance: 0.35,
             state3Sheet: {
                 image: 'assets/images_webp/npc_sheets/bulldog_anim3.webp',
@@ -450,6 +533,47 @@ var MYCAMP_CONFIG = {
                 cols: 5,
                 rows: 5,
                 totalFrames: 24
+            },
+
+            petWidth: 64,
+            petSheet: {
+                image: 'assets/images_webp/npc_sheets/bulldog_pet.webp?v=12.89',
+                frameWidth: 174,
+                frameHeight: 205,
+                cols: 4,
+                rows: 4,
+                totalFrames: 16
+            },
+
+            jumpWidth: 68,
+            jumpSheet: {
+                image: 'assets/images_webp/npc_sheets/bulldog_jump.webp?v=12.89',
+                frameWidth: 190,
+                frameHeight: 233,
+                cols: 4,
+                rows: 4,
+                totalFrames: 16
+            },
+
+            sitWidth: 62,
+            sitSheet: {
+                image: 'assets/images_webp/npc_sheets/bulldog_sit.webp?v=12.84',
+                frameWidth: 192,
+                frameHeight: 196,
+                cols: 5,
+                rows: 6,
+                totalFrames: 28,
+                fps: 9.3
+            },
+
+            walkWidth: 64,
+            walkFps: 9.5,
+            walkSpeed: 37,
+            walkSheets: {
+                down:  { image: 'assets/images_webp/npc_sheets/bulldog_walk_down.webp?v=13.26',  frameWidth: 174, frameHeight: 205, cols: 3, rows: 2, totalFrames: 6 },
+                up:    { image: 'assets/images_webp/npc_sheets/bulldog_walk_up.webp?v=13.26',    frameWidth: 174, frameHeight: 205, cols: 3, rows: 2, totalFrames: 6 },
+                right: { image: 'assets/images_webp/npc_sheets/bulldog_walk_right.webp?v=13.26', frameWidth: 174, frameHeight: 205, cols: 3, rows: 2, totalFrames: 6 },
+                left:  { image: 'assets/images_webp/npc_sheets/bulldog_walk_left.webp?v=13.26',  frameWidth: 174, frameHeight: 205, cols: 3, rows: 2, totalFrames: 6 }
             }
         },
 
@@ -499,6 +623,49 @@ var MYCAMP_CONFIG = {
                 cols: 5,
                 rows: 5,
                 totalFrames: 24
+            },
+
+            petWidth: 68,
+            petSheet: {
+                image: 'assets/images_webp/npc_sheets/batu_pet.webp?v=12.89',
+                frameWidth: 200,
+                frameHeight: 209,
+                cols: 4,
+                rows: 4,
+                totalFrames: 16
+            },
+
+            jumpWidth: 68,
+            jumpSheet: {
+                image: 'assets/images_webp/npc_sheets/batu_jump.webp?v=12.89',
+                frameWidth: 200,
+                frameHeight: 237,
+                cols: 4,
+                rows: 4,
+                totalFrames: 16
+            },
+
+            sitWidth: 58,
+            sitOffsetX: -5,
+            sitOffsetY: 5,
+            sitSheet: {
+                image: 'assets/images_webp/npc_sheets/batu_sit.webp?v=12.85',
+                frameWidth: 192,
+                frameHeight: 196,
+                cols: 6,
+                rows: 6,
+                totalFrames: 36,
+                fps: 12
+            },
+
+            walkWidth: 68,
+            walkFps: 9.5,
+            walkSpeed: 36,
+            walkSheets: {
+                down:  { image: 'assets/images_webp/npc_sheets/batu_walk_down.webp?v=13.26',  frameWidth: 200, frameHeight: 209, cols: 3, rows: 2, totalFrames: 6 },
+                up:    { image: 'assets/images_webp/npc_sheets/batu_walk_up.webp?v=13.26',    frameWidth: 200, frameHeight: 209, cols: 3, rows: 2, totalFrames: 6 },
+                right: { image: 'assets/images_webp/npc_sheets/batu_walk_right.webp?v=13.26', frameWidth: 200, frameHeight: 209, cols: 3, rows: 2, totalFrames: 6 },
+                left:  { image: 'assets/images_webp/npc_sheets/batu_walk_left.webp?v=13.26',  frameWidth: 200, frameHeight: 209, cols: 3, rows: 2, totalFrames: 6 }
             }
         },
 
@@ -515,7 +682,7 @@ var MYCAMP_CONFIG = {
 
             state1Name: 'anim1',
             state1Duration: 10,
-            state1Width: 66,
+            state1Width: 62,
             state1Sheet: {
                 image: 'assets/images_webp/npc_sheets/meoanh_anim1.webp',
                 frameWidth: 165,
@@ -527,7 +694,7 @@ var MYCAMP_CONFIG = {
 
             state2Name: 'anim2',
             state2Duration: 3.125,
-            state2Width: 66,
+            state2Width: 62,
             state2Sheet: {
                 image: 'assets/images_webp/npc_sheets/meoanh_anim2.webp',
                 frameWidth: 165,
@@ -539,7 +706,7 @@ var MYCAMP_CONFIG = {
 
             state3Name: 'anim3',
             state3Duration: 3.0,
-            state3Width: 66,
+            state3Width: 62,
             state3Chance: 0.35,
             state3Sheet: {
                 image: 'assets/images_webp/npc_sheets/meoanh_anim3.webp',
@@ -548,6 +715,47 @@ var MYCAMP_CONFIG = {
                 cols: 5,
                 rows: 5,
                 totalFrames: 24
+            },
+
+            petWidth: 62,
+            petSheet: {
+                image: 'assets/images_webp/npc_sheets/meoanh_pet.webp?v=12.89',
+                frameWidth: 165,
+                frameHeight: 189,
+                cols: 4,
+                rows: 4,
+                totalFrames: 16
+            },
+
+            jumpWidth: 64,
+            jumpSheet: {
+                image: 'assets/images_webp/npc_sheets/meoanh_jump.webp?v=12.89',
+                frameWidth: 185,
+                frameHeight: 217,
+                cols: 4,
+                rows: 4,
+                totalFrames: 16
+            },
+
+            sitWidth: 58,
+            sitSheet: {
+                image: 'assets/images_webp/npc_sheets/meoanh_sit.webp?v=12.83',
+                frameWidth: 192,
+                frameHeight: 196,
+                cols: 6,
+                rows: 6,
+                totalFrames: 36,
+                fps: 12
+            },
+
+            walkWidth: 60,
+            walkFps: 9.5,
+            walkSpeed: 36,
+            walkSheets: {
+                down:  { image: 'assets/images_webp/npc_sheets/meoanh_walk_down.webp?v=13.29',  frameWidth: 165, frameHeight: 189, cols: 3, rows: 2, totalFrames: 6 },
+                up:    { image: 'assets/images_webp/npc_sheets/meoanh_walk_up.webp?v=13.29',    frameWidth: 165, frameHeight: 189, cols: 3, rows: 2, totalFrames: 6 },
+                right: { image: 'assets/images_webp/npc_sheets/meoanh_walk_right.webp?v=13.29', frameWidth: 165, frameHeight: 189, cols: 3, rows: 2, totalFrames: 6 },
+                left:  { image: 'assets/images_webp/npc_sheets/meoanh_walk_left.webp?v=13.29',  frameWidth: 165, frameHeight: 189, cols: 3, rows: 2, totalFrames: 6 }
             }
         },
 
@@ -564,7 +772,7 @@ var MYCAMP_CONFIG = {
 
             state1Name: 'anim1',
             state1Duration: 10,
-            state1Width: 58,
+            state1Width: 54,
             state1Sheet: {
                 image: 'assets/images_webp/npc_sheets/meoxiem_anim1.webp',
                 frameWidth: 143,
@@ -576,7 +784,7 @@ var MYCAMP_CONFIG = {
 
             state2Name: 'anim2',
             state2Duration: 3.125,
-            state2Width: 58,
+            state2Width: 54,
             state2Sheet: {
                 image: 'assets/images_webp/npc_sheets/meoxiem_anim2.webp',
                 frameWidth: 143,
@@ -588,7 +796,7 @@ var MYCAMP_CONFIG = {
 
             state3Name: 'anim3',
             state3Duration: 3.0,
-            state3Width: 58,
+            state3Width: 54,
             state3Chance: 0.35,
             state3Sheet: {
                 image: 'assets/images_webp/npc_sheets/meoxiem_anim3.webp',
@@ -597,20 +805,121 @@ var MYCAMP_CONFIG = {
                 cols: 5,
                 rows: 5,
                 totalFrames: 24
+            },
+
+            petWidth: 54,
+            petSheet: {
+                image: 'assets/images_webp/npc_sheets/meoxiem_pet.webp?v=12.89',
+                frameWidth: 143,
+                frameHeight: 220,
+                cols: 4,
+                rows: 4,
+                totalFrames: 16
+            },
+
+            jumpWidth: 58,
+            jumpSheet: {
+                image: 'assets/images_webp/npc_sheets/meoxiem_jump.webp?v=12.89',
+                frameWidth: 175,
+                frameHeight: 248,
+                cols: 4,
+                rows: 4,
+                totalFrames: 16
+            },
+
+            sitWidth: 64,
+            sitOffsetX: -5,
+            sitOffsetY: 5,
+            sitSheet: {
+                image: 'assets/images_webp/npc_sheets/meoxiem_sit.webp?v=12.83',
+                frameWidth: 192,
+                frameHeight: 196,
+                cols: 6,
+                rows: 6,
+                totalFrames: 36,
+                fps: 12
+            },
+
+            walkWidth: 60,
+            walkFps: 10,
+            walkSpeed: 40,
+            walkSheets: {
+                down:  { image: 'assets/images_webp/npc_sheets/meoxiem_walk_down.webp?v=13.30',  frameWidth: 190, frameHeight: 220, cols: 3, rows: 2, totalFrames: 6 },
+                up:    { image: 'assets/images_webp/npc_sheets/meoxiem_walk_up.webp?v=13.30',    frameWidth: 190, frameHeight: 220, cols: 3, rows: 2, totalFrames: 6 },
+                right: { image: 'assets/images_webp/npc_sheets/meoxiem_walk_right.webp?v=13.30', frameWidth: 190, frameHeight: 220, cols: 3, rows: 2, totalFrames: 6 },
+                left:  { image: 'assets/images_webp/npc_sheets/meoxiem_walk_left.webp?v=13.30',  frameWidth: 190, frameHeight: 220, cols: 3, rows: 2, totalFrames: 6 }
             }
+        }
+    },
+
+    // -------------------------------------------------------------------------
+    // IV-B. CẤU HÌNH GHẾ 3 LỚP (GHẾ GỐC -> NPC NGỒI -> TAY CẦM PHÍA TRƯỚC)
+    // Lớp tay cầm (*_hand.webp) CHỈ xuất hiện khi có NPC ngồi vào ghế đó!
+    // -------------------------------------------------------------------------
+    chairSeatConfig: {
+        handLayers: {
+            'ghe_lv4':  'assets/images_webp/items_khutrai/ghe_lv4_hand.webp',
+            'ghe_lv7':  'assets/images_webp/items_khutrai/ghe_lv7_hand.webp',
+            'ghe_lv8':  'assets/images_webp/items_khutrai/ghe_lv8_hand.webp',
+            'ghe_lv9':  'assets/images_webp/items_khutrai/ghe_lv9_hand.webp',
+            'ghe_lv10': 'assets/images_webp/items_khutrai/ghe_lv10_hand.webp',
+            'ghe_lv11': 'assets/images_webp/items_khutrai/ghe_lv11_hand.webp',
+            'ghe_lv12': 'assets/images_webp/items_khutrai/ghe_lv12_hand.webp'
+        },
+        offsetsByChair: {
+            default:    { dx: 5,  dy: -10, scale: 1.0 },
+            'ghe_lv2':  { dx: 5,  dy: -8,  scale: 0.96 },
+            'ghe_lv3':  { dx: 5,  dy: -9,  scale: 0.96 },
+            'ghe_lv4':  { dx: 6,  dy: -11, scale: 0.98 },
+            'ghe_lv5':  { dx: 5,  dy: -9,  scale: 0.96 },
+            'ghe_lv6':  { dx: 5,  dy: -10, scale: 0.98 },
+            'ghe_lv7':  { dx: 6,  dy: -11, scale: 0.98 },
+            'ghe_lv8':  { dx: 6,  dy: -12, scale: 1.0 },
+            'ghe_lv9':  { dx: 6,  dy: -11, scale: 0.98 },
+            'ghe_lv10': { dx: 6,  dy: -11, scale: 1.0 },
+            'ghe_lv11': { dx: 6,  dy: -12, scale: 1.0 },
+            'ghe_lv12': { dx: 6,  dy: -11, scale: 1.0 }
+        }
+    },
+
+    // -------------------------------------------------------------------------
+    // IV-C. CẤU HÌNH 3 BỮA TIỆC ĐẶT LÊN MẶT BÀN (MUA TRONG MỤC TRANG TRÍ)
+    // -------------------------------------------------------------------------
+    tableFeasts: {
+        'decor_tiec_cafe': {
+            name: 'Tiệc Cafe',
+            src: 'assets/images_webp/items_khutrai/tiec_cafe.webp',
+            width: 74,
+            top: -10,
+            offsetX: 0
+        },
+        'decor_tiec_trachieu': {
+            name: 'Tiệc Trà Chiều',
+            src: 'assets/images_webp/items_khutrai/tiec_trachieu.webp',
+            width: 74,
+            top: -14,
+            offsetX: 0
+        },
+        'decor_tiec_bbq': {
+            name: 'Tiệc BBQ',
+            src: 'assets/images_webp/items_khutrai/tiec_bbq.webp',
+            width: 76,
+            top: -10,
+            offsetX: 0
         }
     },
 
     // -------------------------------------------------------------------------
     // V. CẤU HÌNH THƯỞNG VUỐT VE THÚ CƯNG (PET REWARD CONFIG)
     // -------------------------------------------------------------------------
-    // Chu kỳ 10 phút hiện đồng xu trên đầu thú cưng.
-    // Người chơi vuốt ve: cứ mỗi 1 giây bay lên 1 đồng vàng, tối đa 3 đồng mỗi lần.
+    // Chu kỳ 60 phút (1 giờ) hiện đồng xu trên đầu thú cưng.
+    // Thưởng vàng 1 lần theo thời gian vuốt (1-3s), tự động tăng nhẹ theo cấp đảo trung bình.
     petReward: {
-        cooldownMinutes: 10,     // Chu kỳ hồi chiêu (10 phút)
-        intervalSeconds: 1,      // Mỗi 1 giây vuốt ve nhận 1 đồng vàng
-        maxCoinsPerCycle: 3,     // Tối đa 3 đồng vàng mỗi lần
-        coinValue: 1             // Giá trị mỗi đồng vàng
+        cooldownMinutes: 60,     // Chu kỳ hồi chiêu (60 phút = 1 giờ)
+        intervalSeconds: 1,      // Mỗi 1 giây vuốt ve tích thêm 1 bậc thưởng
+        maxCoinsPerCycle: 3,     // Tối đa 3 bậc thưởng cho 1 lần vuốt
+        coinValue: 10,           // Cơ sở 10 vàng/bậc ở đầu game, tăng dần lên 50 vàng/bậc khi đảo Lv.10+
+        scaleByCampLevel: true
     },
 
     // -------------------------------------------------------------------------
@@ -715,7 +1024,7 @@ var MYCAMP_CONFIG = {
             top: 255,                // Tọa độ dọc cầu gỗ mặc định (px)
             width: 78,               // Chiều rộng cầu gỗ mặc định (px)
             height: 'auto',
-            zIndex: 30,
+            zIndex: 11,
             locationOverrides: {
                 'loc_dongdo':         { left: 245, top: 255, width: 78 },
                 'loc_matthan':        { left: 244, top: 253, width: 78 },
@@ -734,7 +1043,7 @@ var MYCAMP_CONFIG = {
             top: 304,                // Tọa độ dọc thuyền SUP (px)   - BẠN CHỦ ĐỘNG SỬA TẠI ĐÂY
             width: 68,               // Chiều rộng thuyền SUP (px)   - BẠN CHỦ ĐỘNG SỬA TẠI ĐÂY
             height: 'auto',
-            zIndex: 29
+            zIndex: 12
         },
 
         // ==========================================

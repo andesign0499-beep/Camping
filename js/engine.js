@@ -2523,24 +2523,47 @@ function recordItemInRecentOrdersHistory(itemId) {
     }
 }
 
+// =============================================================================
+// CẤP ĐỘ TUẦN TỰ KẾ TIẾP CỦA MỖI CHUỖI VẬT PHẨM (STRICT SEQUENTIAL PROGRESSION):
+// - Luôn trả về cấp độ nhỏ nhất (>= 2) mà người chơi CHƯA từng hoàn thành nhiệm vụ.
+// - Bảo đảm người chơi lần lượt làm nhiệm vụ theo item level tăng dần (Lv.2 -> Lv.3 -> ... -> Max),
+//   tuyệt đối không bỏ qua cấp trung gian để nhảy cóc lên cấp cao hơn!
+// =============================================================================
+function getNextSequentialQuestLevel(line) {
+    var ln = (typeof line === 'string' && line.trim()) ? line.trim() : 'ban';
+    var maxLv = (typeof getItemMaxLevel === 'function') ? getItemMaxLevel(ln) : 12;
+    for (var lv = 2; lv <= maxLv; lv++) {
+        var id = ln + '_lv' + lv;
+        var doneCnt = (typeof getCampItemCompletedCount === 'function') ? getCampItemCompletedCount(id) : 0;
+        if (doneCnt <= 0) {
+            return lv;
+        }
+    }
+    return maxLv;
+}
+if (typeof window !== 'undefined') {
+    window.getNextSequentialQuestLevel = getNextSequentialQuestLevel;
+}
+
 function computeDynamicOrderItemForBranch(line, stats, lastOrderedLevel, slotIdx, orderNum, existingInGroup) {
     var validLine = (typeof line === 'string' && line.trim()) ? line.trim() : 'ban';
     var progressCap = getProgressCapForOrder(orderNum);
     var maxLineCap = (typeof getItemMaxLevel === 'function') ? getItemMaxLevel(validLine) : 12;
-    var ceiling = Math.min(maxLineCap, Math.max(progressCap, 3));
+    var seqCap = getNextSequentialQuestLevel(validLine);
+    var ceiling = Math.min(maxLineCap, seqCap, Math.max(progressCap, 2));
 
     var isSlot1 = (typeof slotIdx === 'number' && slotIdx === 0);
     var isSlot3 = (typeof slotIdx === 'number' && slotIdx === 2);
 
-    // Slot 1 (món chính): cho phép lên đến ceiling (progressCap)
-    // Slot 2 & 3 (món phụ): đảm bảo tối thiểu có dải cấp [2 .. 3+] để xoay vòng chống trùng lặp và không lấn sân Slot 1
+    // Slot 1 (món chính): cho phép lên đến ceiling (không bao giờ vượt seqCap)
+    // Slot 2 & 3 (món phụ): giữ tối đa <= seqCap và không lấn sân Slot 1
     var effectiveCap;
     if (isSlot1) {
         effectiveCap = ceiling;
     } else if (isSlot3) {
-        effectiveCap = Math.max(3, Math.min(maxLineCap, ceiling - (ceiling >= 6 ? 2 : (ceiling >= 5 ? 1 : 0))));
+        effectiveCap = Math.max(2, Math.min(maxLineCap, seqCap, ceiling - (ceiling >= 6 ? 2 : (ceiling >= 5 ? 1 : 0))));
     } else {
-        effectiveCap = Math.max(3, Math.min(maxLineCap, ceiling - (ceiling >= 5 ? 1 : 0)));
+        effectiveCap = Math.max(2, Math.min(maxLineCap, seqCap, ceiling - (ceiling >= 5 ? 1 : 0)));
     }
 
     // Tập hợp toàn bộ các cấp độ khả dĩ trong khoảng [2 .. effectiveCap]
@@ -2702,11 +2725,17 @@ function pickScriptedSlot1MainQuestItem(board, orderNum, activeLines, activeGens
     var uncompleted = [];
     candidateLines.forEach(function (ln) {
         var maxLv = (typeof getItemMaxLevel === 'function') ? getItemMaxLevel(ln) : 12;
-        var nextLv = (SAVE.slot1BranchLevelMap[ln] || 1) + 1;
-        while (nextLv <= maxLv && (SAVE.slot1CompletedIds.indexOf(ln + '_lv' + nextLv) !== -1 || (typeof isItemCompletedMaxTimes === 'function' && isItemCompletedMaxTimes(ln + '_lv' + nextLv)))) {
-            nextLv++;
+        var nextLv = getNextSequentialQuestLevel(ln);
+        var doneAllOnce = true;
+        for (var chkLv = 2; chkLv <= maxLv; chkLv++) {
+            var chkCnt = (typeof getCampItemCompletedCount === 'function') ? getCampItemCompletedCount(ln + '_lv' + chkLv) : 0;
+            if (chkCnt <= 0) {
+                nextLv = chkLv;
+                doneAllOnce = false;
+                break;
+            }
         }
-        if (nextLv <= maxLv) {
+        if (!doneAllOnce && nextLv <= maxLv && (typeof isItemCompletedMaxTimes !== 'function' || !isItemCompletedMaxTimes(ln + '_lv' + nextLv))) {
             uncompleted.push({
                 line: ln,
                 nextLv: nextLv,
@@ -2923,7 +2952,8 @@ function pickBacklogSlot2Item(board, slot1Id, activeLines, activeGens, boardStat
 
     candidateLines.forEach(function (ln) {
         var maxLineCap = (typeof getItemMaxLevel === 'function') ? getItemMaxLevel(ln) : 12;
-        var branchCap = Math.min(maxLineCap, maxAllowedLv);
+        var seqCap = getNextSequentialQuestLevel(ln);
+        var branchCap = Math.min(maxLineCap, maxAllowedLv, seqCap);
         for (var l = 2; l <= branchCap; l++) {
             var candId = ln + '_lv' + l;
             if (typeof isItemCompletedMaxTimes === 'function' && isItemCompletedMaxTimes(candId)) {
@@ -2973,13 +3003,13 @@ function pickBacklogSlot2Item(board, slot1Id, activeLines, activeGens, boardStat
         });
         chosenCand = allowedPool[0];
     } else {
-        // Quét mở rộng tối đa tới Lv.9 (vẫn tuyệt đối dưới Lv.10) trên candidateLines
+        // Quét mở rộng tối đa tới Lv.9 (vẫn tuyệt đối <= seqCap của từng nhánh và < Lv.10) trên candidateLines
         var fallbackCand = null;
         for (var lSearch = 2; lSearch <= 9 && !fallbackCand; lSearch++) {
             var testLv = Math.min(9, Math.max(2, targetSlotLv + ((lSearch % 2 === 0 ? 1 : -1) * Math.floor(lSearch / 2))));
             for (var cIdx = 0; cIdx < candidateLines.length; cIdx++) {
                 var fbLine = candidateLines[cIdx];
-                var fbMax = (typeof getItemMaxLevel === 'function') ? getItemMaxLevel(fbLine) : 12;
+                var fbMax = Math.min((typeof getItemMaxLevel === 'function') ? getItemMaxLevel(fbLine) : 12, getNextSequentialQuestLevel(fbLine));
                 if (testLv > fbMax) continue;
                 var testFbId = fbLine + '_lv' + testLv;
                 if (typeof isItemCompletedMaxTimes !== 'function' || !isItemCompletedMaxTimes(testFbId)) {
@@ -2991,7 +3021,7 @@ function pickBacklogSlot2Item(board, slot1Id, activeLines, activeGens, boardStat
         if (!fallbackCand) {
             for (var fAnyIdx = 0; fAnyIdx < candidateLines.length && !fallbackCand; fAnyIdx++) {
                 var aLn = candidateLines[fAnyIdx];
-                var aMax = Math.min(9, (typeof getItemMaxLevel === 'function') ? getItemMaxLevel(aLn) : 12);
+                var aMax = Math.min(9, (typeof getItemMaxLevel === 'function') ? getItemMaxLevel(aLn) : 12, getNextSequentialQuestLevel(aLn));
                 for (var fLv = 2; fLv <= aMax; fLv++) {
                     var aId = aLn + '_lv' + fLv;
                     if (typeof isItemCompletedMaxTimes !== 'function' || !isItemCompletedMaxTimes(aId)) {
@@ -3003,7 +3033,7 @@ function pickBacklogSlot2Item(board, slot1Id, activeLines, activeGens, boardStat
         }
         if (!fallbackCand) {
             var defaultLine = candidateLines[0] || 'ghe';
-            var egLv = Math.min(8, Math.max(6, targetSlotLv));
+            var egLv = Math.min(8, getNextSequentialQuestLevel(defaultLine), Math.max(2, targetSlotLv));
             fallbackCand = { line: defaultLine, level: egLv, id: defaultLine + '_lv' + egLv };
         }
         chosenCand = fallbackCand;
@@ -3074,7 +3104,7 @@ function pickBoardExcessSlot3Item(board, slot1Id, slot2Id, activeLines, activeGe
         var count = boardItemCounts[itId];
         var ln = (typeof itemLine === 'function') ? itemLine(itId) : itId.split('_lv')[0];
         var lv = (typeof itemLevel === 'function') ? itemLevel(itId) : (parseInt((itId.match(/_lv(\d+)$/) || [])[1], 10) || 1);
-        var maxLineCap = (typeof getItemMaxLevel === 'function') ? getItemMaxLevel(ln) : 12;
+        var maxLineCap = Math.min((typeof getItemMaxLevel === 'function') ? getItemMaxLevel(ln) : 12, getNextSequentialQuestLevel(ln));
 
         var targetId = itId;
         var targetLv = lv;
@@ -3082,7 +3112,7 @@ function pickBoardExcessSlot3Item(board, slot1Id, slot2Id, activeLines, activeGe
         if (lv === 1) {
             targetLv = 2;
             targetId = ln + '_lv2';
-        } else if (targetLv > maxSlot3Lv) {
+        } else if (targetLv > Math.min(maxLineCap, maxSlot3Lv)) {
             targetLv = Math.min(maxLineCap, maxSlot3Lv);
             targetId = ln + '_lv' + targetLv;
         }
@@ -3122,7 +3152,7 @@ function pickBoardExcessSlot3Item(board, slot1Id, slot2Id, activeLines, activeGe
         });
         var pool = [];
         rankedLines.forEach(function (fbLine) {
-            var fbMax = Math.min(8, (typeof getItemMaxLevel === 'function') ? getItemMaxLevel(fbLine) : 12);
+            var fbMax = Math.min(8, (typeof getItemMaxLevel === 'function') ? getItemMaxLevel(fbLine) : 12, getNextSequentialQuestLevel(fbLine));
             for (var fbLv = 2; fbLv <= Math.min(fbMax, maxSlot3Lv); fbLv++) {
                 var candFbId = fbLine + '_lv' + fbLv;
                 if (typeof isItemCompletedMaxTimes !== 'function' || !isItemCompletedMaxTimes(candFbId)) {
@@ -3131,9 +3161,9 @@ function pickBoardExcessSlot3Item(board, slot1Id, slot2Id, activeLines, activeGe
             }
         });
         if (pool.length === 0) {
-            // Mở rộng lên tới Lv.9 nếu Lv.2..8 của nhánh còn lại đã đủ 3 lần
+            // Mở rộng lên tới Lv.9 nếu Lv.2..8 của nhánh còn lại đã đủ 3 lần (vẫn giữ <= seqCap)
             rankedLines.forEach(function (fbLine) {
-                var fbMax9 = Math.min(9, (typeof getItemMaxLevel === 'function') ? getItemMaxLevel(fbLine) : 12);
+                var fbMax9 = Math.min(9, (typeof getItemMaxLevel === 'function') ? getItemMaxLevel(fbLine) : 12, getNextSequentialQuestLevel(fbLine));
                 for (var fbLv9 = 2; fbLv9 <= fbMax9; fbLv9++) {
                     var c9 = fbLine + '_lv' + fbLv9;
                     if (typeof isItemCompletedMaxTimes !== 'function' || !isItemCompletedMaxTimes(c9)) {
@@ -3154,8 +3184,9 @@ function pickBoardExcessSlot3Item(board, slot1Id, slot2Id, activeLines, activeGe
             });
             chosenItemId = pool[0].id;
         } else {
-            var egLv = Math.min(7, Math.max(5, targetSlot3Lv));
-            chosenItemId = (rankedLines[0] || candidateLines[0] || 'trai') + '_lv' + egLv;
+            var fbLineDefault = rankedLines[0] || candidateLines[0] || 'trai';
+            var egLv = Math.min(7, getNextSequentialQuestLevel(fbLineDefault), Math.max(2, targetSlot3Lv));
+            chosenItemId = fbLineDefault + '_lv' + egLv;
         }
     }
 
@@ -3259,7 +3290,7 @@ function findSideSlotCandidate(candidateLines, excludedLines, existingItems, min
     var cands = [];
     candidateLines.forEach(function (ln) {
         if (excludedLines.indexOf(ln) !== -1) return;
-        var lineMax = Math.min(maxLv, (typeof getItemMaxLevel === 'function') ? getItemMaxLevel(ln) : 12);
+        var lineMax = Math.min(maxLv, (typeof getItemMaxLevel === 'function') ? getItemMaxLevel(ln) : 12, getNextSequentialQuestLevel(ln));
         for (var lv = minLv; lv <= lineMax; lv++) {
             var id = ln + '_lv' + lv;
             if (existingItems.indexOf(id) !== -1) continue;
@@ -3755,12 +3786,14 @@ function buildNewGenIntroOrderGroup(newGenId, orderNum, petId, board, existingId
 
     var targetLv = step + 1; // Step 1 -> Lv.2, Step 2 -> Lv.3, Step 3 -> Lv.4, Step 4 -> Lv.5
     var chosenLine = primaryLines[(step - 1) % primaryLines.length];
-    var introItemId = chosenLine + '_lv' + Math.min(getItemMaxLevel(chosenLine), targetLv);
+    var seqFirst = getNextSequentialQuestLevel(chosenLine);
+    var introItemId = chosenLine + '_lv' + Math.min(getItemMaxLevel(chosenLine), seqFirst, targetLv);
     var introIds = [introItemId];
     if (step >= 3 && primaryLines.length >= 2) {
         var secondLn = primaryLines[step % primaryLines.length];
         if (secondLn !== chosenLine) {
-            introIds.push(secondLn + '_lv' + (step === 3 ? 2 : 3));
+            var seqSecond = getNextSequentialQuestLevel(secondLn);
+            introIds.push(secondLn + '_lv' + Math.min(getItemMaxLevel(secondLn), seqSecond, (step === 3 ? 2 : 3)));
         }
     }
     introIds.forEach(function (it) { recordItemInRecentOrdersHistory(it); });
@@ -3925,8 +3958,10 @@ function adaptItemToActiveBranches(itemId, activeLines, preferredLines, usedLine
     }
 
     var maxLineCap = (typeof getItemMaxLevel === 'function') ? getItemMaxLevel(targetLine) : 12;
+    var seqCapTarget = getNextSequentialQuestLevel(targetLine);
     var safeCap = (typeof progressCap === 'number' && progressCap >= 2) ? Math.min(maxLineCap, progressCap) : maxLineCap;
-    var finalLv = Math.max(2, Math.min(lv, safeCap));
+    // Khóa chặt cấp độ tối đa theo chuỗi tuần tự (không bao giờ nhảy cóc bỏ qua level chưa hoàn thành!)
+    var finalLv = Math.max(2, Math.min(lv, safeCap, seqCapTarget));
     var directId = targetLine + '_lv' + finalLv;
 
     function checkMaxed(cid) {
@@ -3937,7 +3972,7 @@ function adaptItemToActiveBranches(itemId, activeLines, preferredLines, usedLine
         return (typeof isItemRecentlyOrCurrentlyOrdered === 'function') && isItemRecentlyOrCurrentlyOrdered(cid, extraPending, winSize);
     }
 
-    // Nếu item gốc/chuyển nhánh chưa chạm trần 3 lần và không bị trùng gần nhau/cùng nhau -> dùng ngay!
+    // Nếu item nằm đúng cấp tuần tự tiếp theo (hoặc thấp hơn) và không trùng đang chạy/gần đây -> dùng ngay!
     if (!checkMaxed(directId) && !checkRecentOrActive(directId, 6)) {
         return directId;
     }
@@ -3957,13 +3992,14 @@ function adaptItemToActiveBranches(itemId, activeLines, preferredLines, usedLine
     otherUnused.forEach(function (bLn) { if (candidateBranches.indexOf(bLn) === -1) candidateBranches.push(bLn); });
     validActive.forEach(function (bLn) { if (candidateBranches.indexOf(bLn) === -1) candidateBranches.push(bLn); });
 
-    // Mở rộng trần tìm kiếm thêm +2 cấp (tối đa Lv.7 ở đầu game) để khi các món Lv.2-4 đã đủ 3 lần thì tự động đẩy lên cấp cao hơn thay vì lặp lại!
+    // Mở rộng trần tìm kiếm theo tiến trình nhưng TUYỆT ĐỐI không vượt quá getNextSequentialQuestLevel(bLn) của từng nhánh!
     var searchMaxCap = Math.min(12, Math.max(safeCap + 2, 6));
     var allCands = [];
     var recentHist = (typeof SAVE !== 'undefined' && SAVE && Array.isArray(SAVE.recentOrdersHistory)) ? SAVE.recentOrdersHistory : [];
 
     candidateBranches.forEach(function (bLn, bRank) {
-        var bMax = Math.min(searchMaxCap, (typeof getItemMaxLevel === 'function') ? getItemMaxLevel(bLn) : 12);
+        var bSeqCap = getNextSequentialQuestLevel(bLn);
+        var bMax = Math.min(searchMaxCap, (typeof getItemMaxLevel === 'function') ? getItemMaxLevel(bLn) : 12, bSeqCap);
         for (var cLv = 2; cLv <= bMax; cLv++) {
             var cid = bLn + '_lv' + cLv;
             if (extraPending.indexOf(cid) !== -1) continue;
@@ -3975,11 +4011,13 @@ function adaptItemToActiveBranches(itemId, activeLines, preferredLines, usedLine
             var isRec6 = checkRecentOrActive(cid, 6);
             var isRec3 = checkRecentOrActive(cid, 3);
             var lastPos = recentHist.lastIndexOf(cid);
+            var isNextSeq = (cLv === bSeqCap && totalCnt === 0);
             var lvDiff = Math.abs(cLv - finalLv) + (cLv > safeCap ? (cLv - safeCap) * 0.6 : 0);
             allCands.push({
                 id: cid,
                 line: bLn,
                 level: cLv,
+                isNextSeq: isNextSeq,
                 isMax: isMax,
                 isRec6: isRec6,
                 isRec3: isRec3,
@@ -3991,19 +4029,19 @@ function adaptItemToActiveBranches(itemId, activeLines, preferredLines, usedLine
         }
     });
 
-    // Ưu tiên 1: Chưa chạm trần 3 lần (!isMax) VÀ không xuất hiện trong 6 món gần nhất / trên thanh nhiệm vụ (!isRec6)
+    // Ưu tiên 1: Đúng cấp tuần tự tiếp theo (isNextSeq) hoặc chưa chạm trần (!isMax) VÀ không trùng gần đây (!isRec6)
     var tier1 = allCands.filter(function (c) { return !c.isMax && !c.isRec6; });
-    // Ưu tiên 2: Chưa chạm trần 3 lần (!isMax) VÀ không xuất hiện trong 3 món gần nhất (!isRec3)
     var tier2 = allCands.filter(function (c) { return !c.isMax && !c.isRec3; });
-    // Ưu tiên 3: Chưa chạm trần 3 lần (!isMax)
     var tier3 = allCands.filter(function (c) { return !c.isMax; });
     var pool = tier1.length ? tier1 : (tier2.length ? tier2 : (tier3.length ? tier3 : allCands));
 
     if (pool.length > 0) {
         pool.sort(function (a, b) {
-            if (a.totalCnt !== b.totalCnt) return a.totalCnt - b.totalCnt; // Ưu tiên món ít xuất hiện hơn (0 -> 1 -> 2)
+            // Ưu tiên hàng đầu: đúng cấp độ tuần tự kế tiếp chưa hoàn thành để người chơi leo cấp đều đặn
+            if (a.isNextSeq !== b.isNextSeq) return a.isNextSeq ? -1 : 1;
+            if (a.totalCnt !== b.totalCnt) return a.totalCnt - b.totalCnt;
             if (Math.abs(a.lvDiff - b.lvDiff) > 0.4) return a.lvDiff - b.lvDiff;
-            if (a.lastPos !== b.lastPos) return a.lastPos - b.lastPos; // Ưu tiên món đã cách xa lâu nhất
+            if (a.lastPos !== b.lastPos) return a.lastPos - b.lastPos;
             return a.bRank - b.bRank;
         });
         return pool[0].id;
@@ -4146,7 +4184,7 @@ function getCuratedOrderGroup(orderNum, petId, board, existingIds) {
         if (npcPrefLines.indexOf(curSlot1Ln) === -1) {
             var slot1Lv = (typeof itemLevel === 'function') ? itemLevel(finalIds[0]) : (parseInt(String(finalIds[0]).split('_lv')[1], 10) || 3);
             var targetPrefLn = npcPrefLines[orderNum % npcPrefLines.length];
-            var maxPrefLv = (typeof getItemMaxLevel === 'function') ? getItemMaxLevel(targetPrefLn) : 12;
+            var maxPrefLv = Math.min((typeof getItemMaxLevel === 'function') ? getItemMaxLevel(targetPrefLn) : 12, getNextSequentialQuestLevel(targetPrefLn));
             var newSlot1Id = targetPrefLn + '_lv' + Math.min(maxPrefLv, slot1Lv);
             var canUsePref = (!Array.isArray(existingIds) || existingIds.indexOf(newSlot1Id) === -1) &&
                 (typeof isItemCompletedMaxTimes !== 'function' || !isItemCompletedMaxTimes(newSlot1Id, existingIds)) &&
@@ -4292,6 +4330,10 @@ function syncMaxLevelAutoOrders(board) {
         var keys = Object.keys(autoCfg);
         for (var ki = 0; ki < keys.length; ki++) {
             var kId = keys[ki];
+            var kLn = (typeof itemLine === 'function') ? itemLine(kId) : String(kId).split('_lv')[0];
+            var kLv = (typeof itemLevel === 'function') ? itemLevel(kId) : (parseInt(String(kId).split('_lv')[1], 10) || 1);
+            // Chỉ kích hoạt Đơn Tự Động cho món cấp cao khi người chơi đã hoàn thành lần lượt các cấp thấp hơn của chuỗi đó
+            if (kLv > getNextSequentialQuestLevel(kLn)) continue;
             if ((boardCounts[kId] || 0) > 0) {
                 var spec = autoCfg[kId];
                 keptAuto.push({
@@ -4451,13 +4493,28 @@ function ensurePetOrderGroups(playerLevel, customBoard) {
                 ln = pool.find(function (cand) { return usedLn.indexOf(cand) === -1; }) || ln;
             }
             usedLn.push(ln);
-            var targetLv = Math.max(2, Math.min(easyMax, 2 + ((nextOrderNum + k) % Math.max(1, easyMax - 1))));
-            var candId = ln + '_lv' + Math.min(getItemMaxLevel(ln), targetLv);
+            var lnSeqCap = getNextSequentialQuestLevel(ln);
+            var maxEasyForLn = Math.min(getItemMaxLevel(ln), easyMax, lnSeqCap);
+            var targetLv = Math.max(2, Math.min(maxEasyForLn, (lnSeqCap <= easyMax) ? lnSeqCap : (2 + ((nextOrderNum + k) % Math.max(1, maxEasyForLn - 1)))));
+            var candId = ln + '_lv' + targetLv;
             if (Array.isArray(forbiddenIds) && forbiddenIds.indexOf(candId) !== -1) {
-                var altLv = (targetLv >= easyMax) ? 2 : (targetLv + 1);
-                candId = ln + '_lv' + Math.min(getItemMaxLevel(ln), altLv);
+                // Chỉ lùi xuống cấp thấp hơn đã mở (tuyệt đối không nhảy vượt lnSeqCap)
+                var foundAlt = null;
+                for (var altLv = maxEasyForLn; altLv >= 2; altLv--) {
+                    var tryId = ln + '_lv' + altLv;
+                    if (forbiddenIds.indexOf(tryId) === -1 && easyItems.indexOf(tryId) === -1) {
+                        foundAlt = tryId;
+                        break;
+                    }
+                }
+                if (!foundAlt) continue;
+                candId = foundAlt;
             }
             easyItems.push(candId);
+        }
+        if (easyItems.length === 0) {
+            var fbEasyLn = pool[0] || activePrimaryLines[0] || 'ban';
+            easyItems.push(fbEasyLn + '_lv' + Math.min(getItemMaxLevel(fbEasyLn), easyMax, getNextSequentialQuestLevel(fbEasyLn)));
         }
         var easyOrders = easyItems.map(function (itemId) {
             return {
@@ -4573,17 +4630,20 @@ function ensurePetOrderGroups(playerLevel, customBoard) {
                 if (o.stashed && !o.stashedVerified) {
                     o.stashed = false;
                 }
-                // Nếu món đang trên khay thuộc nhánh cũ đã gỡ (ví dụ nam_lv*, domdom_lv*), không thuộc nhánh hợp lệ,
-                // bị trùng với khay khác hoặc đã đủ 3 lần trong kho Đồ Cắm Trại -> tự động đổi sang món hợp lệ!
+                // Nếu món đang trên khay thuộc nhánh cũ đã gỡ, không hợp lệ, bị trùng, đã chạm trần hoàn thành,
+                // HOẶC đang nhảy cóc vượt quá cấp tuần tự kế tiếp (chưa hoàn thành cấp nhỏ hơn) -> tự động sửa về đúng cấp tuần tự!
                 var rawLn = (typeof itemLine === 'function') ? itemLine(o.id) : String(o.id || '').split('_lv')[0];
+                var rawLv = (typeof itemLevel === 'function') ? itemLevel(o.id) : (parseInt(String(o.id || '').split('_lv')[1], 10) || 2);
                 var isInvalidItem = !o.id || (typeof ITEMS !== 'undefined' && ITEMS && !ITEMS[o.id]) || activeLines.indexOf(rawLn) === -1;
+                var isOutOfSeq = !o.done && !g.isTutorialFirstOrder && !isInvalidItem && (rawLv > getNextSequentialQuestLevel(rawLn));
                 var completedAlready = (typeof getCampItemCompletedCount === 'function') ? getCampItemCompletedCount(o.id) : 0;
                 var maxAllowForItem = (typeof getMaxAllowedCompletions === 'function') ? getMaxAllowedCompletions(o.id) : 3;
-                if (isInvalidItem || existingIds.indexOf(o.id) !== -1 || completedAlready >= maxAllowForItem) {
+                if (isInvalidItem || isOutOfSeq || existingIds.indexOf(o.id) !== -1 || completedAlready >= maxAllowForItem) {
                     var seedId = isInvalidItem ? ((profile.preferredLines && profile.preferredLines[0] ? profile.preferredLines[0] : 'qua') + '_lv' + (parseInt(String(o.id || '').split('_lv')[1], 10) || 2)) : o.id;
                     var replacedId = adaptItemToActiveBranches(seedId, activeLines, profile.preferredLines, groupUsedLines, groupProgCap, existingIds);
                     o.id = replacedId;
                     o.gold = (typeof orderReward === 'function') ? orderReward(replacedId) : o.gold;
+                    o.exp = (typeof orderExp === 'function') ? orderExp(replacedId) : o.exp;
                 }
                 var oLn = (typeof itemLine === 'function') ? itemLine(o.id) : String(o.id).split('_lv')[0];
                 if (groupUsedLines.indexOf(oLn) === -1) groupUsedLines.push(oLn);
@@ -4653,7 +4713,7 @@ function ensurePetOrderGroups(playerLevel, customBoard) {
                     var oLv = (typeof itemLevel === 'function') ? itemLevel(o.id) : (parseInt(String(o.id).split('_lv')[1], 10) || 1);
                     if (oLv >= 8) {
                         var oLn = (typeof itemLine === 'function') ? itemLine(o.id) : String(o.id).split('_lv')[0];
-                        var tonedLv = Math.min(getItemMaxLevel(oLn), 5 + (nextOrderNum % 2));
+                        var tonedLv = Math.min(getItemMaxLevel(oLn), getNextSequentialQuestLevel(oLn), 5 + (nextOrderNum % 2));
                         var tonedId = oLn + '_lv' + tonedLv;
                         if (existingIds.indexOf(tonedId) === -1) {
                             o.id = tonedId;
