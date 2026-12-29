@@ -14995,7 +14995,7 @@ button.hint-pulse {
     pointer-events: none;
 }
 
-/* Combo ảnh không nền (Combo 1..8+): xuất hiện to rõ dần, biến mất nhỏ mờ dần có gia tốc */
+/* Combo ảnh không nền (Combo 2..8+): xuất hiện to rõ dần, biến mất nhỏ mờ dần có gia tốc */
 .mj-combo-banner {
     position: absolute;
     top: calc(max(8px, env(safe-area-inset-top, 0px)) + 82px);
@@ -15008,6 +15008,65 @@ button.hint-pulse {
     border: none;
     pointer-events: none;
     z-index: 45;
+}
+
+/* Hiệu ứng phần thưởng bay trực tiếp lên phía trên từ chữ Combo */
+.mj-combo-reward-pop {
+    position: fixed;
+    left: 50%;
+    top: 0;
+    transform: translate(-50%, 0);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    pointer-events: none;
+    z-index: 260;
+    will-change: transform, opacity;
+    animation: mjComboRewardRise 0.96s cubic-bezier(0.18, 0.86, 0.32, 1) forwards;
+}
+
+.mj-combo-rw-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: rgba(44, 18, 4, 0.96);
+    border: 1.5px solid #ffd86b;
+    color: #fff3b0;
+    font-family: 'Baloo 2', sans-serif;
+    font-size: 14.5px;
+    font-weight: 800;
+    line-height: 1.15;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.48);
+    white-space: nowrap;
+}
+
+.mj-combo-rw-chip.is-card {
+    background: rgba(24, 68, 16, 0.92);
+    border-color: #9be564;
+    color: #e9ffcf;
+}
+
+.mj-combo-rw-chip.is-gem {
+    background: rgba(114, 16, 66, 0.94);
+    border-color: #ff99d6;
+    color: #ffe3f4;
+    box-shadow: 0 0 14px rgba(255, 110, 199, 0.65);
+}
+
+.mj-combo-rw-chip img {
+    width: 16px;
+    height: 16px;
+    object-fit: contain;
+}
+
+@keyframes mjComboRewardRise {
+    0% { opacity: 0; transform: translate(-50%, 6px) scale(0.72); }
+    10% { opacity: 1; transform: translate(-50%, -14px) scale(1.12); }
+    55% { opacity: 1; transform: translate(-50%, -32px) scale(1.0); }
+    100% { opacity: 0; transform: translate(-50%, -68px) scale(0.92); }
 }
 
 .mj-combo-banner.is-show {
@@ -15076,13 +15135,32 @@ button.hint-pulse {
     background-image: url('../assets/images_webp/mahjong/tile_normal.webp');
     background-size: 100% 100%;
     background-repeat: no-repeat;
-    filter: drop-shadow(2px 5px 5px rgba(0, 0, 0, 0.44));
+    filter: drop-shadow(0 1px 3px rgba(10, 6, 2, 0.42));
     pointer-events: none;
+}
+
+/* Đổ bóng đều ra cả 4 cạnh/4 góc (tăng thêm +5% độ tối để tách tầng sắc nét hơn) */
+.mj-tile.is-elevated .mj-tile-bg {
+    filter: drop-shadow(0 0 3px rgba(8, 4, 0, 0.64)) drop-shadow(0 1px 7px rgba(0, 0, 0, 0.51));
+}
+
+.mj-tile[data-z="2"] .mj-tile-bg {
+    filter: drop-shadow(0 0 3.5px rgba(8, 4, 0, 0.70)) drop-shadow(0 1.5px 8.5px rgba(0, 0, 0, 0.57));
+}
+
+.mj-tile[data-z="3"] .mj-tile-bg,
+.mj-tile[data-z="4"] .mj-tile-bg,
+.mj-tile[data-z="5"] .mj-tile-bg {
+    filter: drop-shadow(0 0 4px rgba(8, 4, 0, 0.77)) drop-shadow(0 2px 10px rgba(0, 0, 0, 0.61));
 }
 
 .mj-tile.is-gold-tile .mj-tile-bg {
     background-image: url('../assets/images_webp/mahjong/tile_gold.webp');
-    filter: drop-shadow(0 0 6px rgba(255, 213, 79, 0.55)) drop-shadow(2px 5px 5px rgba(0, 0, 0, 0.44));
+    filter: drop-shadow(0 0 4px rgba(255, 213, 79, 0.48)) drop-shadow(0 1px 3px rgba(10, 6, 2, 0.45));
+}
+
+.mj-tile.is-gold-tile.is-elevated .mj-tile-bg {
+    filter: drop-shadow(0 0 4px rgba(255, 213, 79, 0.46)) drop-shadow(0 0 3.5px rgba(8, 4, 0, 0.68)) drop-shadow(0 1.5px 8px rgba(0, 0, 0, 0.55));
 }
 
 .mj-gold-tag {
@@ -15116,32 +15194,44 @@ button.hint-pulse {
     z-index: 2;
 }
 
-/* Tông bóng râm nâu-gỗ ấm (KHÔNG xám xi-măng lạnh) đồng bộ bảng màu nắng chiều khu trại! */
+/* Ban đầu TẤT CẢ quân cờ đều sáng rõ; chỉ tối đi khi người chơi chạm phải quân đang bị khóa! */
+.mj-tile {
+    transition: filter 0.18s ease;
+}
+
 .mj-tile.is-locked {
-    cursor: default;
-    filter: brightness(0.72) sepia(0.28) saturate(1.12) hue-rotate(-5deg);
+    cursor: pointer;
 }
 
-.mj-tile.is-free .mj-tile-bg {
-    filter: drop-shadow(0 0 2px rgba(255, 252, 230, 0.35)) drop-shadow(2px 5px 5px rgba(0, 0, 0, 0.48));
+.mj-tile.is-revealed-locked {
+    filter: brightness(0.64) sepia(0.18) saturate(0.76) contrast(0.95);
 }
 
-/* Quân bài thứ 1 khi chạm: nảy nhẹ 1.08x + phát sáng viền vàng/xanh giữ trạng thái nổi */
+/* Quân bài thứ 1 khi chạm: phóng to 15% (scale 1.15) và giữ bóng đen sâu tự nhiên phía dưới */
 .mj-tile.is-selected {
-    transform: translate(-2px, -7px) scale(1.08) !important;
+    transform: translate(-2px, -8px) scale(1.15) !important;
     animation: mjTileSelectPop 0.22s cubic-bezier(0.22, 1.4, 0.36, 1);
     z-index: 900 !important;
 }
 
 .mj-tile.is-selected .mj-tile-bg {
     background-image: url('../assets/images_webp/mahjong/tile_selected.webp');
-    filter: drop-shadow(0 0 11px rgba(255, 214, 79, 0.96)) drop-shadow(0 0 5px rgba(105, 240, 174, 0.75)) drop-shadow(2px 8px 8px rgba(0, 0, 0, 0.48));
+    filter: drop-shadow(0 0 4px rgba(8, 4, 0, 0.68)) drop-shadow(0 8px 12px rgba(0, 0, 0, 0.62));
+}
+
+.mj-tile.is-gold-tile.is-selected .mj-tile-bg,
+.mj-tile.is-elevated.is-selected .mj-tile-bg,
+.mj-tile[data-z="2"].is-selected .mj-tile-bg,
+.mj-tile[data-z="3"].is-selected .mj-tile-bg,
+.mj-tile[data-z="4"].is-selected .mj-tile-bg,
+.mj-tile[data-z="5"].is-selected .mj-tile-bg {
+    filter: drop-shadow(0 0 4px rgba(8, 4, 0, 0.68)) drop-shadow(0 8px 12px rgba(0, 0, 0, 0.62));
 }
 
 @keyframes mjTileSelectPop {
     0% { transform: translate(0, 0) scale(1); }
-    55% { transform: translate(-2px, -9px) scale(1.13); }
-    100% { transform: translate(-2px, -7px) scale(1.08); }
+    55% { transform: translate(-2px, -11px) scale(1.20); }
+    100% { transform: translate(-2px, -8px) scale(1.15); }
 }
 
 /* Lớp 2 quân bài bay gặp nhau ở giữa (không chặn chạm vào bàn chơi!) */
@@ -15282,13 +15372,15 @@ button.hint-pulse {
 }
 
 .mj-tile.is-shake {
-    animation: mjTileShake 0.26s ease;
+    animation: mjTileShake 0.26s ease-out;
 }
 
 @keyframes mjTileShake {
     0%, 100% { transform: translateX(0); }
-    25% { transform: translateX(-5px); }
-    75% { transform: translateX(5px); }
+    20% { transform: translateX(-4px); }
+    45% { transform: translateX(4px); }
+    70% { transform: translateX(-2.5px); }
+    88% { transform: translateX(2px); }
 }
 
 .mj-tile.is-matching {
@@ -15589,9 +15681,9 @@ button.hint-pulse {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
     text-align: center;
-    padding: 4px 2px 2px;
+    padding: 8px 2px 4px;
 }
 
 .mj-win-stars {
@@ -15630,20 +15722,20 @@ button.hint-pulse {
 .mj-win-chip {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    padding: 5px 12px;
+    gap: 6px;
+    padding: 6px 14px;
     border-radius: 999px;
     background: #fffdf7;
     border: 1.5px solid #deb887;
     font-family: 'Baloo 2', sans-serif;
-    font-size: 15px;
+    font-size: 16px;
     font-weight: 800;
     color: #5c3312;
 }
 
 .mj-win-chip img {
-    width: 19px;
-    height: 19px;
+    width: 21px;
+    height: 21px;
     object-fit: contain;
 }
 
@@ -16436,7 +16528,7 @@ body.is-mahjong-active #game-header #mj-quest-progress-bar {
 
 .camp-inline-buy-btn {
     height: 40px !important;
-    min-width: 136px;
+    min-width: 112px;
     flex-shrink: 0;
 }
 
@@ -16444,6 +16536,40 @@ body.is-mahjong-active #game-header #mj-quest-progress-bar {
     font-size: 13px !important;
     line-height: 40px !important;
     padding: 0 14px 2px 14px !important;
+    white-space: nowrap !important;
+}
+
+.camp-info-actions-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: nowrap !important;
+    flex-shrink: 0;
+}
+
+.camp-inline-status-btn {
+    height: 38px !important;
+    min-width: 88px;
+    flex-shrink: 0;
+}
+
+.camp-inline-status-btn .btn-3s-text {
+    font-size: 12px !important;
+    line-height: 38px !important;
+    padding: 0 10px 2px 10px !important;
+    white-space: nowrap !important;
+}
+
+.camp-inline-unequip-btn {
+    height: 38px !important;
+    min-width: 60px;
+    flex-shrink: 0;
+}
+
+.camp-inline-unequip-btn .btn-3s-text {
+    font-size: 12.5px !important;
+    line-height: 38px !important;
+    padding: 0 11px 2px 11px !important;
     white-space: nowrap !important;
 }
 

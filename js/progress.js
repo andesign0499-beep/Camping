@@ -4,7 +4,34 @@
 
 // ---------- LƯU / TẢI (localStorage) ----------
 var SAVE_KEY = 'mergeCamping_save_v1';
+var LAST_SCREEN_KEY = 'mergeCamping_lastScreen';
 var ECON_VERSION = 4; // v4: Tăng đơn vị Vàng ×10 toàn game (nhân 10 giá & thưởng Vàng, giữ nguyên tỷ lệ cân bằng)
+
+function saveLastActiveScreen(screenName) {
+    var val = (screenName === 'mahjong') ? 'mahjong' : 'camp';
+    try { localStorage.setItem(LAST_SCREEN_KEY, val); } catch (e) {}
+    if (typeof SAVE !== 'undefined' && SAVE) {
+        if (SAVE.lastActiveScreen !== val) {
+            SAVE.lastActiveScreen = val;
+            if (typeof saveGame === 'function') saveGame(true);
+        }
+    }
+}
+
+function getLastActiveScreen() {
+    try {
+        var stored = localStorage.getItem(LAST_SCREEN_KEY);
+        if (stored === 'mahjong' || stored === 'camp') return stored;
+    } catch (e) {}
+    if (typeof SAVE !== 'undefined' && SAVE && (SAVE.lastActiveScreen === 'mahjong' || SAVE.lastActiveScreen === 'camp')) {
+        return SAVE.lastActiveScreen;
+    }
+    return 'camp';
+}
+if (typeof window !== 'undefined') {
+    window.saveLastActiveScreen = saveLastActiveScreen;
+    window.getLastActiveScreen = getLastActiveScreen;
+}
 
 // ---------- NĂNG LƯỢNG DÙNG CHUNG GIỮA CÁC MÀN (PERSISTENT ENERGY) ----------
 // Năng lượng đọc từ js/config.js. Người chơi bắt đầu với startEnergy,
@@ -101,6 +128,7 @@ function defaultSave() {
         campStorageAdProgress: {},
         minigameTickets: { honey: 0, honeyStage: 1, honeyWins: 0, honeyBestTimeSec: 0 },
         mahjong: { level: 1, highestCleared: 0, boosters: { undo: 3, shuffle: 3, hint: 3 }, dailyDoneDate: '', dailyTrophies: 0, totalPairsMatched: 0 },
+        lastActiveScreen: 'camp',
         onboarding: null,
         starterPackBought: false,
         ads: { day: todayKey(), energy: 0, gem: 0, coin: 0, mystery: 0, bubble: 0, rescue: 0, dailyGemClaimed: false },
@@ -414,6 +442,7 @@ function resetSave() {
     var oldPlayerId = SAVE ? SAVE.playerId : null;
     SAVE = defaultSave();
     if (oldPlayerId) SAVE.playerId = oldPlayerId; // Giữ nguyên ID người chơi khi reset dữ liệu
+    try { localStorage.removeItem(LAST_SCREEN_KEY); } catch (e) {}
     saveGame(true);
 }
 
@@ -1371,26 +1400,27 @@ function getDailyPassConfig() {
     var baseCfg = (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.dailyPass) ? GAME_CONFIG.dailyPass : {
         cycleDurationDays: 7,
         sevenDayRewards: [
-            { day: 1, title: 'Ngày 1', energy: 0,   coins: 450,  gems: 0 },
-            { day: 2, title: 'Ngày 2', energy: 0,   coins: 650,  gems: 0 },
-            { day: 3, title: 'Ngày 3', energy: 0,   coins: 0,    gems: 6 },
-            { day: 4, title: 'Ngày 4', energy: 0,   coins: 950,  gems: 0 },
-            { day: 5, title: 'Ngày 5', energy: 0,   coins: 1300, gems: 0 },
-            { day: 6, title: 'Ngày 6', energy: 0,   coins: 0,    gems: 12 },
-            { day: 7, title: 'Ngày 7', energy: 0,   coins: 2200, gems: 20, isGrand: true }
+            { day: 1, title: 'Ngày 1', energy: 0,   cards: 25,  gems: 0 },
+            { day: 2, title: 'Ngày 2', energy: 0,   cards: 35,  gems: 0 },
+            { day: 3, title: 'Ngày 3', energy: 0,   cards: 0,   gems: 6 },
+            { day: 4, title: 'Ngày 4', energy: 0,   cards: 50,  gems: 0 },
+            { day: 5, title: 'Ngày 5', energy: 0,   cards: 65,  gems: 0 },
+            { day: 6, title: 'Ngày 6', energy: 0,   cards: 0,   gems: 12 },
+            { day: 7, title: 'Ngày 7', energy: 0,   cards: 110, gems: 20, isGrand: true }
         ],
         dailyTasks: [
-            { id: 'merge_25', type: 'merge', target: 15, title: 'Ghép 15 cặp thẻ cắm trại', energy: 0, coins: 350, gems: 0 },
-            { id: 'order_3',  type: 'order', target: 2,  title: 'Hoàn thành 2 màn Mahjong', energy: 0, coins: 550, gems: 2 },
-            { id: 'camp_1',   type: 'camp',  target: 1,  title: 'Vuốt ve thú cưng ở Trại', energy: 0, coins: 300, gems: 2 }
+            { id: 'merge_25', type: 'merge', target: 15, title: 'Ghép 15 cặp thẻ cắm trại', energy: 0, cards: 20, gems: 0 },
+            { id: 'order_3',  type: 'order', target: 2,  title: 'Hoàn thành 2 màn Mahjong', energy: 0, cards: 30, gems: 2 },
+            { id: 'camp_1',   type: 'camp',  target: 1,  title: 'Vuốt ve thú cưng ở Trại', energy: 0, cards: 15, gems: 2 }
         ]
     };
     var ecoMult = (typeof window !== 'undefined' && typeof window.getCampEconomyScale === 'function')
         ? Math.max(1, window.getCampEconomyScale() * 0.72)
         : 1;
     var scaledSeven = (baseCfg.sevenDayRewards || []).map(function (it) {
-        var c = it.coins > 0 ? (Math.round((it.coins * ecoMult) / 50) * 50) : 0;
-        return Object.assign({}, it, { coins: c });
+        var baseCards = (typeof it.cards === 'number') ? it.cards : (it.coins > 0 ? Math.round(it.coins / 20) : 0);
+        var c = baseCards > 0 ? Math.max(5, Math.round((baseCards * ecoMult) / 5) * 5) : 0;
+        return Object.assign({}, it, { cards: c, coins: 0 });
     });
     return Object.assign({}, baseCfg, { sevenDayRewards: scaledSeven });
 }

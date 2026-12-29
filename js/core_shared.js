@@ -12,13 +12,31 @@ var currentLevel = (typeof SAVE !== 'undefined' && SAVE && typeof SAVE.playerLev
 // ---------- AUDIO ENGINE (WEB AUDIO BRIGHT KALIMBA + BGM) ----------
 var audioCtx = null;
 var masterBrightFilter = null;
+var masterCompressor = null;
 var bgmAudioElement = null;
 var bgmActiveSource = null;
 var bgmActiveGain = null;
 var bgmBufferCache = {};
 var sampleBufferCache = {};
+var sampleLoadStarted = false;
+var activeChimeNode = null;
+var activeChimeGain = null;
+var _playSoundSeq = 0;
+var _lastWinSoundTs = 0;
 var currentBgmIndex = -1;
 var BGM_TRACKS = ['assets/music/Morning_Light_on_Pine.mp3'];
+
+// Bộ 8 âm thanh ĐỒNG BỘ duy nhất (6 âm chính của người chơi + 2 âm gỗ/xáo CC0 cùng tông, bỏ toàn bộ âm cũ gây loạn)
+var STUDIO_SFX_MANIFEST = {
+    tile_tap:           'assets/sfx_mahjong/tile_tap.wav?v=13.64',
+    tile_clack:         'assets/sfx_mahjong/tile_clack.wav?v=13.63',
+    combo_chime_warm:   'assets/sfx_mahjong/combo_chime_warm.wav?v=13.63',
+    combo_chime_bright: 'assets/sfx_mahjong/combo_chime_bright.wav?v=13.63',
+    item_fly_home:      'assets/sfx_mahjong/item_fly_home.wav?v=13.65',
+    level_win:          'assets/sfx_mahjong/level_win.wav?v=13.74',
+    mj_locked:          'assets/sfx_mahjong/mj_locked.wav?v=13.62',
+    mj_shuffle:         'assets/sfx_mahjong/mj_shuffle.wav?v=13.62'
+};
 
 var MERGE_SCALE_NOTES = [
     523.25, 587.33, 659.25, 698.46, 783.99, 880.00,
@@ -42,13 +60,132 @@ function initAudio() {
             audioCtx.resume();
         }
         if (audioCtx && !masterBrightFilter) {
+            // Mastering Bus: Highshelf ấm sáng nhẹ + DynamicsCompressor chống rè khi nổ nhiều Combo/Xu cùng lúc
             masterBrightFilter = audioCtx.createBiquadFilter();
             masterBrightFilter.type = 'highshelf';
-            masterBrightFilter.frequency.setValueAtTime(2200, audioCtx.currentTime);
-            masterBrightFilter.gain.setValueAtTime(5.5, audioCtx.currentTime);
-            masterBrightFilter.connect(audioCtx.destination);
+            masterBrightFilter.frequency.setValueAtTime(2600, audioCtx.currentTime);
+            masterBrightFilter.gain.setValueAtTime(2.6, audioCtx.currentTime);
+
+            if (typeof audioCtx.createDynamicsCompressor === 'function') {
+                masterCompressor = audioCtx.createDynamicsCompressor();
+                masterCompressor.threshold.setValueAtTime(-12, audioCtx.currentTime);
+                masterCompressor.knee.setValueAtTime(16, audioCtx.currentTime);
+                masterCompressor.ratio.setValueAtTime(4, audioCtx.currentTime);
+                masterCompressor.attack.setValueAtTime(0.003, audioCtx.currentTime);
+                masterCompressor.release.setValueAtTime(0.09, audioCtx.currentTime);
+                masterBrightFilter.connect(masterCompressor);
+                masterCompressor.connect(audioCtx.destination);
+            } else {
+                masterBrightFilter.connect(audioCtx.destination);
+            }
+        }
+        if (audioCtx && !sampleLoadStarted) {
+            preloadStudioSfxLibrary();
         }
     } catch (e) {}
+}
+
+function preloadStudioSfxLibrary() {
+    if (sampleLoadStarted || !audioCtx || typeof fetch !== 'function') return;
+    sampleLoadStarted = true;
+    Object.keys(STUDIO_SFX_MANIFEST).forEach(function (key) {
+        var url = STUDIO_SFX_MANIFEST[key];
+        fetch(url)
+            .then(function (resp) { return resp.ok ? resp.arrayBuffer() : null; })
+            .then(function (ab) {
+                if (!ab || !audioCtx) return null;
+                return audioCtx.decodeAudioData(ab);
+            })
+            .then(function (decoded) {
+                if (decoded) sampleBufferCache[key] = decoded;
+            })
+            .catch(function () {});
+    });
+}
+
+function playStudioSample(key, opts) {
+    if (!audioCtx) return false;
+    var buf = sampleBufferCache[key];
+    if (!buf) return false;
+    opts = opts || {};
+    var cfg = getAudioSfxConfig();
+    var mVol = (typeof cfg.masterVolume === 'number') ? cfg.masterVolume : 1.05;
+    var startTime = audioCtx.currentTime + (opts.delay || 0);
+    var src = audioCtx.createBufferSource();
+    src.buffer = buf;
+    if (typeof opts.rate === 'number' && opts.rate > 0) {
+        src.playbackRate.setValueAtTime(opts.rate, startTime);
+    }
+    var g = audioCtx.createGain();
+    g.gain.setValueAtTime(Math.max(0.01, (opts.gain || 0.7) * mVol), startTime);
+
+    var dest = getAudioDestination();
+    var isChime = !!opts.chimeChannel;
+    if (isChime && activeChimeNode && activeChimeGain) {
+        try {
+            var fadeAt = audioCtx.currentTime;
+            activeChimeGain.gain.cancelScheduledValues(fadeAt);
+            activeChimeGain.gain.setValueAtTime(Math.max(0.001, activeChimeGain.gain.value || 0.2), fadeAt);
+            activeChimeGain.gain.exponentialRampToValueAtTime(0.0005, fadeAt + 0.028);
+            activeChimeNode.stop(fadeAt + 0.032);
+            if (startTime < fadeAt + 0.026) {
+                startTime = fadeAt + 0.026;
+                if (typeof opts.rate === 'number' && opts.rate > 0) {
+                    src.playbackRate.setValueAtTime(opts.rate, startTime);
+                }
+                g.gain.cancelScheduledValues(fadeAt);
+                g.gain.setValueAtTime(Math.max(0.01, (opts.gain || 0.7) * mVol), startTime);
+            }
+        } catch (e) {}
+        activeChimeNode = null;
+        activeChimeGain = null;
+    }
+
+    if (typeof opts.pan === 'number' && opts.pan !== 0 && typeof audioCtx.createStereoPanner === 'function') {
+        var panner = audioCtx.createStereoPanner();
+        panner.pan.setValueAtTime(Math.max(-1, Math.min(1, opts.pan)), startTime);
+        src.connect(g);
+        g.connect(panner);
+        panner.connect(dest);
+        src.onended = function () {
+            if (activeChimeNode === src) { activeChimeNode = null; activeChimeGain = null; }
+            try { src.disconnect(); g.disconnect(); panner.disconnect(); } catch (e) {}
+        };
+    } else {
+        src.connect(g);
+        g.connect(dest);
+        src.onended = function () {
+            if (activeChimeNode === src) { activeChimeNode = null; activeChimeGain = null; }
+            try { src.disconnect(); g.disconnect(); } catch (e) {}
+        };
+    }
+    if (isChime) {
+        activeChimeNode = src;
+        activeChimeGain = g;
+    }
+    src.start(startTime);
+    return true;
+}
+
+if (typeof window !== 'undefined') {
+    window.addEventListener('pointerdown', function _unlockAudioOnce() {
+        initAudio();
+    }, { once: true, passive: true });
+}
+if (typeof document !== 'undefined') {
+    // Đảm bảo mọi nút bấm UI trong game đều phát âm click (mj_shuffle) mượt mà, không đè nếu nút đó đã phát âm riêng
+    document.addEventListener('click', function _globalUiClickSound(e) {
+        if (!e || !e.target || typeof e.target.closest !== 'function') return;
+        var btn = e.target.closest('button, .camp-tab-btn, .popup-close-icon-btn, .hud-pill, .lang-option-item');
+        if (!btn || btn.disabled) return;
+        if (btn.closest('.mj-tile')) return;
+        var mark = _playSoundSeq;
+        setTimeout(function () {
+            if (_playSoundSeq === mark) {
+                playSound('click');
+            }
+        }, 0);
+    }, true);
 }
 
 function getAudioDestination() {
@@ -140,6 +277,146 @@ function playCoinChime(stepIdx) {
     } catch (e) {}
 }
 
+// =========================================================================
+// BỘ ÂM THANH QUÂN MẠT CHƯỢC TACTILE (MÔ PHỎNG TIẾNG GÕ GỖ/NGÀ THẬT)
+// =========================================================================
+var MAHJONG_NOISE_BUF = null;
+function getMahjongNoiseBuffer() {
+    if (!audioCtx) return null;
+    if (MAHJONG_NOISE_BUF && MAHJONG_NOISE_BUF.sampleRate === audioCtx.sampleRate) return MAHJONG_NOISE_BUF;
+    var sr = audioCtx.sampleRate || 44100;
+    var len = Math.floor(sr * 0.08);
+    var buf = audioCtx.createBuffer(1, len, sr);
+    var ch = buf.getChannelData(0);
+    for (var i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1);
+    MAHJONG_NOISE_BUF = buf;
+    return buf;
+}
+
+// Tiếng "TÁCH" khô gọn khi chạm chọn 1 quân bài hợp lệ (~32ms)
+function playMahjongTileClick(startTime, gainScale) {
+    if (!audioCtx) return;
+    var cfg = getAudioSfxConfig();
+    var mVol = (typeof cfg.masterVolume === 'number') ? cfg.masterVolume : 1.05;
+    var g = 0.20 * (gainScale || 1) * mVol;
+    var dest = getAudioDestination();
+
+    // Lớp 1: Xung chạm bề mặt ngà/gỗ sắc gọn
+    var nBuf = getMahjongNoiseBuffer();
+    if (nBuf) {
+        var nSrc = audioCtx.createBufferSource();
+        nSrc.buffer = nBuf;
+        var bp = audioCtx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(2450, startTime);
+        bp.Q.setValueAtTime(3.2, startTime);
+        var ng = audioCtx.createGain();
+        ng.gain.setValueAtTime(0.001, startTime);
+        ng.gain.linearRampToValueAtTime(g * 1.15, startTime + 0.002);
+        ng.gain.exponentialRampToValueAtTime(0.0005, startTime + 0.022);
+        nSrc.connect(bp); bp.connect(ng); ng.connect(dest);
+        nSrc.start(startTime); nSrc.stop(startTime + 0.028);
+    }
+
+    // Lớp 2: Thân khối quân cờ đặc ruột
+    var osc = audioCtx.createOscillator();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(1280, startTime);
+    osc.frequency.exponentialRampToValueAtTime(740, startTime + 0.028);
+    var og = audioCtx.createGain();
+    og.gain.setValueAtTime(0.001, startTime);
+    og.gain.linearRampToValueAtTime(g * 0.78, startTime + 0.002);
+    og.gain.exponentialRampToValueAtTime(0.0005, startTime + 0.034);
+    osc.connect(og); og.connect(dest);
+    osc.start(startTime); osc.stop(startTime + 0.04);
+}
+
+// Tiếng "CẠCH-TÁCH!" 2 quân mạt chược va vào nhau + nốt chuông leo thang Combo (và hợp âm bùng nổ từ Combo 5+)
+var MAHJONG_COMBO_NOTES = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66, 1318.51];
+function playMahjongTileClack(startTime, comboStep) {
+    if (!audioCtx) return;
+    var cfg = getAudioSfxConfig();
+    var mVol = (typeof cfg.masterVolume === 'number') ? cfg.masterVolume : 1.05;
+    var dest = getAudioDestination();
+    var nBuf = getMahjongNoiseBuffer();
+    var step = (typeof comboStep === 'number' && comboStep >= 1) ? Math.floor(comboStep) : 1;
+
+    // 2 cú gõ đôi cực gần (0ms & +26ms) tạo cảm giác 2 quân cờ va cạch-tách giòn tan
+    [
+        { dt: 0,     bpFreq: 2050, oscHi: 1520, oscLo: 880,  vol: 0.24 },
+        { dt: 0.026, bpFreq: 2950, oscHi: 1940, oscLo: 1220, vol: 0.19 }
+    ].forEach(function (hit) {
+        var t = startTime + hit.dt;
+        var g = hit.vol * mVol;
+        if (nBuf) {
+            var ns = audioCtx.createBufferSource();
+            ns.buffer = nBuf;
+            var bp = audioCtx.createBiquadFilter();
+            bp.type = 'bandpass';
+            bp.frequency.setValueAtTime(hit.bpFreq, t);
+            bp.Q.setValueAtTime(2.8, t);
+            var ng = audioCtx.createGain();
+            ng.gain.setValueAtTime(0.001, t);
+            ng.gain.linearRampToValueAtTime(g * 1.25, t + 0.002);
+            ng.gain.exponentialRampToValueAtTime(0.0005, t + 0.028);
+            ns.connect(bp); bp.connect(ng); ng.connect(dest);
+            ns.start(t); ns.stop(t + 0.034);
+        }
+        var osc = audioCtx.createOscillator();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(hit.oscHi, t);
+        osc.frequency.exponentialRampToValueAtTime(hit.oscLo, t + 0.032);
+        var og = audioCtx.createGain();
+        og.gain.setValueAtTime(0.001, t);
+        og.gain.linearRampToValueAtTime(g * 0.85, t + 0.002);
+        og.gain.exponentialRampToValueAtTime(0.0005, t + 0.038);
+        osc.connect(og); og.connect(dest);
+        osc.start(t); osc.stop(t + 0.044);
+    });
+
+    // Âm giai leo tông theo bậc Combo (C5 -> E6), từ Combo 5+ rải hợp âm trưởng sáng rực rỡ
+    var noteIdx = Math.max(0, Math.min(MAHJONG_COMBO_NOTES.length - 1, step - 1));
+    var baseFreq = MAHJONG_COMBO_NOTES[noteIdx];
+    if (step === 1) {
+        playKalimbaPluck(baseFreq, startTime + 0.024, 0.13, 0.10, 0.96);
+    } else if (step < 5) {
+        playKalimbaPluck(baseFreq, startTime + 0.024, 0.20, 0.15, 0.95);
+        playKalimbaPluck(baseFreq * 1.25, startTime + 0.064, 0.20, 0.10, 0.98);
+    } else {
+        // Hợp âm rải "Cool!" bùng nổ cho chuỗi Combo 5..8+
+        playKalimbaPluck(baseFreq, startTime + 0.022, 0.24, 0.17, 0.96);
+        playKalimbaPluck(baseFreq * 1.25, startTime + 0.062, 0.26, 0.14, 0.98);
+        playKalimbaPluck(baseFreq * 1.5, startTime + 0.104, 0.30, 0.15, 0.99);
+    }
+}
+
+// Tiếng "CỘC-CỘC" trầm đục 2 nhịp khi nhấn phải quân bài đang bị khóa (nhẹ tai, rõ tín hiệu)
+function playMahjongLockedKnock(startTime) {
+    if (!audioCtx) return;
+    var cfg = getAudioSfxConfig();
+    var mVol = (typeof cfg.masterVolume === 'number') ? cfg.masterVolume : 1.05;
+    var dest = getAudioDestination();
+    [
+        { dt: 0,     f0: 215, f1: 138, vol: 0.18 },
+        { dt: 0.052, f0: 175, f1: 112, vol: 0.14 }
+    ].forEach(function (k) {
+        var t = startTime + k.dt;
+        var osc = audioCtx.createOscillator();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(k.f0, t);
+        osc.frequency.exponentialRampToValueAtTime(k.f1, t + 0.045);
+        var lp = audioCtx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.setValueAtTime(520, t);
+        var g = audioCtx.createGain();
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(k.vol * mVol, t + 0.004);
+        g.gain.exponentialRampToValueAtTime(0.0005, t + 0.055);
+        osc.connect(lp); lp.connect(g); g.connect(dest);
+        osc.start(t); osc.stop(t + 0.062);
+    });
+}
+
 function stopBgm() {
     try {
         if (bgmActiveSource) {
@@ -211,65 +488,145 @@ if (typeof window !== 'undefined') {
 function playSound(type, extra) {
     try {
         if (typeof SAVE !== 'undefined' && SAVE && SAVE.settings && !SAVE.settings.sound) return;
+        _playSoundSeq++;
         initAudio();
         if (!audioCtx) return;
         var now = audioCtx.currentTime;
 
         switch (type) {
-            case 'select':
+            case 'select': {
+                var tapRate = 0.985 + Math.random() * 0.03;
+                // Âm lượng chọn quân = đúng 2/3 (0.60 / 0.90) so với âm 2 quân chạm nhau (tile_clack)
+                if (!playStudioSample('tile_tap', { gain: 0.60, rate: tapRate, pan: (Math.random() - 0.5) * 0.08 })) {
+                    playMahjongTileClick(now, 1.0);
+                }
+                break;
+            }
+            case 'tile_tap': {
+                // Chạm phụ trên quân mạt chược (bỏ chọn / chạm quân thứ 2 trước khi bay va)
+                if (!playStudioSample('tile_tap', { gain: 0.50, rate: 1.03 + Math.random() * 0.03 })) {
+                    playMahjongTileClick(now, 0.82);
+                }
+                break;
+            }
             case 'tap':
-                playKalimbaPluck(659.25, now, 0.09, 0.12, 0.94);
+            case 'click': {
+                // Dùng âm xáo bài êm dịu làm âm click chung cho toàn bộ nút & thao tác UI trong game
+                if (!playStudioSample('mj_shuffle', { gain: 0.60, rate: 1.0 + Math.random() * 0.04 })) {
+                    playMahjongTileClick(now, 0.80);
+                }
                 break;
-            case 'click':
-                playKalimbaPluck(587.33, now, 0.08, 0.11, 0.95);
-                break;
+            }
+            case 'locked':
             case 'error':
-            case 'mismatch':
-                playKalimbaPluck(260, now, 0.11, 0.10, 1.06, { waveType: 'triangle', filterCutoff: 1400 });
-                triggerVibrate(16);
+            case 'mismatch': {
+                var lk1 = playStudioSample('mj_locked', { gain: 0.58, rate: 0.98 + Math.random() * 0.04 });
+                if (lk1) {
+                    playStudioSample('mj_locked', { gain: 0.42, rate: 0.86, delay: 0.062 });
+                } else {
+                    playMahjongLockedKnock(now);
+                }
+                triggerVibrate(14);
                 break;
+            }
+            case 'match_final': {
+                // Cặp cuối cùng kết thúc ván: chỉ phát tiếng va quân mạt chược giòn gọn, nhường trọn kênh chuông cho âm thắng màn (win)
+                var fClackOk = playStudioSample('tile_clack', { gain: 0.90, rate: 1.08 });
+                if (!fClackOk) {
+                    playMahjongTileClick(now, 1.0);
+                }
+                triggerVibrate(12);
+                break;
+            }
             case 'merge':
             case 'match': {
-                var step = (typeof extra === 'number') ? extra : 1;
-                var idx = Math.max(0, Math.min(MERGE_SCALE_NOTES.length - 1, step - 1));
-                var base = MERGE_SCALE_NOTES[idx];
-                playKalimbaPluck(base, now, 0.22, 0.18, 0.95);
-                playKalimbaPluck(base * 1.25, now + 0.055, 0.24, 0.13, 0.98);
-                triggerVibrate(10);
+                var isObjExtra = (extra && typeof extra === 'object');
+                var rawStep = isObjExtra ? extra.comboStep : extra;
+                var hasGemDrop = isObjExtra && !!extra.hasGemDrop;
+                var step = (typeof rawStep === 'number' && rawStep >= 1) ? Math.floor(rawStep) : 1;
+                // Combo 1..4: giữ âm va mạt chược sạch giòn (nhích cao độ rất nhẹ 1.00 -> 1.08), không chồng nhạc cụ lạ
+                var clackPitch = Math.min(1.12, 0.99 + Math.max(0, step - 1) * 0.022);
+                var clackOk = playStudioSample('tile_clack', { gain: 0.90, rate: clackPitch });
+                // Chỉ bật 1 tiếng chuông duy nhất ở mốc Combo cao (Combo 6/8 rơi KC hoặc 8+: sáng rực; 5..7 thường: trầm ấm)
+                if (hasGemDrop || step >= 8) {
+                    playStudioSample('combo_chime_bright', { gain: hasGemDrop ? 0.62 : 0.60, rate: hasGemDrop ? 1.05 : 1.02, delay: 0.032, chimeChannel: true });
+                } else if (step >= 5 && step <= 7) {
+                    playStudioSample('combo_chime_warm', { gain: 0.54, rate: 1.0 + (step - 5) * 0.04, delay: 0.032, chimeChannel: true });
+                }
+                if (!clackOk) {
+                    playMahjongTileClack(now, step);
+                }
+                triggerVibrate(hasGemDrop ? [12, 20, 16] : 10);
                 break;
             }
             case 'gold_match': {
-                [783.99, 987.77, 1174.66, 1567.98].forEach(function (f, i) {
-                    playKalimbaPluck(f, now + i * 0.048, 0.28, 0.18, 0.96);
-                });
+                var gClackOk = playStudioSample('tile_clack', { gain: 0.88, rate: 1.04 });
+                var gChimeOk = playStudioSample('combo_chime_warm', { gain: 0.56, rate: 1.06, delay: 0.030, chimeChannel: true });
+                if (!gClackOk && !gChimeOk) {
+                    playMahjongTileClack(now, Math.max(4, (typeof extra === 'number' ? extra : 4)));
+                }
                 triggerVibrate([14, 24, 18]);
                 break;
             }
+            case 'gem_drop': {
+                if (!playStudioSample('combo_chime_bright', { gain: 0.64, rate: 1.06, chimeChannel: true })) {
+                    playKalimbaPluck(1046.50, now, 0.22, 0.16);
+                }
+                triggerVibrate([12, 20, 16]);
+                break;
+            }
             case 'shuffle':
-                playKalimbaPluck(523.25, now, 0.12, 0.13);
-                playKalimbaPluck(659.25, now + 0.05, 0.12, 0.13);
-                playKalimbaPluck(783.99, now + 0.10, 0.16, 0.14);
+                if (!playStudioSample('mj_shuffle', { gain: 0.78, rate: 0.98 + Math.random() * 0.04 })) {
+                    playKalimbaPluck(523.25, now, 0.12, 0.13);
+                }
                 break;
             case 'hint':
-                playKalimbaPluck(987.77, now, 0.20, 0.15, 0.92);
-                playKalimbaPluck(1318.51, now + 0.07, 0.22, 0.13, 0.96);
+                if (!playStudioSample('item_fly_home', { gain: 0.34, rate: 1.14, chimeChannel: true })) {
+                    playKalimbaPluck(987.77, now, 0.20, 0.14, 0.92);
+                }
                 break;
-            case 'coin':
-                playCoinChime(typeof extra === 'number' ? extra : 0);
+            case 'item_fly_home': {
+                if (!playStudioSample('item_fly_home', { gain: 0.72, rate: 1.0, chimeChannel: true })) {
+                    playKalimbaPluck(987.77, now, 0.22, 0.16);
+                }
                 break;
+            }
+            case 'coin': {
+                var cStep = (typeof extra === 'number') ? extra : 0;
+                var cRate = 1.0 + (cStep % 4) * 0.035;
+                if (!playStudioSample('combo_chime_warm', { gain: 0.32, rate: cRate, chimeChannel: true })) {
+                    playCoinChime(cStep);
+                }
+                break;
+            }
             case 'bonus':
             case 'camp_equip':
-            case 'pet_happy':
-                playKalimbaPluck(587.33, now, 0.18, 0.15);
-                playKalimbaPluck(783.99, now + 0.06, 0.20, 0.16);
-                playKalimbaPluck(1046.50, now + 0.12, 0.26, 0.17);
+            case 'pet_happy': {
+                if (!playStudioSample('combo_chime_warm', { gain: 0.36, rate: 1.02, chimeChannel: true })) {
+                    playKalimbaPluck(783.99, now, 0.20, 0.15);
+                }
                 break;
-            case 'win':
-                [523.25, 659.25, 783.99, 1046.50, 1318.51].forEach(function (f, i) {
-                    playKalimbaPluck(f, now + i * 0.075, 0.34, 0.18, 0.96);
-                });
+            }
+            case 'level_win': {
+                var nowLvWinMs = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+                if ((nowLvWinMs - _lastWinSoundTs) < 220) break;
+                _lastWinSoundTs = nowLvWinMs;
+                if (!playStudioSample('level_win', { gain: 0.74, rate: 1.0, chimeChannel: true })) {
+                    playKalimbaPluck(1046.50, now, 0.30, 0.17);
+                }
                 triggerVibrate([20, 30, 30]);
                 break;
+            }
+            case 'win': {
+                var nowWinMs = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+                if ((nowWinMs - _lastWinSoundTs) < 220) break;
+                _lastWinSoundTs = nowWinMs;
+                if (!playStudioSample('combo_chime_bright', { gain: 0.56, rate: 1.0, chimeChannel: true })) {
+                    playKalimbaPluck(1046.50, now, 0.30, 0.17);
+                }
+                triggerVibrate([20, 30, 30]);
+                break;
+            }
             case 'cloud_whoosh': {
                 // Tiếng gió mây lướt nhẹ êm tai khi chuyển cảnh Trại ↔ Màn chơi
                 var sr = audioCtx.sampleRate || 44100;
@@ -298,7 +655,9 @@ function playSound(type, extra) {
                 break;
             }
             default:
-                playKalimbaPluck(659.25, now, 0.10, 0.11);
+                if (!playStudioSample('mj_shuffle', { gain: 0.60, rate: 1.02 })) {
+                    playMahjongTileClick(now, 0.80);
+                }
                 break;
         }
     } catch (e) {}
@@ -380,9 +739,9 @@ function spawnFlyingCurrency(sourceEl, type, amount, opts) {
         endY = tgtRect.top + tgtRect.height / 2;
     }
 
-    var iconSrc = (type === 'ruby') ? 'assets/images_webp/ui/icon_ruby.webp' : 'assets/images_webp/ui/icon_glod.webp';
-    var badgeColor = (type === 'ruby') ? '#1e88e5' : '#f57f17';
-    var count = (type === 'ruby') ? Math.min(Math.max(1, amount), 3) : Math.min(Math.max(2, Math.round(amount / 18)), 4);
+    var iconSrc = (type === 'ruby') ? 'assets/images_webp/ui/icon_ruby.webp' : 'assets/images_webp/mahjong/icon_mj_pairs.webp';
+    var badgeColor = (type === 'ruby') ? '#1e88e5' : '#2e7d32';
+    var count = (type === 'ruby') ? Math.min(Math.max(1, amount), 3) : Math.min(Math.max(2, Math.round(amount / 6)), 4);
     var basePerPiece = Math.floor(amount / count);
     var remainder = amount - basePerPiece * count;
 
@@ -445,15 +804,18 @@ function spawnFlyingCurrency(sourceEl, type, amount, opts) {
 // ---------- HUD & BADGE SYNCHRONIZATION ----------
 function updateUIStats() {
     var energyEl = document.getElementById('energy-val');
-    var coinEl = document.getElementById('coin-val');
+    var cardEl = document.getElementById('coin-val');
     var gemEl = document.getElementById('gem-val');
     var lvBadge = document.getElementById('current-lv-badge');
+    var liveCards = (typeof SAVE !== 'undefined' && SAVE && typeof SAVE.cards === 'number' && isFinite(SAVE.cards))
+        ? Math.max(0, Math.floor(SAVE.cards))
+        : 0;
 
     if (energyEl) energyEl.innerText = playerEnergy.toLocaleString('vi-VN');
-    if (coinEl) coinEl.innerText = playerCoins.toLocaleString('vi-VN');
+    if (cardEl) cardEl.innerText = liveCards.toLocaleString('vi-VN');
     if (gemEl) gemEl.innerText = playerGems.toLocaleString('vi-VN');
     var mjGoldEl = document.getElementById('mj-gold-val');
-    if (mjGoldEl) mjGoldEl.textContent = playerCoins.toLocaleString('vi-VN');
+    if (mjGoldEl) mjGoldEl.textContent = liveCards.toLocaleString('vi-VN');
 
     var pLv = (typeof SAVE !== 'undefined' && SAVE && SAVE.playerLevel) ? SAVE.playerLevel : (currentLevel || 1);
     var pExp = (typeof SAVE !== 'undefined' && SAVE && SAVE.playerExp) ? SAVE.playerExp : 0;
@@ -468,7 +830,7 @@ function updateUIStats() {
     }
 
     if (typeof SAVE !== 'undefined' && SAVE) {
-        SAVE.coins = playerCoins;
+        SAVE.cards = liveCards;
         SAVE.gems = playerGems;
         SAVE.energy = playerEnergy;
         SAVE.level = pLv;
@@ -746,7 +1108,7 @@ function openCampJourneyModal() {
                 saveGame();
             }
             updatePlayerAvatarHUD();
-            playSound('win');
+            playSound('click');
             closeModal();
         };
     }
@@ -790,9 +1152,11 @@ function updateStarChestUI() {
     updateMyCampNotifyBadge();
 }
 
-function triggerLevelUp(newLevel) {
+function triggerLevelUp(newLevel, opts) {
     currentLevel = newLevel;
-    playSound('win');
+    if (!(opts && opts.silent)) {
+        playSound('win');
+    }
     updatePlayerAvatarHUD();
     updateStarChestUI();
     updateUIStats();
@@ -830,12 +1194,12 @@ function claimNextLevelChestFromHome(btnEl) {
 
     var claimLv = unclaimed[0];
     var ecoScaleChest = (typeof window.getCampEconomyScale === 'function') ? window.getCampEconomyScale() : 1;
-    var rwCoins = Math.round((420 * ecoScaleChest) / 10) * 10;
+    var rwCards = Math.max(15, Math.round((22 * ecoScaleChest) / 5) * 5);
     var rwGems = (claimLv % 5 === 0) ? 8 : 3;
     var rwBoosterCount = 1; // +1 Gợi ý Mahjong!
     var nextExpNeeded = (typeof getExpRequiredForLevel === 'function') ? getExpRequiredForLevel(pLv) : 195;
 
-    openLevelChestRewardOverlay(claimLv, rwBoosterCount, rwCoins, rwGems, nextExpNeeded, function (shouldOpenNext) {
+    openLevelChestRewardOverlay(claimLv, rwBoosterCount, rwCards, rwGems, nextExpNeeded, function (shouldOpenNext) {
         updateUIStats();
         updatePlayerAvatarHUD();
         updateStarChestUI();
@@ -851,7 +1215,7 @@ function claimNextLevelChestFromHome(btnEl) {
     });
 }
 
-function openLevelChestRewardOverlay(claimLv, boosterRw, coinRw, gemRw, nextExpNeeded, onCloseCallback) {
+function openLevelChestRewardOverlay(claimLv, boosterRw, cardRw, gemRw, nextExpNeeded, onCloseCallback) {
     if (document.getElementById('star-chest-opening-overlay')) return;
     playSound('click');
 
@@ -883,7 +1247,7 @@ function openLevelChestRewardOverlay(claimLv, boosterRw, coinRw, gemRw, nextExpN
             '<div class="star-chest-card" id="star-chest-card">' +
                 '<div class="star-chest-rewards-row is-visible" id="star-chest-rewards-row">' +
                     '<div class="star-chest-rw-inline" id="star-chest-rw-0"><span class="rw-plus">+' + boosterRw + '</span><img src="assets/images_webp/mahjong/icon_hint.webp" alt="Gợi ý"></div>' +
-                    '<div class="star-chest-rw-inline" id="star-chest-rw-1"><span class="rw-plus">+' + coinRw.toLocaleString('vi-VN') + '</span><img src="assets/images_webp/ui/icon_glod.webp" alt="Vàng"></div>' +
+                    '<div class="star-chest-rw-inline" id="star-chest-rw-1"><span class="rw-plus">+' + cardRw.toLocaleString('vi-VN') + '</span><img src="assets/images_webp/mahjong/icon_mj_pairs.webp" alt="Thẻ"></div>' +
                     '<div class="star-chest-rw-inline" id="star-chest-rw-2"><span class="rw-plus">+' + gemRw + '</span><img src="assets/images_webp/ui/icon_ruby.webp" alt="Kim Cương"></div>' +
                 '</div>' +
                 '<div class="star-chest-hero-wrap">' +
@@ -916,16 +1280,16 @@ function openLevelChestRewardOverlay(claimLv, boosterRw, coinRw, gemRw, nextExpN
         if (!SAVE.claimedLevelChests || typeof SAVE.claimedLevelChests !== 'object') SAVE.claimedLevelChests = {};
         if (!SAVE.claimedLevelChests[claimLv]) {
             SAVE.claimedLevelChests[claimLv] = true;
-            playerCoins += coinRw;
             playerGems += gemRw;
-            SAVE.coins = playerCoins;
             SAVE.gems = playerGems;
             if (!SAVE.mahjong) SAVE.mahjong = { level: 1, highestCleared: 0, boosters: { undo: 3, shuffle: 3, hint: 3 } };
             if (!SAVE.mahjong.boosters) SAVE.mahjong.boosters = { undo: 3, shuffle: 3, hint: 3 };
             SAVE.mahjong.boosters.hint = (SAVE.mahjong.boosters.hint || 0) + boosterRw;
             SAVE.mahjong.boosters.shuffle = (SAVE.mahjong.boosters.shuffle || 0) + boosterRw;
-            if (coinRw > 0 && typeof window.advanceCampQuestGold === 'function') {
-                window.advanceCampQuestGold(coinRw, { silentFly: true });
+            if (cardRw > 0 && typeof window.advanceCampQuestCards === 'function') {
+                window.advanceCampQuestCards(cardRw, { silentFly: true });
+            } else if (cardRw > 0) {
+                SAVE.cards = (SAVE.cards || 0) + cardRw;
             }
             saveGame();
         }
@@ -960,7 +1324,7 @@ function openLevelChestRewardOverlay(claimLv, boosterRw, coinRw, gemRw, nextExpN
                 if (tapHint) tapHint.textContent = 'Chạm vào rương để nhận quà tiếp (1/3)';
             } else if (stepNum === 2) {
                 playSound('bonus');
-                spawnFlyingCurrency(heroImg, 'gold', coinRw);
+                spawnFlyingCurrency(heroImg, 'cards', cardRw);
                 if (tapHint) tapHint.textContent = 'Chạm vào rương để nhận quà cuối (2/3)';
             } else if (stepNum === 3) {
                 if (glowRing) glowRing.classList.add('is-burst');
@@ -1002,10 +1366,12 @@ function openLevelChestRewardOverlay(claimLv, boosterRw, coinRw, gemRw, nextExpN
 // ---------- SHOPS ----------
 function openGemShop() {
     if (typeof showGemShopModal !== 'function') return;
+    var curCards = (typeof window.getLivePlayerCards === 'function')
+        ? window.getLivePlayerCards()
+        : ((typeof SAVE !== 'undefined' && SAVE && typeof SAVE.cards === 'number') ? SAVE.cards : 0);
     showGemShopModal({
         gems: playerGems,
-        coins: playerCoins,
-        energy: playerEnergy,
+        cards: curCards,
         adsLeft: getAdsLeft('gem'),
         dailyGiftClaimed: !!(SAVE && SAVE.ads && SAVE.ads.dailyGemClaimed),
         onClaimDailyFree: function () {
@@ -1041,23 +1407,13 @@ function openGemShop() {
                 spawnFlyingCurrency(document.getElementById('btn-gem-shop') || document.body, 'ruby', amt);
                 showToast('Nhận +' + amt + ' Kim cương tài trợ!');
             });
-        },
-        onClaimTestGem: function () {
-            playerGems += 500;
-            SAVE.gems = playerGems;
-            updateUIStats();
-            saveGame();
-            playSound('win');
-            spawnFlyingCurrency(document.getElementById('btn-gem-shop') || document.body, 'ruby', 500);
-            showToast('Đã nhận +500 Kim Cương Test!');
-            openGemShop();
         }
     });
 }
 
 function openCoinShop() {
     if (typeof showToast === 'function') {
-        showToast('Vàng kiếm từ Camping Mahjong & vuốt ve thú cưng dùng để nâng cấp Trại!');
+        showToast('Thẻ kiếm từ Camping Mahjong, Điểm danh & vuốt ve thú cưng để tự động dựng & nâng cấp Trại!');
     }
 }
 

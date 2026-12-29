@@ -852,32 +852,30 @@ var GAME_CONFIG = {
         gemsCapstoneMinLevel: 99,
         gemsCapstoneReward: 1,
         chainCompletionReward: {
-            energy: 30,
+            energy: 0,
             gems: 5,
-            coins: 150
+            cards: 15
         }
     },
 
     // -------------------------------------------------------------------------
-    // 9B. THƯỞNG ĐIỂM DANH MỖI NGÀY (7 NGÀY + MỐC TÍCH LŨY 8/15/22/30 NGÀY)
-    // Ngày 1 -> 6: Mỗi ngày chỉ thưởng 1 loại (Vàng HOẶC Năng lượng HOẶC Kim cương)
-    // Ngày 7: Thưởng lớn cả 3 loại
+    // 9B. THƯỞNG ĐIỂM DANH MỖI NGÀY (7 NGÀY — CHỈ DÙNG 2 ĐƠN VỊ: THẺ & KIM CƯƠNG)
     // -------------------------------------------------------------------------
     dailyPass: {
         cycleDurationDays: 7,
         sevenDayRewards: [
-            { day: 1, title: 'Ngày 1', energy: 0,   coins: 450,  gems: 0 },
-            { day: 2, title: 'Ngày 2', energy: 0,   coins: 650,  gems: 0 },
-            { day: 3, title: 'Ngày 3', energy: 0,   coins: 0,    gems: 6 },
-            { day: 4, title: 'Ngày 4', energy: 0,   coins: 950,  gems: 0 },
-            { day: 5, title: 'Ngày 5', energy: 0,   coins: 1300, gems: 0 },
-            { day: 6, title: 'Ngày 6', energy: 0,   coins: 0,    gems: 12 },
-            { day: 7, title: 'Ngày 7', energy: 0,   coins: 2200, gems: 20, isGrand: true }
+            { day: 1, title: 'Ngày 1', energy: 0,   cards: 25,  gems: 0 },
+            { day: 2, title: 'Ngày 2', energy: 0,   cards: 35,  gems: 0 },
+            { day: 3, title: 'Ngày 3', energy: 0,   cards: 0,   gems: 6 },
+            { day: 4, title: 'Ngày 4', energy: 0,   cards: 50,  gems: 0 },
+            { day: 5, title: 'Ngày 5', energy: 0,   cards: 65,  gems: 0 },
+            { day: 6, title: 'Ngày 6', energy: 0,   cards: 0,   gems: 12 },
+            { day: 7, title: 'Ngày 7', energy: 0,   cards: 110, gems: 20, isGrand: true }
         ],
         dailyTasks: [
-            { id: 'merge_25', type: 'merge', target: 15, title: 'Ghép 15 cặp thẻ cắm trại', energy: 0, coins: 350, gems: 0 },
-            { id: 'order_3',  type: 'order', target: 2,  title: 'Hoàn thành 2 màn Mahjong', energy: 0, coins: 550, gems: 2 },
-            { id: 'camp_1',   type: 'camp',  target: 1,  title: 'Vuốt ve thú cưng ở Trại', energy: 0, coins: 300, gems: 2 }
+            { id: 'merge_25', type: 'merge', target: 15, title: 'Ghép 15 cặp thẻ cắm trại', energy: 0, cards: 20, gems: 0 },
+            { id: 'order_3',  type: 'order', target: 2,  title: 'Hoàn thành 2 màn Mahjong', energy: 0, cards: 30, gems: 2 },
+            { id: 'camp_1',   type: 'camp',  target: 1,  title: 'Vuốt ve thú cưng ở Trại', energy: 0, cards: 15, gems: 2 }
         ]
     },
 

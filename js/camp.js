@@ -9,7 +9,7 @@
 // 7. Cài Đặt Hệ Thống & Chọn Màn Chơi (Settings Modal)
 // ==========================================
 
-var ICON_GOLD_HTML = '<img class="inline-ui-icon" src="assets/images_webp/ui/icon_glod.webp" alt="Vàng">';
+var ICON_GOLD_HTML = '<img class="inline-ui-icon" src="assets/images_webp/mahjong/icon_mj_pairs.webp" alt="Thẻ">';
 var ICON_RUBY_HTML = '<img class="inline-ui-icon" src="assets/images_webp/ui/icon_ruby.webp" alt="Kim cương">';
 var ICON_ENERGY_HTML = '<img class="inline-ui-icon" src="assets/images_webp/ui/icon_nangluong.webp" alt="Năng lượng">';
 
@@ -206,12 +206,13 @@ function createModal(innerHtml, extraClass, titleText) {
     overlay.id = 'modal-overlay';
     var isWinModal = extraClass && extraClass.indexOf('win-box') !== -1;
     var isPosterModal = extraClass && extraClass.indexOf('honey-sneak-poster-modal') !== -1;
+    var isNoCloseModal = extraClass && extraClass.indexOf('no-close-modal') !== -1;
     if (isWinModal) {
         overlay.classList.add('win-modal-overlay');
     }
 
     var ribbonHtml = (titleText && !isWinModal) ? buildPopupRibbonHtml(titleText) : '';
-    var closeIconHtml = (!isWinModal && !isPosterModal)
+    var closeIconHtml = (!isWinModal && !isPosterModal && !isNoCloseModal)
         ? '<button type="button" class="popup-close-icon-btn" id="popup-close-icon-btn" aria-label="Đóng" title="Đóng"><img src="assets/images_webp/ui/close.webp" alt="Đóng"></button>'
         : '';
     var bg3sliceHtml = !isWinModal ? ('<div class="popup-bg-3slice" aria-hidden="true">' +
@@ -235,9 +236,11 @@ function createModal(innerHtml, extraClass, titleText) {
         };
     }
 
-    overlay.addEventListener('click', function (e) {
-        if (e.target === overlay) closeModal();
-    });
+    if (!isNoCloseModal) {
+        overlay.addEventListener('click', function (e) {
+            if (e.target === overlay) closeModal();
+        });
+    }
 
     document.body.appendChild(overlay);
     enhanceAll3sButtons(overlay);
@@ -421,6 +424,41 @@ function reconcileMyCampEquipped() {
         if (cleaned.length !== rawItems.length) {
             SAVE.campItems = cleaned;
         }
+    }
+
+    // Chuyển đổi dữ liệu cũ: mọi món đã mở khóa bằng Thẻ trước đó tự động trở thành Đã sở hữu & sẵn sàng trang bị
+    if (SAVE.itemCompletedCounts && typeof SAVE.itemCompletedCounts === 'object' && typeof KHUTRAI_ITEMS !== 'undefined') {
+        if (!Array.isArray(SAVE.campItems)) SAVE.campItems = [];
+        var migrateTs = Date.now();
+        var migratedAny = false;
+        Object.keys(SAVE.itemCompletedCounts).forEach(function (mid) {
+            if (!SAVE.itemCompletedCounts[mid] || !KHUTRAI_ITEMS[mid]) return;
+            if (mid === 'bep_lv1' || mid === 'bep_lv2' || mid === 'bep_lv3') return;
+            var mCfg = KHUTRAI_ITEMS[mid];
+            var curCnt = SAVE.campItems.filter(function (it) { return it && it.id === mid; }).length;
+            var reqCnt = (mCfg.type === 'chair') ? 2 : 1;
+            if (curCnt < reqCnt) {
+                var mLv = parseInt(String(mid).split('_lv')[1], 10) || 2;
+                var firstAdded = null;
+                for (var mi = curCnt; mi < reqCnt; mi++) {
+                    var mEntry = {
+                        uid: 'camp_mig_' + mid + '_' + mi + '_' + Math.random().toString(36).substr(2, 5),
+                        id: mid,
+                        level: mLv,
+                        name: mCfg.name,
+                        fromLevel: mLv,
+                        addedAt: migrateTs - ((reqCnt - 1 - mi) * 2000)
+                    };
+                    SAVE.campItems.push(mEntry);
+                    if (!firstAdded) firstAdded = mEntry;
+                    migratedAny = true;
+                }
+                if (firstAdded && typeof autoEquipIfSlotEmpty === 'function') {
+                    autoEquipIfSlotEmpty(firstAdded, false);
+                }
+            }
+        });
+        if (migratedAny) rawItems = SAVE.campItems;
     }
 
     // Loại bỏ các cấp Bếp củi cũ (bep_lv1..3) không còn dùng trong khu trại khỏi kho & slot đang gắn
@@ -1336,7 +1374,7 @@ if (typeof window !== 'undefined') window.getCampCozyBuffInfo = getCampCozyBuffI
         var cozyInfo = getCampCozyBuffInfo();
         if (decorSub) {
             decorSub.innerHTML = 'Đã sở hữu: <b>' + ownedCount + '/' + CAMP_DECORS.length + '</b> đồ trang trí' +
-                ' · <span class="cozy-buff-inline">Ấm áp trại: <b>+' + cozyInfo.totalPct + '% Vàng</b></span>';
+                ' · <span class="cozy-buff-inline">Ấm áp trại: <b>+' + cozyInfo.totalPct + '% Thẻ</b></span>';
         }
 
         var html = '';
@@ -1433,7 +1471,7 @@ if (typeof window !== 'undefined') window.getCampCozyBuffInfo = getCampCozyBuffI
                         });
                     }
                     SAVE.activeDecors.push(decorId);
-                    if (typeof playSound === 'function') playSound('camp_equip');
+                    if (typeof playSound === 'function') playSound('click');
                     showToast('Đã đặt ' + dc.name + ' vào khu trại!', '#2e7d32');
                 }
                 saveGame();
@@ -1561,17 +1599,9 @@ function isKhutraiItemQuestCompleted(itemId) {
     return !!(SAVE.itemCompletedCounts && typeof SAVE.itemCompletedCounts[itemId] === 'number' && SAVE.itemCompletedCounts[itemId] > 0);
 }
 
-// Danh sách vật phẩm ĐÃ MỞ KHÓA BẰNG THẺ nhưng người chơi CHƯA mua bằng Vàng trong Đồ Cắm Trại
+// Vật phẩm khi đủ Thẻ sẽ tự động trang bị thẳng ra Trại (không còn bước mua lại bằng Vàng)
 function getCompletedUnequippedCampItems() {
-    if (typeof SAVE === 'undefined' || !SAVE || typeof KHUTRAI_ITEMS === 'undefined') return [];
-    var out = [];
-    CAMP_QUEST_SEQUENCE.forEach(function (id) {
-        if (!KHUTRAI_ITEMS[id]) return;
-        if (!isKhutraiItemOwned(id) && isKhutraiItemQuestCompleted(id)) {
-            out.push(id);
-        }
-    });
-    return out;
+    return [];
 }
 window.getCompletedUnequippedCampItems = getCompletedUnequippedCampItems;
 
@@ -1751,7 +1781,7 @@ function updateCampQuestProgressUI(opts) {
 }
 window.updateCampQuestProgressUI = updateCampQuestProgressUI;
 
-// Tự động mở khóa 1 vật phẩm khi đủ THẺ: TRỪ THẺ ngay, xếp vào Đồ Cắm Trại để người chơi mua bằng Vàng & trang bị!
+// Tự động sở hữu & TRANG BỊ NGAY vật phẩm ra Trại khi người chơi ghép đủ số THẺ (không cần mua bằng Vàng)
 function autoUnlockCampQuestItemByCards(itemId) {
     var cfg = (typeof KHUTRAI_ITEMS !== 'undefined') ? KHUTRAI_ITEMS[itemId] : null;
     if (!cfg || !SAVE) return null;
@@ -1766,22 +1796,48 @@ function autoUnlockCampQuestItemByCards(itemId) {
 
     if (!SAVE.itemCompletedCounts || typeof SAVE.itemCompletedCounts !== 'object') SAVE.itemCompletedCounts = {};
     if (!Array.isArray(SAVE.allHistoricalOrderedItems)) SAVE.allHistoricalOrderedItems = [];
+    if (!Array.isArray(SAVE.campItems)) SAVE.campItems = [];
 
     SAVE.itemCompletedCounts[itemId] = 1;
     if (SAVE.allHistoricalOrderedItems.indexOf(itemId) === -1) {
         SAVE.allHistoricalOrderedItems.push(itemId);
     }
 
+    var lv = getKhutraiItemLevel(itemId);
+    var existingCount = getOwnedKhutraiEntries(itemId).length;
+    var needToAdd = (cfg.type === 'chair') ? Math.max(0, 2 - existingCount) : Math.max(0, 1 - existingCount);
+    var baseTs = Date.now();
+    var addedEntries = [];
+    for (var i = 0; i < needToAdd; i++) {
+        var entry = {
+            uid: 'camp_' + baseTs + '_' + i + '_' + Math.random().toString(36).substr(2, 6),
+            id: itemId,
+            level: lv,
+            name: cfg.name,
+            fromLevel: lv,
+            addedAt: baseTs - ((Math.max(1, needToAdd) - 1 - i) * 2000)
+        };
+        SAVE.campItems.push(entry);
+        addedEntries.push(entry);
+    }
+
+    var equipTarget = addedEntries[0] || getOwnedKhutraiEntries(itemId)[0];
+    if (equipTarget) {
+        equipItemInMyCamp(equipTarget);
+    }
+    window._pendingCampDropSlotKey = (cfg.type === 'chair') ? ['chair1', 'chair2'] : cfg.type;
+    window._pendingPetCelebrate = true;
+
     return {
         id: itemId,
         name: cfg.name,
         path: cfg.path,
         type: cfg.type,
-        level: getKhutraiItemLevel(itemId),
+        level: lv,
         cardCost: cardCost,
-        price: getKhutraiPurchasePrice(itemId),
+        price: 0,
         remainingCards: newCards,
-        badgeAfter: getCompletedUnequippedCampItems().length
+        badgeAfter: 0
     };
 }
 
@@ -1891,7 +1947,6 @@ function runCampQuestAnimQueue(isCascadeStep) {
         void barEl.offsetWidth;
         barEl.classList.add('is-gain-pulse');
     }
-    if (typeof playSound === 'function') playSound('bonus');
 
     // Bước 2: Sau 340ms (đủ mắt thấy món vừa đầy), cho món biến mất khỏi thanh & bay vèo sang nút Về Trại / Đồ Cắm Trại
     var holdMs = isCascadeStep ? 380 : 300;
@@ -1902,7 +1957,7 @@ function runCampQuestAnimQueue(isCascadeStep) {
         }
         barEl.classList.remove('is-item-entering');
         barEl.classList.add('is-item-exiting');
-        if (typeof playSound === 'function') playSound('coin');
+        if (typeof playSound === 'function') playSound('item_fly_home');
 
         spawnCampQuestFlyOutAnim(ev, iconBox || barEl, targetBtn, function () {
             syncCampQuestBadgesOnly(ev.badgeAfter);
@@ -1987,6 +2042,7 @@ function advanceCampQuestCards(addCards, opts) {
 
     if (newlyUnlocked.length > 0) {
         if (typeof saveGame === 'function') saveGame();
+        if (typeof updateUIStats === 'function') updateUIStats();
         if (typeof window.updateMyCampNotifyBadge === 'function') window.updateMyCampNotifyBadge();
 
         var isMahjongScreen = document.body.classList.contains('is-mahjong-active');
@@ -2011,9 +2067,10 @@ function advanceCampQuestCards(addCards, opts) {
             var decorBtn = document.getElementById('btn-mycamp-decor');
             newlyUnlocked.forEach(function (ev, idx) {
                 var tid = setTimeout(function () {
-                    if (typeof playSound === 'function') playSound('bonus');
+                    if (typeof playSound === 'function') playSound('item_fly_home');
                     spawnCampQuestFlyOutAnim(ev, startEl, decorBtn, function () {
-                        syncCampQuestBadgesOnly(ev.badgeAfter);
+                        syncCampQuestBadgesOnly(0);
+                        if (typeof renderMyCampScene === 'function') renderMyCampScene();
                     });
                 }, idx * 240);
                 _campQuestAnimTimers.push(tid);
@@ -2022,11 +2079,15 @@ function advanceCampQuestCards(addCards, opts) {
         } else {
             syncCampQuestBadgesOnly();
             updateCampQuestProgressUI();
+            if (!isMahjongScreen && typeof renderMyCampScene === 'function') renderMyCampScene();
         }
         return newlyUnlocked.map(function (b) { return b.id; });
     }
 
-    if (delta > 0 && typeof saveGame === 'function') saveGame();
+    if (delta > 0) {
+        if (typeof saveGame === 'function') saveGame();
+        if (typeof updateUIStats === 'function') updateUIStats();
+    }
     if (!_campQuestAnimRunning && !opts.deferPulse) {
         updateCampQuestProgressUI({ pulse: (delta > 0) });
     }
@@ -2245,73 +2306,21 @@ function openCampItemsModal(onClose, initialFocusId) {
             var isEquipped = owned && ownedEntries.some(isItemEquippedInMyCamp);
 
             if (infoBar) {
-                if (!owned && questDone) {
-                    // Vật phẩm ĐÃ MỞ KHÓA BẰNG THẺ — dùng Vàng để Mua & Trang bị / Nâng cấp lên đảo!
-                    var price = getKhutraiPurchasePrice(selectedItemId);
-                    var curCoins = getLivePlayerCoins();
-                    var canAfford = curCoins >= price;
-                    var priceLabel = price.toLocaleString('vi-VN');
-                    var subTxt = isChair ? ('Lv.' + lv + ' · Bộ 2 ghế · Đã mở thẻ') : ('Lv.' + lv + ' · Đã mở thẻ · Mua để trang bị');
-
-                    infoBar.innerHTML = '<div class="camp-info-content">' +
-                        '<div class="camp-info-name is-stacked">' +
-                            '<span class="camp-info-title-line">' + cfg.name + '</span>' +
-                            '<span class="camp-info-sub-line">' + subTxt + '</span>' +
-                        '</div>' +
-                        '<div class="camp-info-actions">' +
-                            '<button class="btn-3s ' + (canAfford ? 'btn-green' : 'btn-gray') + ' size-44 camp-inline-equip-btn camp-inline-buy-btn" id="camp-inline-buy-equip-btn">' +
-                                '<span class="camp-buy-btn-inner">Mua · ' + priceLabel + ' <img src="assets/images_webp/ui/icon_glod.webp" class="camp-buy-btn-coin" alt="Vàng"></span>' +
-                            '</button>' +
-                        '</div>' +
-                    '</div>';
-
-                    var buyEquipBtn = infoBar.querySelector('#camp-inline-buy-equip-btn');
-                    if (buyEquipBtn) {
-                        enhance3sButton(buyEquipBtn);
-                        buyEquipBtn.onclick = function (e) {
-                            e.stopPropagation();
-                            var res = purchaseKhutraiItem(selectedItemId);
-                            if (!res || !res.ok) {
-                                if (typeof playSound === 'function') playSound('tap');
-                                if (res && res.reason === 'no_gold' && typeof showToast === 'function') {
-                                    var needMore = Math.max(1, (res.price || price) - getLivePlayerCoins());
-                                    showToast('Cần thêm ' + needMore.toLocaleString('vi-VN') + ' Vàng để mua ' + cfg.name + '!');
-                                }
-                                return;
-                            }
-                            window._pendingCampDropSlotKey = (cfg.type === 'chair') ? ['chair1', 'chair2'] : cfg.type;
-                            window._pendingPetCelebrate = true;
-                            if (typeof playSound === 'function') playSound('camp_equip');
-                            updateCampQuestProgressUI();
-                            if (typeof window.updateMyCampNotifyBadge === 'function') window.updateMyCampNotifyBadge();
-
-                            var remainingReady = getCompletedUnequippedCampItems();
-                            if (remainingReady.length === 0) {
-                                closeModal();
-                                renderMyCampScene();
-                                spawnCampMinusGoldEffect(cfg.type, res.price, cfg.name);
-                                if (onClose) onClose();
-                            } else {
-                                selectedItemId = remainingReady[0];
-                                renderMyCampScene();
-                                renderCampItems();
-                            }
-                        };
-                    }
-                } else if (!owned) {
-                    var hintLine = 'Chơi Mahjong để gom đủ Thẻ mở khóa vật phẩm!';
+                if (!owned) {
+                    var hintLine = 'Chơi Mahjong để gom đủ Thẻ tự động dựng vật phẩm!';
                     if (selectedItemId === activeQuestId) {
                         var stNow = getCurrentCampQuestState();
                         hintLine = 'Đang gom thẻ: <b>' + stNow.progress.toLocaleString('vi-VN') + ' / ' + stNow.target.toLocaleString('vi-VN') + ' Thẻ</b> (' + stNow.pct + '%)';
                     }
                     infoBar.innerHTML = '<div class="camp-info-content">' +
-                        '<div class="camp-info-name"><b>??? (Lv.' + lv + ')</b> <span style="color:var(--popup-text-muted, #826651);font-size:11px;font-weight:500;">— Chưa mở thẻ</span></div>' +
+                        '<div class="camp-info-name"><b>??? (Lv.' + lv + ')</b> <span style="color:var(--popup-text-muted, #826651);font-size:11px;font-weight:500;">— Chưa đủ Thẻ</span></div>' +
                         '<div class="camp-info-actions"><span style="color:var(--popup-text-muted, #826651);font-size:11.5px;font-weight:600;">' + hintLine + '</span></div>' +
                     '</div>';
                 } else {
-                    var btnHtml = isEquipped
-                        ? '<button class="btn-3s btn-gray size-44 camp-inline-equip-btn camp-inline-buy-btn" id="camp-inline-equip-btn" disabled>Đang dùng</button>'
-                        : '<button class="btn-3s btn-green size-44 camp-inline-equip-btn camp-inline-buy-btn" id="camp-inline-equip-btn">Trang bị</button>';
+                    var actionsHtml = isEquipped
+                        ? ('<button type="button" class="btn-3s btn-gray size-44 camp-inline-status-btn" disabled>Đang dùng</button>' +
+                           '<button type="button" class="btn-3s btn-orange size-44 camp-inline-unequip-btn" id="camp-inline-unequip-btn">Gỡ</button>')
+                        : '<button type="button" class="btn-3s btn-green size-44 camp-inline-equip-btn camp-inline-buy-btn" id="camp-inline-equip-btn">Sử dụng</button>';
 
                     var metaText = isEquipped
                         ? ('Lv.' + lv + ' · Đang trưng bày ở Trại')
@@ -2322,24 +2331,37 @@ function openCampItemsModal(onClose, initialFocusId) {
                             '<span class="camp-info-title-line">' + cfg.name + '</span>' +
                             '<span class="camp-info-sub-line" style="color:' + (isEquipped ? 'var(--popup-status-success-text, #2E7A4B)' : 'var(--popup-text-muted, #826651)') + ';">' + metaText + '</span>' +
                         '</div>' +
-                        '<div class="camp-info-actions">' + btnHtml + '</div>' +
+                        '<div class="camp-info-actions camp-info-actions-row">' + actionsHtml + '</div>' +
                     '</div>';
+
+                    enhanceAll3sButtons(infoBar);
 
                     var equipBtn = infoBar.querySelector('#camp-inline-equip-btn');
                     if (equipBtn) {
-                        enhance3sButton(equipBtn);
-                        if (!isEquipped) {
-                            equipBtn.onclick = function (e) {
-                                e.stopPropagation();
-                                var targetEntry = ownedEntries[0];
-                                if (!targetEntry) return;
-                                equipItemInMyCamp(targetEntry);
-                                if (typeof playSound === 'function') playSound('camp_equip');
-                                updateCampQuestProgressUI();
-                                renderMyCampScene();
-                                renderCampItems();
-                            };
-                        }
+                        equipBtn.onclick = function (e) {
+                            e.stopPropagation();
+                            var targetEntry = ownedEntries[0];
+                            if (!targetEntry) return;
+                            equipItemInMyCamp(targetEntry);
+                            if (typeof playSound === 'function') playSound('click');
+                            updateCampQuestProgressUI();
+                            renderMyCampScene();
+                            renderCampItems();
+                        };
+                    }
+
+                    var unequipBtn = infoBar.querySelector('#camp-inline-unequip-btn');
+                    if (unequipBtn) {
+                        unequipBtn.onclick = function (e) {
+                            e.stopPropagation();
+                            var targetEntry = ownedEntries[0];
+                            if (!targetEntry) return;
+                            unequipItemInMyCamp(targetEntry);
+                            if (typeof playSound === 'function') playSound('click');
+                            updateCampQuestProgressUI();
+                            renderMyCampScene();
+                            renderCampItems();
+                        };
                     }
                 }
             }
@@ -2362,7 +2384,6 @@ function openCampItemsModal(onClose, initialFocusId) {
             gEntry.itemIds.forEach(function (id, idx) {
                 var cfg = KHUTRAI_ITEMS[id];
                 var owned = isKhutraiItemOwned(id);
-                var isReadyBuy = !owned && isKhutraiItemUnlockedByQuest(id);
                 var entries = getOwnedKhutraiEntries(id);
                 var isEquipped = owned && entries.some(isItemEquippedInMyCamp);
                 var isSelected = (selectedItemId === id);
@@ -2371,20 +2392,17 @@ function openCampItemsModal(onClose, initialFocusId) {
                 var arrowHtml = showArrow ? '<span class="book-v2-arrow" aria-hidden="true">▸</span>' : '';
 
                 var innerHtml = '';
-                if (!owned && !isReadyBuy) {
-                    innerHtml = '<span class="book-v2-q" aria-label="Chưa mở thẻ">?</span>';
+                if (!owned) {
+                    innerHtml = '<span class="book-v2-q" aria-label="Chưa đủ Thẻ">?</span>';
                 } else {
                     innerHtml = '<img src="' + cfg.path + '" class="book-v2-item-img" alt="' + cfg.name + '">';
                     if (isEquipped) {
                         innerHtml += '<img src="assets/images_webp/ui/icon_check.webp" class="camp-v2-equipped-check" alt="Đang dùng">';
-                    } else if (isReadyBuy) {
-                        innerHtml += '<span class="camp-v2-ready-tag">Mới</span>';
                     }
                 }
 
                 var slotCls = 'book-slot book-v2-slot camp-item-slot camp-v2-slot' +
-                    ((owned || isReadyBuy) ? ' discovered' : ' locked') +
-                    (isReadyBuy ? ' is-quest-ready' : '') +
+                    (owned ? ' discovered' : ' locked') +
                     (isSelected ? ' is-selected' : '') +
                     (isEquipped ? ' is-equipped' : '');
 
@@ -3127,64 +3145,49 @@ function showGemShopModal(opts) {
         '</button>' +
     '</div>';
 
-    // 3. Gói Test +500 Kim Cương (Mở sẵn để test)
-    var testGemHtml = (typeof opts.onClaimTestGem === 'function')
-        ? '<div class="shop-card has-badge">' +
-            '<div class="shop-badge kw-badge-wood">GÓI TEST</div>' +
+    // 3. 3 Gói IAP Kim Cương (Coming Soon — chờ mở cổng thanh toán)
+    var iapPacks = [
+        { badge: 'GÓI NẠP',  gems: 60,  title: 'Túi Kim Cương Nhỏ',  desc: 'Khởi đầu tiện lợi để sưu tầm phụ kiện khu trại' },
+        { badge: 'PHỔ BIẾN', gems: 180, title: 'Rương Kim Cương Vừa', desc: 'Tiết kiệm hơn — mở thêm Cảnh Đảo & Bạn Thú Cưng' },
+        { badge: 'SIÊU HỜI', gems: 500, title: 'Kho Báu Glamping',    desc: 'Trọn bộ Kim Cương cho hòn đảo cắm trại trong mơ' }
+    ];
+    var iapHtml = iapPacks.map(function (pk) {
+        return '<div class="shop-card has-badge is-iap-coming-soon">' +
+            '<div class="shop-badge kw-badge-wood">' + pk.badge + '</div>' +
             '<div class="shop-card-left">' +
-                '<div class="shop-card-title">+500 ' + ICON_RUBY_HTML + ' Kim Cương Test</div>' +
-                '<div class="shop-card-desc">Nhận nhanh 500 Kim Cương miễn phí (Gói Test)</div>' +
+                '<div class="shop-card-title">+' + pk.gems.toLocaleString('vi-VN') + ' ' + ICON_RUBY_HTML + ' ' + pk.title + '</div>' +
+                '<div class="shop-card-desc">' + pk.desc + '</div>' +
             '</div>' +
-            '<button class="modal-btn gem-btn" id="btn-claim-test-gem">+500 ' + ICON_RUBY_HTML + '</button>' +
-        '</div>'
-        : '';
+            '<button type="button" class="modal-btn disabled-btn" disabled>Coming Soon</button>' +
+        '</div>';
+    }).join('');
 
-    // 4. Mẹo kiếm Kim Cương trong game
-    var tipHtml = '<div class="shop-card kw-tip-card">' +
-        '<div class="shop-card-left">' +
-            '<div class="shop-card-title kw-tip-title">Cách Nhận Kim Cương Trong Game</div>' +
-            '<div class="shop-card-desc kw-tip-desc">' +
-                '• Lên cấp Trại: <b>+2 ' + ICON_RUBY_HTML + '</b> (mốc Lv.5, 10, 15...: <b>+5</b>)<br>' +
-                '• Khám phá món mới trong Cẩm Nang: <b>+1 ' + ICON_RUBY_HTML + '</b><br>' +
-                '• Mở Rương Sao & Nhiệm Vụ Ngày: <b>+2 → +9 ' + ICON_RUBY_HTML + '</b><br>' +
-                '• Điểm danh Ngày 3 / 6 / 7: <b>+8 / +15 / +25 ' + ICON_RUBY_HTML + '</b>' +
-            '</div>' +
-        '</div>' +
-    '</div>';
+    var liveCardsVal = (typeof opts.cards === 'number')
+        ? opts.cards
+        : ((typeof getLivePlayerCards === 'function') ? getLivePlayerCards() : ((typeof SAVE !== 'undefined' && SAVE && SAVE.cards) || 0));
 
     var overlay = createModal(
         '<div class="kw-modal-shell">' +
             '<div id="gem-status-bar" class="kw-summary-banner kw-currency-status">' +
                 '<div class="kw-status-balances">' +
                     '<span>Số dư:</span>' +
-                    '<b>' + opts.gems + ' ' + ICON_RUBY_HTML + '</b>' +
+                    '<b>' + (opts.gems || 0).toLocaleString('vi-VN') + ' ' + ICON_RUBY_HTML + '</b>' +
                     '<span class="kw-sep">•</span>' +
-                    '<b>' + opts.coins.toLocaleString('vi-VN') + ' ' + ICON_GOLD_HTML + '</b>' +
-                    '<span class="kw-sep">•</span>' +
-                    '<b>' + opts.energy + ' ' + ICON_ENERGY_HTML + '</b>' +
+                    '<b>' + liveCardsVal.toLocaleString('vi-VN') + ' ' + ICON_GOLD_HTML + '</b>' +
                 '</div>' +
-                '<div class="kw-status-note">Dùng để mở rộng Kho tạm, mở Bong bóng & nạp Năng lượng siêu tốc</div>' +
+                '<div class="kw-status-note">Dùng Kim Cương để mở khóa Cảnh Đảo, Bạn Thú Cưng &amp; Đồ Trang Trí Trại</div>' +
             '</div>' +
             '<div class="shop-scroll kw-scroll-area">' +
                 '<div class="kw-card-panel kw-shop-panel">' +
                     dailyHtml +
                     gemAdHtml +
-                    testGemHtml +
-                    tipHtml +
+                    iapHtml +
                 '</div>' +
             '</div>' +
         '</div>',
         'shop-box gem-shop-box kem-wood-modal',
         'TRẠM KIM CƯƠNG'
     );
-
-    var testGemBtn = overlay.querySelector('#btn-claim-test-gem');
-    if (testGemBtn && typeof opts.onClaimTestGem === 'function') {
-        testGemBtn.onclick = function () {
-            closeModal();
-            opts.onClaimTestGem();
-        };
-    }
 
     var dailyBtn = overlay.querySelector('#btn-claim-daily');
     if (dailyBtn && !dailyClaimed) {
@@ -3259,13 +3262,12 @@ function grantBookSingleReward(id, sourceEl) {
     if (!SAVE.claimedBook) SAVE.claimedBook = {};
     if (SAVE.claimedBook[id]) return null;
 
-    var rw = (typeof getBookReward === 'function') ? getBookReward(id) : { coins: 0, gems: 1 };
+    var rw = (typeof getBookReward === 'function') ? getBookReward(id) : { cards: 0, gems: 1 };
+    var rwCards = (typeof rw.cards === 'number') ? rw.cards : (rw.coins > 0 ? Math.max(2, Math.round(rw.coins / 20)) : 0);
     SAVE.claimedBook[id] = true;
 
-    if (rw.coins > 0) {
-        if (typeof playerCoins !== 'undefined') playerCoins += rw.coins;
-        SAVE.coins = (typeof playerCoins !== 'undefined') ? playerCoins : ((SAVE.coins || 0) + rw.coins);
-        if (typeof advanceCampQuestGold === 'function') advanceCampQuestGold(rw.coins, { silentFly: true });
+    if (rwCards > 0 && typeof advanceCampQuestCards === 'function') {
+        advanceCampQuestCards(rwCards, { silentFly: true });
     }
     if (rw.gems > 0) {
         if (typeof playerGems !== 'undefined') playerGems += rw.gems;
@@ -3274,9 +3276,9 @@ function grantBookSingleReward(id, sourceEl) {
 
     if (sourceEl && typeof spawnFlyingCurrency === 'function') {
         if (rw.gems > 0) spawnFlyingCurrency(sourceEl, 'ruby', rw.gems);
-        if (rw.coins > 0) spawnFlyingCurrency(sourceEl, 'gold', Math.min(80, rw.coins));
+        if (rwCards > 0) spawnFlyingCurrency(sourceEl, 'cards', rwCards);
     }
-    return rw;
+    return { cards: rwCards, gems: rw.gems || 0 };
 }
 
 function grantBookChainReward(line, sourceEl) {
@@ -3284,18 +3286,12 @@ function grantBookChainReward(line, sourceEl) {
     if (!SAVE.claimedBookChains) SAVE.claimedBookChains = {};
     if (SAVE.claimedBookChains[line]) return null;
 
-    var rw = (typeof getChainBookReward === 'function') ? getChainBookReward(line) : { energy: 30, gems: 5, coins: 300 };
+    var rw = (typeof getChainBookReward === 'function') ? getChainBookReward(line) : { energy: 0, gems: 5, cards: 15 };
+    var rwCards = (typeof rw.cards === 'number') ? rw.cards : (rw.coins > 0 ? Math.max(10, Math.round(rw.coins / 10)) : 15);
     SAVE.claimedBookChains[line] = true;
 
-    if (rw.energy > 0) {
-        var cap = (typeof getEnergyOverflowCap === 'function') ? getEnergyOverflowCap() : 999;
-        if (typeof playerEnergy !== 'undefined') playerEnergy = Math.min(cap, playerEnergy + rw.energy);
-        SAVE.energy = (typeof playerEnergy !== 'undefined') ? playerEnergy : Math.min(cap, (SAVE.energy || 0) + rw.energy);
-    }
-    if (rw.coins > 0) {
-        if (typeof playerCoins !== 'undefined') playerCoins += rw.coins;
-        SAVE.coins = (typeof playerCoins !== 'undefined') ? playerCoins : ((SAVE.coins || 0) + rw.coins);
-        if (typeof advanceCampQuestGold === 'function') advanceCampQuestGold(rw.coins, { silentFly: true });
+    if (rwCards > 0 && typeof advanceCampQuestCards === 'function') {
+        advanceCampQuestCards(rwCards, { silentFly: true });
     }
     if (rw.gems > 0) {
         if (typeof playerGems !== 'undefined') playerGems += rw.gems;
@@ -3303,11 +3299,10 @@ function grantBookChainReward(line, sourceEl) {
     }
 
     if (sourceEl && typeof spawnFlyingCurrency === 'function') {
-        if (rw.energy > 0) spawnFlyingCurrency(sourceEl, 'energy', rw.energy);
         if (rw.gems > 0) spawnFlyingCurrency(sourceEl, 'ruby', rw.gems);
-        if (rw.coins > 0) spawnFlyingCurrency(sourceEl, 'gold', Math.min(80, rw.coins));
+        if (rwCards > 0) spawnFlyingCurrency(sourceEl, 'cards', rwCards);
     }
-    return rw;
+    return { cards: rwCards, gems: rw.gems || 0 };
 }
 
 function openDiscoveryBook(focusItemId, opts) {
@@ -3349,8 +3344,8 @@ function openDiscoveryBook(focusItemId, opts) {
             if (!isDisc) {
                 innerSlotHtml = '<span class="book-v2-q" aria-label="Chưa khám phá">?</span>';
             } else if (isClaimable) {
-                var rw = (typeof getBookReward === 'function') ? getBookReward(id) : { coins: 0, gems: 1 };
-                var rwImg = (rw.gems > 0) ? 'assets/images_webp/ui/icon_ruby.webp' : 'assets/images_webp/ui/icon_glod.webp';
+                var rw = (typeof getBookReward === 'function') ? getBookReward(id) : { cards: 0, gems: 1 };
+                var rwImg = (rw.gems > 0) ? 'assets/images_webp/ui/icon_ruby.webp' : 'assets/images_webp/mahjong/icon_mj_pairs.webp';
                 innerSlotHtml =
                     '<div class="book-flip-inner">' +
                         '<div class="book-flip-face book-flip-front">' +
@@ -3439,7 +3434,7 @@ function openDiscoveryBook(focusItemId, opts) {
                 }
                 if (typeof playSound === 'function') playSound('win');
                 if (typeof showToast === 'function') {
-                    showToast(newState ? '🛠️ Đã BẬT công cụ Test bí mật!' : '🔒 Đã TẮT công cụ Test bí mật!', newState ? '#2e7d32' : '#c62828');
+                    showToast(newState ? 'Đã BẬT công cụ Test (+1.000 Kim Cương)!' : 'Đã TẮT công cụ Test!', newState ? '#2e7d32' : '#c62828');
                 }
             }
         };
@@ -3456,7 +3451,7 @@ function openDiscoveryBook(focusItemId, opts) {
             doneSpan.className = 'book-chain-claimed-tag';
             doneSpan.textContent = '✓ Đủ bộ';
             cBtn.replaceWith(doneSpan);
-            showToast('🎁 Thưởng đủ bộ: +' + cr.energy + '⚡ · +' + cr.gems + '💎 · +' + cr.coins + ' Vàng!', '#2e7d32');
+            showToast('Thưởng đủ bộ: +' + cr.gems + ' Kim Cương · +' + (cr.cards || 0) + ' Thẻ!', '#2e7d32');
             syncAfterBookClaim();
         };
     });
@@ -3475,8 +3470,8 @@ function openDiscoveryBook(focusItemId, opts) {
                 slot.classList.add('is-flipped');
                 if (typeof playSound === 'function') playSound(rw && rw.gems > 0 ? 'bonus' : 'coin');
                 var rwTxt = [];
-                if (rw && rw.coins > 0) rwTxt.push('+' + rw.coins + ' Vàng');
-                if (rw && rw.gems > 0) rwTxt.push('+' + rw.gems + ' 💎');
+                if (rw && rw.cards > 0) rwTxt.push('+' + rw.cards + ' Thẻ');
+                if (rw && rw.gems > 0) rwTxt.push('+' + rw.gems + ' Kim Cương');
                 showToast(name + ' (Lv.' + lv + '): Nhận ' + rwTxt.join(' & ') + '!', '#2e7d32');
                 syncAfterBookClaim();
                 setTimeout(function () {
@@ -3574,22 +3569,14 @@ function openDailyPassModal() {
 
     function getRewardEntries(item) {
         var list = [];
-        if (item.coins > 0) {
+        var cardsAmt = (typeof item.cards === 'number') ? item.cards : (item.coins > 0 ? Math.round(item.coins / 20) : 0);
+        if (cardsAmt > 0) {
             list.push({
-                type: 'coins',
-                val: item.coins,
-                text: item.coins.toLocaleString('vi-VN'),
-                img: 'assets/images_webp/ui/icon_glod.webp',
-                label: item.coins.toLocaleString('vi-VN') + ' Vàng'
-            });
-        }
-        if (item.energy > 0) {
-            list.push({
-                type: 'energy',
-                val: item.energy,
-                text: String(item.energy),
-                img: 'assets/images_webp/ui/icon_nangluong.webp',
-                label: item.energy + '⚡'
+                type: 'cards',
+                val: cardsAmt,
+                text: cardsAmt.toLocaleString('vi-VN'),
+                img: 'assets/images_webp/mahjong/icon_mj_pairs.webp',
+                label: cardsAmt.toLocaleString('vi-VN') + ' Thẻ'
             });
         }
         if (item.gems > 0) {
@@ -3598,7 +3585,7 @@ function openDailyPassModal() {
                 val: item.gems,
                 text: String(item.gems),
                 img: 'assets/images_webp/ui/icon_ruby.webp',
-                label: item.gems + '💎'
+                label: item.gems + ' Kim Cương'
             });
         }
         return list;
@@ -3615,17 +3602,14 @@ function openDailyPassModal() {
 
     function grantBundleReward(rw, srcEl) {
         if (!rw) return;
-        if (rw.energy > 0) {
-            var cap = (typeof getEnergyOverflowCap === 'function') ? getEnergyOverflowCap() : 999;
-            if (typeof playerEnergy !== 'undefined') playerEnergy = Math.min(cap, playerEnergy + rw.energy);
-            SAVE.energy = (typeof playerEnergy !== 'undefined') ? playerEnergy : Math.min(cap, (SAVE.energy || 0) + rw.energy);
-            if (srcEl && typeof spawnFlyingCurrency === 'function') spawnFlyingCurrency(srcEl, 'energy', rw.energy);
-        }
-        if (rw.coins > 0) {
-            if (typeof playerCoins !== 'undefined') playerCoins += rw.coins;
-            SAVE.coins = (typeof playerCoins !== 'undefined') ? playerCoins : ((SAVE.coins || 0) + rw.coins);
-            if (typeof advanceCampQuestGold === 'function') advanceCampQuestGold(rw.coins, { silentFly: true });
-            if (srcEl && typeof spawnFlyingCurrency === 'function') spawnFlyingCurrency(srcEl, 'gold', Math.min(90, rw.coins));
+        var cardsAmt = (typeof rw.cards === 'number') ? rw.cards : (rw.coins > 0 ? Math.round(rw.coins / 20) : 0);
+        if (cardsAmt > 0) {
+            if (typeof advanceCampQuestCards === 'function') {
+                advanceCampQuestCards(cardsAmt, { silentFly: true });
+            } else if (typeof SAVE !== 'undefined' && SAVE) {
+                SAVE.cards = (SAVE.cards || 0) + cardsAmt;
+            }
+            if (srcEl && typeof spawnFlyingCurrency === 'function') spawnFlyingCurrency(srcEl, 'cards', cardsAmt);
         }
         if (rw.gems > 0) {
             if (typeof playerGems !== 'undefined') playerGems += rw.gems;
@@ -3639,14 +3623,12 @@ function openDailyPassModal() {
 
     function formatInlineRewards(item) {
         var html = '';
-        if (item.energy > 0) {
-            html += '<span class="dp-dt-rw-pair">+' + item.energy + '<img src="assets/images_webp/ui/icon_nangluong.webp" alt="⚡"></span>';
-        }
-        if (item.coins > 0) {
-            html += '<span class="dp-dt-rw-pair">+' + item.coins.toLocaleString('vi-VN') + '<img src="assets/images_webp/ui/icon_glod.webp" alt="🪙"></span>';
+        var cardsAmt = (typeof item.cards === 'number') ? item.cards : (item.coins > 0 ? Math.round(item.coins / 20) : 0);
+        if (cardsAmt > 0) {
+            html += '<span class="dp-dt-rw-pair">+' + cardsAmt.toLocaleString('vi-VN') + '<img src="assets/images_webp/mahjong/icon_mj_pairs.webp" alt="Thẻ"></span>';
         }
         if (item.gems > 0) {
-            html += '<span class="dp-dt-rw-pair">+' + item.gems + '<img src="assets/images_webp/ui/icon_ruby.webp" alt="💎"></span>';
+            html += '<span class="dp-dt-rw-pair">+' + item.gems + '<img src="assets/images_webp/ui/icon_ruby.webp" alt="Kim cương"></span>';
         }
         return html;
     }
@@ -5445,6 +5427,9 @@ function _doOpenMyCampImmediate(opts) {
 
     screen.style.display = 'block';
     document.body.classList.remove('is-mahjong-active');
+    if (!opts.isInitialBoot && typeof saveLastActiveScreen === 'function') {
+        saveLastActiveScreen('camp');
+    }
     flushCampQuestAnimQueue();
     if (window.MAHJONG && typeof window.MAHJONG.clearIdleHint === 'function') {
         window.MAHJONG.clearIdleHint();
@@ -5507,6 +5492,9 @@ function _doCloseMyCampImmediate(opts) {
     if (typeof clearTutorialHand === 'function') clearTutorialHand();
     screen.style.display = 'none';
     document.body.classList.add('is-mahjong-active');
+    if (!opts.isInitialBoot && typeof saveLastActiveScreen === 'function') {
+        saveLastActiveScreen('mahjong');
+    }
     clearCampAutoUpgradeTimers();
     updateCampQuestProgressUI();
     setTimeout(function () {
@@ -6780,14 +6768,16 @@ function startCampAnimators() {
                     ? maxCoinsPerCycle
                     : Math.min(maxCoinsPerCycle, Math.max(1, Math.floor(holdMs / intervalMsPet)));
                 var ecoScalePet = (typeof getCampEconomyScale === 'function') ? getCampEconomyScale() : 1;
-                var scaledUnit = Math.max(coinValue, Math.round((25 * ecoScalePet) / 5) * 5);
-                var totalGold = steps * scaledUnit;
+                var scaledCardUnit = Math.max(2, Math.round(2 * ecoScalePet));
+                var totalCards = steps * scaledCardUnit;
 
-                if (typeof playerCoins !== 'undefined') playerCoins += totalGold;
-                SAVE.coins = (SAVE.coins || 0) + totalGold;
                 SAVE.petCycleCoinsClaimed = 0;
                 SAVE.lastPetRewardTime = Date.now();
-                if (typeof advanceCampQuestGold === 'function') advanceCampQuestGold(totalGold);
+                if (typeof advanceCampQuestCards === 'function') {
+                    advanceCampQuestCards(totalCards, { silentFly: false });
+                } else {
+                    SAVE.cards = (SAVE.cards || 0) + totalCards;
+                }
 
                 // Mốc vuốt ve theo ngày: lần 1 tặng +1 Gợi ý, lần 3 tặng +1 Xáo thẻ
                 var petTodayKey = (typeof todayKey === 'function') ? todayKey() : new Date().toISOString().slice(0, 10);
@@ -6819,10 +6809,10 @@ function startCampAnimators() {
                 var flyOrigin = (badge && badge.style.display !== 'none') ? badge : container;
 
                 if (typeof spawnFlyingCurrency === 'function') {
-                    spawnFlyingCurrency(flyOrigin, 'gold', totalGold, { directLift: true });
+                    spawnFlyingCurrency(flyOrigin, 'cards', totalCards, { directLift: true });
                 }
                 if (typeof showPetFloatingToast === 'function') {
-                    showPetFloatingToast(container, dailyBoosterReward ? ('+' + totalGold + ' Vàng · ' + dailyBoosterReward) : ('+' + totalGold + ' Vàng'), true);
+                    showPetFloatingToast(container, dailyBoosterReward ? ('+' + totalCards + ' Thẻ · ' + dailyBoosterReward) : ('+' + totalCards + ' Thẻ'), true);
                 }
                 if (dailyBoosterReward && typeof showToast === 'function') {
                     showToast('Vuốt ve mốc ngày (' + SAVE.dailyPetCount + '/3): Nhận thêm ' + dailyBoosterReward + '!');
@@ -7377,7 +7367,7 @@ function renderMyCampScene() {
                 html += '<div class="mycamp-pet-shadow" aria-hidden="true"></div>';
                 html += '<canvas id="' + elemId + '-canvas" class="mycamp-prop-img" style="display:block;width:' + initialW + 'px;height:auto;pointer-events:none;" width="' + s1Sheet.frameWidth + '" height="' + s1Sheet.frameHeight + '"></canvas>';
                 if (isPrimary) {
-                    html += '<div id="mycamp-pet-ready-coin" class="pet-ready-coin" style="display:none;"><img src="assets/images_webp/ui/icon_glod.webp" class="pet-ready-coin-img" alt="Vàng"></div>';
+                    html += '<div id="mycamp-pet-ready-coin" class="pet-ready-coin" style="display:none;"><img src="assets/images_webp/mahjong/icon_mj_pairs.webp" class="pet-ready-coin-img" alt="Thẻ"></div>';
                 }
                 html += '</div>';
             });

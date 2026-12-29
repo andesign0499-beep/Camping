@@ -157,8 +157,8 @@
     }
 
     // -------------------------------------------------------------------------
-    // 4. 14 BỐ CỤC XẾP TẦNG CẮM TRẠI (24 -> 100 THẺ, TỐI ĐA 6 TẦNG, CHẴN 100%)
-    // Thiết kế nhiều tháp đôi & lõi khóa sâu để từ Màn 3+ người chơi phải tính trước 1-2 nước
+    // 4. 20 BỐ CỤC XẾP TẦNG CẮM TRẠI (24 -> 100 THẺ, BƯỚC +4 THẺ MƯỢT, 2 -> 6 TẦNG, CHẴN 100%)
+    // Giãn đều độ sâu & số thẻ xuyên suốt 6 Chương (Màn 1 -> 60+) để đường cong độ khó lên từ tốn
     // -------------------------------------------------------------------------
     function buildLayoutBank() {
         var bank = [];
@@ -178,27 +178,67 @@
         ];
         bank.push({ name: 'Lều Trại Ven Suối', coords: s0 });
 
-        // 1: Bãi Cỏ Hướng Đạo (32 thẻ = 16 cặp, 3 tầng thoáng — Màn 2)
+        // 1: Lối Mòn Suối Nhỏ (28 thẻ = 14 cặp, 2 tầng thoáng — Màn 2, hàng trên/dưới mở sẵn 12+ quân)
+        var s1a = [];
+        for (var y = 0; y <= 8; y += 2) for (var x = 0; x <= 6; x += 2) s1a.push([x, y, 0]); // 20
+        [1, 3, 5].forEach(function (x) { s1a.push([x, 2, 1], [x, 6, 1]); });                 // 6
+        s1a.push([2, 4, 1], [4, 4, 1]);                                                      // 2 => 28
+        bank.push({ name: 'Lối Mòn Suối Nhỏ', coords: s1a });
+
+        // 2: Bãi Cỏ Hướng Đạo (32 thẻ = 16 cặp, 3 tầng thoáng — Màn 3 lần đầu chạm 3 tầng, mở rộng cánh)
         var s1 = [];
-        for (var y = 0; y <= 8; y += 2) for (var x = 0; x <= 6; x += 2) {
-            if ((y === 0 || y === 8) && (x === 0 || x === 6)) continue;
-            s1.push([x, y, 0]);
-        } // 16
-        for (var y = 1; y <= 7; y += 2) for (var x = 1; x <= 5; x += 2) s1.push([x, y, 1]); // 12
-        s1.push([2, 3, 2], [4, 3, 2], [2, 5, 2], [4, 5, 2]);                                 // 4 => 32
+        for (var y = 0; y <= 8; y += 2) for (var x = 0; x <= 6; x += 2) s1.push([x, y, 0]); // 20
+        for (var y = 2; y <= 6; y += 2) for (var x = 2; x <= 4; x += 2) s1.push([x, y, 1]); // 6
+        s1.push([0, 2, 1], [6, 2, 1], [0, 6, 1], [6, 6, 1]);                                // 4
+        s1.push([2, 4, 2], [4, 4, 2]);                                                      // 2 => 32
         bank.push({ name: 'Bãi Cỏ Hướng Đạo', coords: s1 });
 
-        // 2: Bàn Trà Thổ Cẩm (44 thẻ = 22 cặp, 3 tầng — Màn 3 bắt đầu có chiều sâu)
+        // 3: Góc Bàn Trà Sáng (36 thẻ = 18 cặp, 3 tầng — thoáng hàng đầu/cuối, 2 đỉnh giữa dễ đọc)
+        var s1b = [];
+        for (var y = 0; y <= 10; y += 2) for (var x = 0; x <= 6; x += 2) {
+            if ((y === 0 || y === 10) && (x === 0 || x === 6)) continue;
+            s1b.push([x, y, 0]);
+        } // 20
+        for (var y = 2; y <= 8; y += 2) for (var x = 1; x <= 5; x += 2) s1b.push([x, y, 1]); // 12
+        s1b.push([2, 4, 2], [4, 4, 2], [2, 6, 2], [4, 6, 2]);                                // 4 => 36
+        bank.push({ name: 'Góc Bàn Trà Sáng', coords: s1b });
+
+        // 4: Hàng Thông Non (40 thẻ = 20 cặp, 3 tầng — nhịp chuyển êm ái, 2 đầu mở rộng)
+        var s1c = [];
+        for (var y = 0; y <= 10; y += 2) for (var x = 0; x <= 6; x += 2) s1c.push([x, y, 0]); // 24
+        for (var y = 2; y <= 8; y += 2) for (var x = 1; x <= 5; x += 2) s1c.push([x, y, 1]);  // 12
+        s1c.push([2, 4, 2], [4, 4, 2], [2, 6, 2], [4, 6, 2]);                                 // 4 => 40
+        bank.push({ name: 'Hàng Thông Non', coords: s1c });
+
+        // 5: Bàn Trà Thổ Cẩm (44 thẻ = 22 cặp, 3 tầng — 5 cột thoáng 4 viền, Màn KHÓ đầu tiên vừa sức)
         var s2 = [];
-        for (var y = 0; y <= 10; y += 2) for (var x = 0; x <= 6; x += 2) s2.push([x, y, 0]); // 24
-        for (var y = 1; y <= 9; y += 2) for (var x = 1; x <= 5; x += 2) {
-            if (x === 3 && y === 5) continue;
-            s2.push([x, y, 1]);
-        } // 14
-        s2.push([2, 2, 2], [4, 2, 2], [2, 4, 2], [4, 4, 2], [2, 8, 2], [4, 8, 2]);           // 6 => 44
+        for (var y = 0; y <= 10; y += 2) for (var x = 0; x <= 8; x += 2) {
+            if ((y === 0 || y === 10) && (x === 0 || x === 8)) continue;
+            s2.push([x, y, 0]);
+        } // 26
+        for (var y = 2; y <= 8; y += 2) for (var x = 2; x <= 6; x += 2) s2.push([x, y, 1]); // 12
+        s2.push([3, 2, 2], [5, 2, 2], [3, 5, 2], [5, 5, 2], [3, 8, 2], [5, 8, 2]);          // 6 => 44
         bank.push({ name: 'Bàn Trà Thổ Cẩm', coords: s2 });
 
-        // 3: Lửa Trại Đêm Hè (56 thẻ = 28 cặp, 4 tầng — lõi tháp 4 tầng)
+        // 6: Sân Cỏ Đom Đóm (48 thẻ = 24 cặp, 3 tầng — trải rộng 5 cột cực dễ nhìn)
+        var s2b = [];
+        for (var y = 0; y <= 10; y += 2) for (var x = 0; x <= 8; x += 2) s2b.push([x, y, 0]); // 30
+        for (var y = 2; y <= 8; y += 2) for (var x = 2; x <= 6; x += 2) s2b.push([x, y, 1]);  // 12
+        s2b.push([3, 2, 2], [5, 2, 2], [3, 5, 2], [5, 5, 2], [3, 8, 2], [5, 8, 2]);           // 6 => 48
+        bank.push({ name: 'Sân Cỏ Đom Đóm', coords: s2b });
+
+        // 7: Tháp Đèn Lồng (52 thẻ = 26 cặp, 4 tầng — lần đầu giới thiệu 4 tầng ở cuối Chương 1)
+        var s2c = [];
+        for (var y = 0; y <= 10; y += 2) for (var x = 0; x <= 8; x += 2) {
+            if ((y === 0 || y === 10) && (x === 0 || x === 8)) continue;
+            s2c.push([x, y, 0]);
+        } // 26
+        for (var y = 2; y <= 8; y += 2) for (var x = 1; x <= 7; x += 2) s2c.push([x, y, 1]); // 16
+        for (var y = 2; y <= 8; y += 2) for (var x = 3; x <= 5; x += 2) s2c.push([x, y, 2]); // 8
+        s2c.push([4, 4, 3], [4, 6, 3]);                                                      // 2 => 52
+        bank.push({ name: 'Tháp Đèn Lồng', coords: s2c });
+
+        // 8: Lửa Trại Đêm Hè (56 thẻ = 28 cặp, 4 tầng — lõi tháp 4 tầng)
         var s3 = [];
         for (var y = 0; y <= 10; y += 2) for (var x = 0; x <= 8; x += 2) s3.push([x, y, 0]); // 30
         for (var y = 2; y <= 8; y += 2) for (var x = 1; x <= 7; x += 2) s3.push([x, y, 1]);  // 16
@@ -206,7 +246,7 @@
         s3.push([4, 4, 3], [4, 6, 3]);                                                       // 2 => 56
         bank.push({ name: 'Lửa Trại Đêm Hè', coords: s3 });
 
-        // 4: Cầu Gỗ Hai Bờ (60 thẻ = 30 cặp, 4 tầng — 2 cụm tháp Bắc-Nam nối cầu giữa)
+        // 9: Cầu Gỗ Hai Bờ (60 thẻ = 30 cặp, 4 tầng — 2 cụm tháp Bắc-Nam nối cầu giữa)
         var s4 = [];
         for (var y = 0; y <= 10; y += 2) for (var x = 0; x <= 8; x += 2) s4.push([x, y, 0]); // 30
         [1, 3, 5, 7].forEach(function (x) {
@@ -217,7 +257,7 @@
         s4.push([3, 2, 3], [5, 2, 3], [3, 8, 3], [5, 8, 3]); // 4 => 60
         bank.push({ name: 'Cầu Gỗ Hai Bờ', coords: s4 });
 
-        // 5: Đồi Thông Nắng Sớm (64 thẻ = 32 cặp, 4 tầng — 6 cột rộng kẹp lõi)
+        // 10: Đồi Thông Nắng Sớm (64 thẻ = 32 cặp, 4 tầng — 6 cột rộng kẹp lõi)
         var s5 = [];
         for (var y = 0; y <= 10; y += 2) for (var x = 0; x <= 10; x += 2) {
             if ((y === 0 || y === 10) && (x === 0 || x === 10)) continue;
@@ -228,7 +268,18 @@
         s5.push([4, 4, 3], [6, 4, 3], [4, 6, 3], [6, 6, 3]);                                // 4 => 64
         bank.push({ name: 'Đồi Thông Nắng Sớm', coords: s5 });
 
-        // 6: Tháp Đôi Glamping (72 thẻ = 36 cặp, 5 tầng — 2 đỉnh tháp 5 tầng!)
+        // 11: Cầu Tre Quanh Co (68 thẻ = 34 cặp, 4 tầng — nhịp chuyển êm trước khi lên 5 tầng)
+        var s5b = [];
+        for (var y = 0; y <= 10; y += 2) for (var x = 0; x <= 10; x += 2) {
+            if ((y === 0 || y === 10) && (x === 0 || x === 10)) continue;
+            s5b.push([x, y, 0]);
+        } // 32
+        for (var y = 1; y <= 9; y += 2) for (var x = 2; x <= 8; x += 2) s5b.push([x, y, 1]); // 20
+        for (var y = 2; y <= 8; y += 2) for (var x = 3; x <= 7; x += 2) s5b.push([x, y, 2]); // 12
+        s5b.push([4, 4, 3], [6, 4, 3], [4, 6, 3], [6, 6, 3]);                                // 4 => 68
+        bank.push({ name: 'Cầu Tre Quanh Co', coords: s5b });
+
+        // 12: Tháp Đôi Glamping (72 thẻ = 36 cặp, 5 tầng — lần đầu ra mắt 5 tầng ở Màn 30!)
         var s6 = [];
         for (var y = 0; y <= 10; y += 2) for (var x = 0; x <= 10; x += 2) {
             if ((y === 0 || y === 10) && (x === 0 || x === 10)) continue;
@@ -464,14 +515,14 @@
     }
 
     // -------------------------------------------------------------------------
-    // 6. CẤU HÌNH TỪNG MÀN CHƠI — ĐƯỜNG CONG RĂNG CƯA (DỄ -> VỪA -> THỬ THÁCH -> XẢ HƠI)
+    // 6. CẤU HÌNH TỪNG MÀN CHƠI — ĐƯỜNG CONG RĂNG CƯA GIÃN ĐỀU 6 CHƯƠNG (LV.1 -> LV.70+)
     // -------------------------------------------------------------------------
     function getLevelSpec(lvNum, isDaily) {
         if (isDaily) {
             var rng = createSeededRng(getTodayDateSeed());
-            var dailyIdx = 7 + Math.floor(rng() * 5); // 76-92 thẻ, 5-6 tầng thử thách thực thụ
+            var dailyIdx = 11 + Math.floor(rng() * 6); // 68-88 thẻ, 4-5 tầng thử thách vừa sức
             var dLayout = LAYOUT_BANK[dailyIdx % LAYOUT_BANK.length];
-            var dKinds = Math.min(22, Math.min(TILE_POOL.length, Math.floor(dLayout.coords.length / 2) - 4));
+            var dKinds = Math.min(20, Math.min(TILE_POOL.length, Math.floor(dLayout.coords.length / 2) - 4));
             return {
                 level: lvNum,
                 isDaily: true,
@@ -482,9 +533,9 @@
                 coords: dLayout.coords,
                 kindCount: dKinds,
                 goldPairs: 3,
-                difficulty: 0.92,
+                difficulty: 0.78,
                 targetOpenMin: 2,
-                targetOpenMax: 3,
+                targetOpenMax: 4,
                 rewardGold: 600,
                 rewardGems: 5,
                 rewardExp: 200,
@@ -499,39 +550,48 @@
         var layoutIdx, kindCount, difficulty, targetOpenMin, targetOpenMax;
 
         if (lvNum === 1) {
-            layoutIdx = 0; kindCount = 6;  difficulty = 0.05; targetOpenMin = 4; targetOpenMax = 6;
+            layoutIdx = 0; kindCount = 6;  difficulty = 0.04; targetOpenMin = 5; targetOpenMax = 7;
         } else if (lvNum === 2) {
-            layoutIdx = 1; kindCount = 9;  difficulty = 0.18; targetOpenMin = 4; targetOpenMax = 5;
+            layoutIdx = 1; kindCount = 7;  difficulty = 0.08; targetOpenMin = 5; targetOpenMax = 7;
         } else if (lvNum === 3) {
-            layoutIdx = 2; kindCount = 13; difficulty = 0.36; targetOpenMin = 3; targetOpenMax = 5;
+            layoutIdx = 2; kindCount = 8;  difficulty = 0.14; targetOpenMin = 4; targetOpenMax = 6;
         } else if (lvNum === 4) {
-            layoutIdx = 3; kindCount = 16; difficulty = 0.52; targetOpenMin = 3; targetOpenMax = 4;
+            layoutIdx = 3; kindCount = 10; difficulty = 0.20; targetOpenMin = 4; targetOpenMax = 6;
         } else if (isChallenge) {
-            // Màn 5, 10, 15, 20, 25... -> MÀN THỬ THÁCH: bàn sâu hơn, nhiều icon hơn, ít cặp mở (2-3)
-            var tier = Math.floor(lvNum / 5); // 1, 2, 3, 4...
-            layoutIdx = Math.min(LAYOUT_BANK.length - 1, 5 + tier + ((tier >= 3) ? 1 : 0)); // 6(72), 7(76), 9(84), 10(88), 11(92), 12(96), 13(100)
-            kindCount = Math.min(TILE_POOL.length, 18 + Math.min(12, tier * 2));
-            difficulty = Math.min(1.0, 0.84 + tier * 0.03);
-            targetOpenMin = 2;
-            targetOpenMax = 3;
+            // Màn KHÓ (5, 10, 15, 20... -> 70+): giãn đều qua cả 6 Chương (44 -> 100 thẻ, 3 -> 6 tầng)
+            // Màn 5: 44(3T) | Màn 10: 52(4T) | Màn 15: 60(4T) | Màn 20: 64(4T) | Màn 25: 68(4T) | Màn 30: 72(5T)
+            // Màn 35: 76(5T) | Màn 40: 80(5T) | Màn 45: 84(5T) | Màn 50: 88(5T) | Màn 55: 92(6T) | Màn 60-65: 96(6T) | Màn 70+: 100(6T)
+            var tier = Math.floor(lvNum / 5);
+            var challengeLayouts = [5, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 18, 19];
+            layoutIdx = challengeLayouts[Math.min(challengeLayouts.length - 1, Math.max(0, tier - 1))];
+            kindCount = Math.min(22, 11 + Math.min(11, Math.round(tier * 0.92)));
+            difficulty = Math.min(0.98, 0.28 + tier * 0.055);
+            targetOpenMin = (tier <= 4) ? 3 : 2;
+            targetOpenMax = (tier <= 2) ? 5 : ((tier <= 6) ? 4 : 3);
         } else if (isBreather) {
-            // Màn ngay sau Thử Thách (6, 11, 16...) -> xả hơi 1 nhịp, vẫn đủ thú vị
-            var bTier = Math.floor((lvNum - 1) / 5);
-            layoutIdx = Math.min(LAYOUT_BANK.length - 3, 3 + bTier + ((lvNum % 2)));
-            kindCount = Math.min(TILE_POOL.length - 4, 14 + Math.min(8, bTier * 2));
-            difficulty = Math.min(0.62, 0.42 + bTier * 0.04);
-            targetOpenMin = 3;
-            targetOpenMax = 5;
+            // Màn xả hơi ngay sau Màn KHÓ (6, 11, 16, 21...): giảm rõ số thẻ & tăng cặp mở để lấy lại nhịp
+            var bTier = Math.floor((lvNum - 1) / 5); // 1(Lv6), 2(Lv11), 3(Lv16)...
+            layoutIdx = Math.min(14, 3 + bTier);     // 40, 44, 48, 52, 56, 60, ..., 80
+            kindCount = Math.min(18, 9 + Math.min(9, Math.round(bTier * 0.8)));
+            difficulty = Math.min(0.56, 0.14 + bTier * 0.038);
+            targetOpenMin = (bTier <= 5) ? 4 : 3;
+            targetOpenMax = (bTier <= 3) ? 6 : 5;
         } else {
-            // Nhịp leo dần giữa 2 mốc Thử Thách (7-9, 12-14, 17-19...)
-            var cycle = Math.floor((lvNum - 1) / 5);
-            var stepInCycle = ((lvNum - 1) % 5); // 1, 2, 3
-            var baseIdx = Math.min(LAYOUT_BANK.length - 2, 4 + cycle + Math.floor(stepInCycle / 2));
-            layoutIdx = Math.min(LAYOUT_BANK.length - 1, baseIdx + ((lvNum + stepInCycle) % 2));
-            kindCount = Math.min(TILE_POOL.length, 15 + Math.min(13, cycle * 2 + stepInCycle));
-            difficulty = Math.min(0.84, 0.50 + cycle * 0.05 + stepInCycle * 0.07);
-            targetOpenMin = 2;
-            targetOpenMax = 4;
+            // Nhịp leo từ tốn giữa 2 mốc KHÓ (7-9, 12-14, 17-19...): luôn thấp hơn mốc KHÓ kế tiếp ít nhất 1 bậc
+            var cycle = Math.floor((lvNum - 1) / 5); // 1(Lv7-9), 2(Lv12-14)...
+            var stepInCycle = ((lvNum - 1) % 5);     // 1, 2, 3
+            var nextChallengeTier = cycle + 1;
+            var chLayoutsRef = [5, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 18, 19];
+            var nextChIdx = chLayoutsRef[Math.min(chLayoutsRef.length - 1, Math.max(0, nextChallengeTier - 1))];
+            var prevBreatherIdx = Math.min(14, 3 + cycle);
+            // Nội suy mượt từ (prevBreatherIdx + 1) lên tối đa (nextChIdx - 1)
+            var rawIdx = prevBreatherIdx + Math.round((stepInCycle / 3) * Math.max(1, (nextChIdx - 1) - prevBreatherIdx));
+            layoutIdx = Math.max(prevBreatherIdx + 1, Math.min(nextChIdx - 1, rawIdx));
+            if (layoutIdx > 17) layoutIdx = 17;
+            kindCount = Math.min(22, 10 + Math.min(12, Math.floor(cycle * 0.9) + Math.floor(stepInCycle * 0.6)));
+            difficulty = Math.min(0.84, 0.18 + cycle * 0.05 + stepInCycle * 0.032);
+            targetOpenMin = (cycle <= 4) ? 4 : ((cycle <= 9) ? 3 : 2);
+            targetOpenMax = (cycle <= 4) ? 5 : 4;
         }
 
         var layout = LAYOUT_BANK[layoutIdx % LAYOUT_BANK.length];
@@ -592,9 +652,15 @@
     var torchOn = false;
     var levelGoldEarned = 0;
     var levelCardsEarned = 0;
+    var levelComboGemsEarned = 0;
     var comboCount = 0;
     var maxCombo = 1;
     var lastMatchTs = 0;
+    var comboDeadlineTs = 0;
+    var comboWindowMs = 5000;
+    var comboTimerRaf = null;
+    var comboGem6Claimed = false;
+    var comboGem8Claimed = false;
     var startTs = 0;
     var timerHandle = null;
     var levelCompletedFlag = false;
@@ -1301,7 +1367,7 @@
                 tipEl.textContent = tacticalTipText;
                 tipEl.style.display = 'block';
             } else {
-                tipEl.textContent = 'Chạm 2 thẻ sáng giống nhau để ghép';
+                tipEl.textContent = 'Chạm 2 thẻ giống nhau trống cạnh để ghép';
                 tipEl.style.display = 'none';
             }
         }
@@ -1311,7 +1377,7 @@
                 tacticalTipText = '';
                 var el = document.getElementById('mj-lv1-tip');
                 if (el) {
-                    el.textContent = 'Chạm 2 thẻ sáng giống nhau để ghép';
+                    el.textContent = 'Chạm 2 thẻ giống nhau trống cạnh để ghép';
                     el.style.display = 'none';
                 }
             }, durationMs);
@@ -1340,6 +1406,8 @@
             if (!last) break;
             last.a.removed = false;
             last.b.removed = false;
+            last.a.revealedLocked = false;
+            last.b.revealedLocked = false;
             totalGoldSub += (last.gain || 0);
             totalCardsSub += (last.cardsGain || 1);
         }
@@ -1350,11 +1418,11 @@
         if (totalCardsSub > 0 && typeof window.rollbackCampQuestCards === 'function') {
             window.rollbackCampQuestCards(totalCardsSub);
         }
-        comboCount = 0;
+        breakComboChain();
         selectedTile = null;
         deadlockDiagCache = null;
         hintPairIds = Array.isArray(diag.suggestedPairIds) ? diag.suggestedPairIds.slice() : [];
-        if (typeof saveGame === 'function') saveGame();
+        saveActiveBoardState(true);
         if (typeof updateUIStats === 'function') updateUIStats();
         syncCenterGoldImmediate();
         if (typeof playSound === 'function') playSound('hint');
@@ -1403,7 +1471,10 @@
             goldRollRaf = null;
         }
         goldRollPending = false;
-        goldDisplayValue = (typeof playerCoins === 'number') ? playerCoins : 0;
+        var liveCards = (typeof window.getLivePlayerCards === 'function')
+            ? window.getLivePlayerCards()
+            : ((typeof SAVE !== 'undefined' && SAVE && typeof SAVE.cards === 'number') ? Math.max(0, Math.floor(SAVE.cards)) : 0);
+        goldDisplayValue = liveCards;
         var coinEl = document.getElementById('coin-val');
         if (coinEl) coinEl.innerText = goldDisplayValue.toLocaleString('vi-VN');
         var goldEl = document.getElementById('mj-gold-val');
@@ -1415,7 +1486,10 @@
         var goldEl = document.getElementById('mj-gold-val');
         var bannerEl = document.getElementById('btn-coin-shop');
         var statEl = document.getElementById('mj-gold-stat');
-        var endVal = (typeof targetVal === 'number') ? targetVal : ((typeof playerCoins === 'number') ? playerCoins : 0);
+        var liveCards = (typeof window.getLivePlayerCards === 'function')
+            ? window.getLivePlayerCards()
+            : ((typeof SAVE !== 'undefined' && SAVE && typeof SAVE.cards === 'number') ? Math.max(0, Math.floor(SAVE.cards)) : 0);
+        var endVal = (typeof targetVal === 'number') ? targetVal : liveCards;
         goldRollPending = false;
 
         [bannerEl, statEl].forEach(function (el) {
@@ -1483,7 +1557,7 @@
             var sBonus = getWinStreakBonusGoldPairs(curStreak);
             if (curStreak >= 2) {
                 streakTag.style.display = 'inline-flex';
-                if (streakValEl) streakValEl.textContent = '×' + curStreak + (sBonus > 0 ? (' · +' + sBonus + ' Vàng×3') : '');
+                if (streakValEl) streakValEl.textContent = '×' + curStreak + (sBonus > 0 ? (' · +' + sBonus + ' Thẻ×3') : '');
             } else {
                 streakTag.style.display = 'none';
             }
@@ -1493,7 +1567,10 @@
         var pairs = getMatchablePairs();
         if (pairsEl) pairsEl.textContent = String(pairs.length);
         if (!goldRollPending && !goldRollRaf) {
-            goldDisplayValue = (typeof playerCoins === 'number') ? playerCoins : 0;
+            var liveCardsHud = (typeof window.getLivePlayerCards === 'function')
+                ? window.getLivePlayerCards()
+                : ((typeof SAVE !== 'undefined' && SAVE && typeof SAVE.cards === 'number') ? Math.max(0, Math.floor(SAVE.cards)) : 0);
+            goldDisplayValue = liveCardsHud;
             var gTxt = goldDisplayValue.toLocaleString('vi-VN');
             if (coinEl) coinEl.innerText = gTxt;
             if (goldEl) goldEl.textContent = gTxt;
@@ -1506,7 +1583,7 @@
                 tipEl.textContent = tacticalTipText;
                 tipEl.style.display = 'block';
             } else if (!currentSpec.isDaily && currentSpec.level === 1 && historyStack.length === 0 && active.length > 0) {
-                tipEl.textContent = 'Chạm 2 thẻ sáng giống nhau để ghép';
+                tipEl.textContent = 'Chạm 2 thẻ giống nhau trống cạnh để ghép';
                 tipEl.style.display = 'block';
             } else {
                 tipEl.style.display = 'none';
@@ -1600,8 +1677,12 @@
         sorted.forEach(function (t) {
             if (t.removed) return;
             var free = isTileFreeInList(t, tiles);
+            // Khi quân từng bị bấm nhầm (tối) trở nên hợp lệ -> tự động bật sáng lại ngay!
+            if (free && t.revealedLocked) t.revealedLocked = false;
             var el = document.createElement('div');
             el.className = 'mj-tile ' + (free ? 'is-free' : 'is-locked');
+            if (!free && t.revealedLocked) el.classList.add('is-revealed-locked');
+            if (t.z > 0) el.classList.add('is-elevated');
             if (t.isGold) el.classList.add('is-gold-tile');
             if (selectedTile && selectedTile.id === t.id) el.classList.add('is-selected');
             if (hintPairIds.indexOf(t.id) !== -1) el.classList.add('is-hint');
@@ -1615,6 +1696,7 @@
             el.style.height = TILE_H + 'px';
             el.style.zIndex = String(t.z * 100 + t.y * 5 + t.x);
             el.dataset.tid = t.id;
+            el.dataset.z = String(t.z);
 
             el.innerHTML =
                 '<div class="mj-tile-bg"></div>' +
@@ -1674,6 +1756,7 @@
     }
 
     var comboAnimHandle = null;
+    var comboRewardDelayTimer = null;
     var COMBO_IMG_PATHS = [
         'assets/images_webp/mahjong/combo_1.webp',
         'assets/images_webp/mahjong/combo_2.webp',
@@ -1694,6 +1777,10 @@
 
     function hideComboBanner() {
         var wrap = document.getElementById('mj-combo-banner');
+        if (comboRewardDelayTimer) {
+            clearTimeout(comboRewardDelayTimer);
+            comboRewardDelayTimer = null;
+        }
         if (comboAnimHandle) {
             try { comboAnimHandle.cancel(); } catch (e) {}
             comboAnimHandle = null;
@@ -1701,13 +1788,99 @@
         if (wrap) wrap.classList.remove('is-show');
     }
 
-    // Hiển thị chữ Combo 1..8+ không nền: xuất hiện to rõ dần -> giữ nhẹ -> thu nhỏ mờ dần có gia tốc!
-    function showComboBanner(count) {
+    // Cửa sổ thời gian nối Combo giảm tuyến tính từ 5.0s (cặp 1->2) xuống 2.5s (Combo 8+)
+    // Cân đối theo nhịp thực tế trên màn toàn bộ quân sáng (cần thêm nhịp soi cạnh trống)
+    function getComboWindowMs(currentChain) {
+        var c = Math.max(1, currentChain || 1);
+        var ratio = Math.min(1, (c - 1) / 7);
+        return Math.round(5000 - ratio * 2500);
+    }
+
+    // Tính thưởng trực tiếp tại khoảnh khắc nổ Combo 2..8+ (chỉ Thẻ + Kim Cương ở Combo 6 / 8)
+    function computeComboImmediateBonus(comboLv, lvScale) {
+        if (!comboLv || comboLv < 2) return { cards: 0, gems: 0 };
+        var sc = lvScale || 1;
+        var baseCardMap = { 2: 1, 3: 1, 4: 2, 5: 3, 6: 4, 7: 5 };
+        var rawC = comboLv >= 8 ? 6 : (baseCardMap[comboLv] || 1);
+        var bonusCards = Math.max(1, Math.round(rawC * sc));
+        var bonusGems = 0;
+        if (comboLv >= 8 && !comboGem8Claimed) {
+            comboGem8Claimed = true;
+            bonusGems = 1;
+        } else if (comboLv >= 6 && !comboGem6Claimed) {
+            comboGem6Claimed = true;
+            bonusGems = 1;
+        }
+        return { cards: bonusCards, gems: bonusGems };
+    }
+
+    function breakComboChain() {
+        comboCount = 0;
+        comboDeadlineTs = 0;
+        if (comboTimerRaf) {
+            clearTimeout(comboTimerRaf);
+            comboTimerRaf = null;
+        }
+    }
+
+    function penalizeComboTime(ms) {
+        if (!comboDeadlineTs || comboCount < 1) return;
+        comboDeadlineTs -= (ms || 400);
+        var rem = comboDeadlineTs - performance.now();
+        if (rem <= 0) {
+            breakComboChain();
+        } else {
+            if (comboTimerRaf) clearTimeout(comboTimerRaf);
+            comboTimerRaf = setTimeout(function () {
+                comboTimerRaf = null;
+                breakComboChain();
+            }, Math.ceil(rem));
+        }
+    }
+
+    // Đếm ngầm thời hạn nối Combo (không hiện thanh đếm để giữ cảm giác thư giãn, không gây áp lực)
+    function startComboCountdown(durationMs) {
+        if (comboTimerRaf) {
+            clearTimeout(comboTimerRaf);
+            comboTimerRaf = null;
+        }
+        comboWindowMs = Math.max(800, durationMs || 5000);
+        comboDeadlineTs = performance.now() + comboWindowMs;
+        comboTimerRaf = setTimeout(function () {
+            comboTimerRaf = null;
+            breakComboChain();
+        }, comboWindowMs + 10);
+    }
+
+    // Bắn phần thưởng Combo (Thẻ / Kim Cương) bay thẳng lên phía trên từ chính chữ Combo!
+    function spawnComboRewardRiseFx(cx, cy, bonus) {
+        if (!bonus || (!bonus.cards && !bonus.gems)) return;
+        document.querySelectorAll('.mj-combo-reward-pop').forEach(function (oldPop) {
+            if (oldPop.parentNode) oldPop.remove();
+        });
+        var pop = document.createElement('div');
+        pop.className = 'mj-combo-reward-pop';
+        pop.style.left = cx + 'px';
+        pop.style.top = (cy - 10) + 'px';
+        var inner = '';
+        if (bonus.cards > 0) {
+            inner += '<span class="mj-combo-rw-chip is-card"><img src="assets/images_webp/mahjong/icon_mj_pairs.webp" alt="Thẻ"><span>+' + bonus.cards.toLocaleString('vi-VN') + '</span></span>';
+        }
+        if (bonus.gems > 0) {
+            inner += '<span class="mj-combo-rw-chip is-gem"><img src="assets/images_webp/ui/icon_ruby.webp" alt="Kim cương"><span>+' + bonus.gems + '</span></span>';
+        }
+        pop.innerHTML = inner;
+        document.body.appendChild(pop);
+        setTimeout(function () { if (pop.parentNode) pop.remove(); }, 1020);
+    }
+
+    // Hiển thị chữ Combo 2..8+ không nền + bắn trực tiếp phần thưởng bay lên từ chữ Combo!
+    function showComboBanner(count, comboBonus) {
         var wrap = document.getElementById('mj-combo-banner');
         var img = document.getElementById('mj-combo-img');
-        if (!wrap || !img || !count || count < 1) return;
+        if (!wrap || !img || !count || count < 2) return;
 
-        var idx = Math.max(0, Math.min(COMBO_IMG_PATHS.length - 1, count - 1));
+        var idx = Math.max(1, Math.min(COMBO_IMG_PATHS.length - 1, count - 1));
         img.src = COMBO_IMG_PATHS[idx];
         img.alt = count >= 8 ? 'Combo 8+' : ('Combo ' + count);
 
@@ -1717,6 +1890,23 @@
         }
 
         wrap.classList.add('is-show');
+
+        if (comboRewardDelayTimer) {
+            clearTimeout(comboRewardDelayTimer);
+            comboRewardDelayTimer = null;
+        }
+        if (comboBonus && (comboBonus.cards > 0 || comboBonus.gems > 0)) {
+            comboRewardDelayTimer = setTimeout(function () {
+                comboRewardDelayTimer = null;
+                var rect = wrap.getBoundingClientRect();
+                var cx = rect && rect.width ? (rect.left + rect.width * 0.5) : ((window.innerWidth || 412) * 0.5);
+                var cy = rect && rect.height ? (rect.top + rect.height * 0.45) : 112;
+                spawnComboRewardRiseFx(cx, cy, comboBonus);
+                if (comboBonus.cards > 0) {
+                    spawnFlyingCardToProgressBar(cx, cy, comboBonus.cards, count >= 5);
+                }
+            }, 130);
+        }
 
         if (typeof img.animate === 'function') {
             comboAnimHandle = img.animate([
@@ -1744,12 +1934,12 @@
         }
     }
 
-    function spawnFixedFloatGold(cx, cy, gain, isGoldPair) {
+    function spawnFixedFloatGold(cx, cy, cardsGain, isGoldPair) {
         var fx = document.createElement('div');
         fx.className = 'mj-float-fx is-fixed' + (isGoldPair ? ' is-gold' : '');
         fx.style.left = cx + 'px';
         fx.style.top = (cy - 18) + 'px';
-        fx.innerHTML = '<span>+' + gain.toLocaleString('vi-VN') + '</span><img src="assets/images_webp/ui/icon_glod.webp" alt="">';
+        fx.innerHTML = '<span>+' + (cardsGain || 1).toLocaleString('vi-VN') + '</span><img src="assets/images_webp/mahjong/icon_mj_pairs.webp" alt="Thẻ">';
         document.body.appendChild(fx);
         setTimeout(function () { if (fx.parentNode) fx.remove(); }, 820);
     }
@@ -1893,8 +2083,11 @@
     }
 
     // Hiệu ứng "Bay gặp nhau ở giữa": 2 quân bay cong mềm vào trung điểm -> va chạm nổ tia sáng -> thu nhỏ biến mất
-    function playFlyMeetMatchFx(first, second, r1, r2, gain, isGoldPair, comboStep, cardsGain) {
+    function playFlyMeetMatchFx(first, second, r1, r2, gain, isGoldPair, comboStep, cardsGain, fxOpts) {
         if (!r1 || !r2 || !r1.width || !r2.width) return;
+        fxOpts = fxOpts || {};
+        var isLastPair = !!fxOpts.isLastPair;
+        var hasGemDrop = !!fxOpts.hasGemDrop;
 
         var c1 = createFlyingTileClone(first, r1);
         var c2 = createFlyingTileClone(second, r2);
@@ -1921,8 +2114,8 @@
         var ctrlX2 = (sx2 + meetX2) * 0.5 + (leftFirst ? 18 : -18);
         var ctrlY2 = Math.min(sy2, midY) - arcLift;
 
-        var flyDur = 230;
-        var popDur = 170;
+        var flyDur = 190;
+        var popDur = 145;
         var t0 = performance.now();
         var collided = false;
 
@@ -1957,12 +2150,18 @@
             if (!collided) {
                 collided = true;
                 if (typeof playSound === 'function') {
-                    playSound(isGoldPair ? 'gold_match' : 'match', comboStep);
+                    if (isLastPair) {
+                        playSound('match_final');
+                    } else if (isGoldPair && !hasGemDrop) {
+                        playSound('gold_match', comboStep);
+                    } else {
+                        playSound('match', { comboStep: comboStep, hasGemDrop: hasGemDrop });
+                    }
                 }
                 spawnMatchStarburst(midX, midY, isGoldPair);
-                spawnFixedFloatGold(midX, midY, gain, isGoldPair);
+                spawnFixedFloatGold(midX, midY, cardsGain || 1, isGoldPair);
                 spawnFlyingCardToProgressBar(midX, midY, cardsGain || 1, isGoldPair);
-                animateCenterGoldTick(playerCoins, isGoldPair || gain >= 30);
+                animateCenterGoldTick(undefined, isGoldPair);
             }
 
             var popElapsed = elapsed - flyDur;
@@ -2029,10 +2228,14 @@
         scheduleIdleGentleHint();
 
         if (!isTileFreeInList(tile, tiles)) {
-            if (typeof playSound === 'function') playSound('mismatch');
+            if (typeof playSound === 'function') playSound('locked');
+            penalizeComboTime(400);
+            tile.revealedLocked = true;
+            el.classList.add('is-revealed-locked');
             el.classList.remove('is-shake');
             void el.offsetWidth;
             el.classList.add('is-shake');
+            saveActiveBoardState(false);
             return;
         }
 
@@ -2046,7 +2249,7 @@
         // Chạm lại chính quân đang chọn -> bỏ chọn (chặn lỗi 2 ngón chạm nhầm cùng 1 quân trong < 130ms)
         if (selectedTile.id === tile.id) {
             if ((performance.now() - selectedAtTs) < 130) return;
-            if (typeof playSound === 'function') playSound('tap');
+            if (typeof playSound === 'function') playSound('tile_tap');
             applySelectionVisual(null);
             return;
         }
@@ -2059,44 +2262,50 @@
             var r2 = second.el ? second.el.getBoundingClientRect() : null;
             selectedTile = null;
 
-            // Âm phản hồi nhẹ tức thì khi bấm quân thứ 2 (âm chính Kalimba sẽ vang lúc 2 quân chạm nhau!)
-            if (typeof playSound === 'function') playSound('tap');
+            // Âm phản hồi nhẹ tức thì khi bấm quân thứ 2 (âm chính tile_clack sẽ vang lúc 2 quân chạm nhau!)
+            if (typeof playSound === 'function') playSound('tile_tap');
 
-            var now = Date.now();
-            comboCount = (now - lastMatchTs <= 4200) ? (comboCount + 1) : 1;
-            lastMatchTs = now;
+            var nowPerf = performance.now();
+            var inWindow = (comboCount >= 1 && comboDeadlineTs > 0 && nowPerf <= comboDeadlineTs);
+            comboCount = inWindow ? (comboCount + 1) : 1;
+            lastMatchTs = Date.now();
             if (comboCount > maxCombo) maxCombo = comboCount;
 
-            // Thưởng Vàng & Thẻ ghép cặp tăng dần theo cấp màn chơi (lvScale = 1.072^(lv-1)) bám chuẩn Merge-2 ×2
+            // Thưởng ghép cặp cơ bản bằng Thẻ (Cặp Vàng đặc biệt thưởng ×3 Thẻ, nhân theo hệ số màn chơi lvScale = 1.072^(lv-1))
             var lvScaleNow = (currentSpec && currentSpec.lvScale) ? currentSpec.lvScale : 1;
-            var baseComboGold = comboCount >= 4 ? 26 : (comboCount === 3 ? 22 : (comboCount === 2 ? 19 : 15));
-            var pairGoldUnit = Math.max(15, Math.round((baseComboGold * lvScaleNow) / 5) * 5);
             var isGoldPair = !!first.isGold;
-            var gain = isGoldPair ? (pairGoldUnit * 3) : pairGoldUnit;
-            levelGoldEarned += gain;
+            var baseCardsGain = Math.max(1, Math.round((isGoldPair ? 3 : 1) * lvScaleNow));
 
-            // Thẻ kiếm được mỗi cặp ghép (nhân theo lvScaleNow để bàn càng cao rơi càng nhiều Thẻ!)
-            var basePairCards = isGoldPair ? (comboCount >= 5 ? 3 : 2) : (comboCount >= 5 ? 2 : 1);
-            var cardsGain = Math.max(1, Math.round(basePairCards * lvScaleNow));
-            levelCardsEarned += cardsGain;
+            // Thưởng Combo cộng trực tiếp ngay khi nổ Combo 2..8+ (chỉ Thẻ + Kim Cương ở Combo 6 / 8)
+            var comboBonus = (comboCount >= 2) ? computeComboImmediateBonus(comboCount, lvScaleNow) : { cards: 0, gems: 0 };
+            var totalMatchCards = baseCardsGain + comboBonus.cards;
 
-            // Cộng Vàng vào ví & cộng Thẻ vào Thanh Tiến Trình mở khóa vật phẩm (chờ thẻ bay tới mới chạy hiệu ứng đầy/bay đồ!)
-            goldRollPending = true;
-            playerCoins = (playerCoins || 0) + gain;
-            if (typeof SAVE !== 'undefined' && SAVE) SAVE.coins = playerCoins;
+            levelCardsEarned += totalMatchCards;
+
+            // Cộng Thẻ và Kim Cương (mốc Combo 6 / 8) vào tài khoản ngay tức thì
+            if (comboBonus.gems > 0) {
+                levelComboGemsEarned += comboBonus.gems;
+                playerGems = (playerGems || 0) + comboBonus.gems;
+                if (typeof SAVE !== 'undefined' && SAVE) SAVE.gems = playerGems;
+                if (typeof updateUIStats === 'function') updateUIStats();
+            }
             var hasVisualFly = !!(r1 && r2 && r1.width && r2.width);
             if (typeof window.advanceCampQuestCards === 'function') {
-                window.advanceCampQuestCards(cardsGain, hasVisualFly ? { deferPulse: true, delayFlyOutMs: 560 } : {});
+                window.advanceCampQuestCards(totalMatchCards, hasVisualFly ? { deferPulse: true, delayFlyOutMs: 560 } : {});
             }
             if (typeof saveGame === 'function') saveGame();
 
-            // Hiện chữ Combo 1, 2, 3, 4... dạng ảnh không nền có gia tốc
-            showComboBanner(comboCount);
+            // Chỉ hiện chữ Combo từ cặp liên tiếp thứ 2 trở đi + bắn trực tiếp thưởng bay lên từ chữ Combo!
+            if (comboCount >= 2) {
+                showComboBanner(comboCount, comboBonus);
+            }
 
-            if (isGoldPair) {
-                cheerCompanion('Cặp Vàng ×3! +' + gain.toLocaleString('vi-VN') + ' Vàng!', true);
-            } else if (comboCount >= 3) {
-                var cheers = ['Tuyệt đỉnh!', 'Combo ×' + comboCount + '!', 'Mượt quá bạn ơi!'];
+            if (comboBonus.gems > 0) {
+                cheerCompanion('Combo ×' + comboCount + '! Rơi ngay +' + comboBonus.gems + ' Kim Cương!', true);
+            } else if (isGoldPair) {
+                cheerCompanion('Cặp Đặc Biệt ×3! +' + baseCardsGain.toLocaleString('vi-VN') + ' Thẻ!', true);
+            } else if (comboCount >= 4) {
+                var cheers = ['Tuyệt đỉnh!', 'Combo ×' + comboCount + '!', 'Tay nhanh quá bạn ơi!'];
                 cheerCompanion(cheers[comboCount % cheers.length], true);
             } else if (Math.random() < 0.25) {
                 cheerCompanion('Giỏi lắm!', false);
@@ -2111,24 +2320,35 @@
             }
 
             // GIẢI PHÓNG NGAY LẬP TỨC ô trống trên bàn cờ để bấm cặp tiếp theo không phải chờ!
-            historyStack.push({ a: first, b: second, gain: gain, cardsGain: cardsGain });
+            historyStack.push({ a: first, b: second, gain: 0, cardsGain: totalMatchCards });
             first.removed = true;
             second.removed = true;
             renderMahjongBoard();
 
-            // Chạy hiệu ứng 2 quân bay cong gặp nhau ở giữa & nổ tia sáng + thẻ bay lên thanh tiến trình
+            var rem = tiles.filter(function (t) { return !t.removed; }).length;
+            var isLastPair = (rem === 0);
+
+            // Chạy hiệu ứng 2 quân bay cong gặp nhau ở giữa & nổ tia sáng + thẻ cơ bản bay lên thanh tiến trình
             if (r1 && r2 && r1.width && r2.width) {
-                playFlyMeetMatchFx(first, second, r1, r2, gain, isGoldPair, comboCount, cardsGain);
+                playFlyMeetMatchFx(first, second, r1, r2, baseCardsGain, isGoldPair, comboCount, baseCardsGain, {
+                    isLastPair: isLastPair,
+                    hasGemDrop: (comboBonus.gems > 0)
+                });
             } else {
-                animateCenterGoldTick(playerCoins, isGoldPair || gain >= 30);
+                animateCenterGoldTick(undefined, isGoldPair);
             }
 
-            var rem = tiles.filter(function (t) { return !t.removed; }).length;
-            if (rem === 0) {
-                setTimeout(function () { onLevelWin(); }, 460);
+            if (isLastPair) {
+                clearActiveBoardState();
+                breakComboChain();
+                setTimeout(function () { onLevelWin(); }, 480);
+            } else {
+                saveActiveBoardState(true);
+                startComboCountdown(getComboWindowMs(comboCount));
             }
         } else {
-            // Đổi sang chọn quân mới khác loại (nảy mượt ngay lập tức)
+            // Chọn quân thứ 2 không khớp cặp -> đứt chuỗi Combo ngay (buộc ngắm chuẩn để giữ Combo!)
+            breakComboChain();
             if (typeof playSound === 'function') playSound('select');
             applySelectionVisual(tile);
         }
@@ -2139,8 +2359,10 @@
         levelCompletedFlag = true;
         clearInterval(timerHandle);
         clearIdleGentleHint();
+        breakComboChain();
 
         var spec = currentSpec;
+        clearActiveBoardState();
         var elapsedSec = Math.max(1, Math.floor((Date.now() - startTs) / 1000));
         var mSave = ensureMahjongSave();
         mSave.winStreak = (mSave.winStreak || 0) + 1;
@@ -2148,7 +2370,7 @@
         var nextStreakBonusPairs = getWinStreakBonusGoldPairs(newWinStreak);
         var pairCount = Math.max(1, Math.round((spec.coords ? spec.coords.length : 24) / 2));
 
-        // Đánh giá hiệu suất ván chơi v5 dựa trên THỜI GIAN CHƠI & SỐ COMBO
+        // Đánh giá hiệu suất tốc độ qua màn (phần thưởng Combo đã cộng trực tiếp ngay trong ván khi nổ Combo!)
         var parSec = Math.round(pairCount * 2.8 + 12);
         var speedMult = 1.0;
         var speedLabel = '';
@@ -2159,31 +2381,21 @@
             speedMult = 1.12;
             speedLabel = 'Nhanh';
         }
-        var comboPct = Math.min(0.25, Math.max(0, maxCombo - 2) * 0.04);
 
-        // 1. Vàng thưởng cuối ván (gốc + thưởng Thời gian & Combo + Cozy Buff)
-        var baseClearGold = spec.rewardGold || 0;
-        var perfGoldBonus = Math.round(baseClearGold * ((speedMult - 1) + comboPct));
-        var clearBonusGold = baseClearGold + perfGoldBonus;
-
-        // 2. Thẻ thưởng cuối ván (tăng theo cấp bàn chơi lvScale + Thời gian & Combo)
+        // 1. Thẻ thưởng qua màn (Thẻ Combo đã cộng trực tiếp trong levelCardsEarned) + Độ Ấm Áp Trại (Cozy Buff +5..+20%)
         var winLvScale = (spec && spec.lvScale) ? spec.lvScale : 1;
-        var baseClearCards = Math.max(8, Math.round((8 + pairCount * 0.25) * winLvScale * (spec.isChallenge ? 1.35 : 1)));
-        var comboCardsBonus = Math.round(Math.min(12, Math.max(0, maxCombo - 2) * 1.5) * winLvScale);
-        var clearBonusCards = Math.round(baseClearCards * speedMult) + comboCardsBonus;
-        var totalCards = levelCardsEarned + clearBonusCards;
+        var baseClearCards = Math.max(10, Math.round((10 + pairCount * 0.26) * winLvScale * (spec.isChallenge ? 1.35 : 1)));
+        var clearBonusCards = Math.round(baseClearCards * speedMult);
+        var cozyInfo = (typeof window.getCampCozyBuffInfo === 'function') ? window.getCampCozyBuffInfo() : { totalPct: 0 };
+        var cozyPct = (cozyInfo && cozyInfo.totalPct > 0) ? cozyInfo.totalPct : 0;
+        var baseTotalCards = levelCardsEarned + clearBonusCards;
+        var cozyBonusCards = cozyPct > 0 ? Math.max(1, Math.round(baseTotalCards * (cozyPct / 100))) : 0;
+        var addEndCards = clearBonusCards + cozyBonusCards;
+        var totalCards = baseTotalCards + cozyBonusCards;
 
-        // 3. Kim Cương hiếm cuối ván (tặng thêm theo Thời gian nhanh & Combo cao!)
-        var rareGemBonus = 0;
-        if (elapsedSec <= Math.round(parSec * 0.75) && maxCombo >= 5) {
-            rareGemBonus = (maxCombo >= 8) ? 2 : 1;
-        } else if (elapsedSec <= Math.round(parSec * 1.05) && maxCombo >= 4) {
-            if (Math.random() < 0.30) rareGemBonus = 1;
-        } else if (maxCombo >= 6) {
-            if (Math.random() < 0.25) rareGemBonus = 1;
-        }
-
-        var totalGems = (spec.rewardGems || 0) + rareGemBonus;
+        // 2. Kim Cương: phần thưởng mốc màn (spec.rewardGems) + Kim Cương đã rơi trực tiếp từ Combo 6 / 8 trong ván
+        var clearGemsOnly = spec.rewardGems || 0;
+        var totalGems = clearGemsOnly + levelComboGemsEarned;
         var unlockedTrophyMilestones = [];
 
         if (spec.level > mSave.highestCleared) {
@@ -2195,30 +2407,20 @@
         }
         mSave.level = Math.max(mSave.level, spec.level + 1);
 
-        // Độ Ấm Áp Của Trại (Cozy Buff): +5%..+20% Vàng mỗi màn khi mời bạn ngồi ghế & bày tiệc bàn
-        var cozyInfo = (typeof window.getCampCozyBuffInfo === 'function') ? window.getCampCozyBuffInfo() : { totalPct: 0 };
-        var cozyPct = (cozyInfo && cozyInfo.totalPct > 0) ? cozyInfo.totalPct : 0;
-        var baseTotalGold = levelGoldEarned + clearBonusGold;
-        var cozyBonusGold = cozyPct > 0 ? Math.round(baseTotalGold * (cozyPct / 100)) : 0;
-
-        var totalGold = baseTotalGold + cozyBonusGold;
-        var bonusDelta = clearBonusGold + cozyBonusGold;
-        playerCoins += bonusDelta;
-        playerGems += totalGems;
-        SAVE.coins = playerCoins;
+        playerGems += clearGemsOnly;
         SAVE.gems = playerGems;
         if (typeof window.flushCampQuestAnimQueue === 'function') {
             window.flushCampQuestAnimQueue();
         }
         if (typeof window.advanceCampQuestCards === 'function') {
-            window.advanceCampQuestCards(clearBonusCards, { silentFly: true });
+            window.advanceCampQuestCards(addEndCards, { silentFly: true });
         }
         syncCenterGoldImmediate();
 
-        // Cộng EXP để mở Rương Thưởng Cấp Độ
+        // Cộng EXP để mở Rương Thưởng Cấp Độ (silent vì ngay dưới sẽ phát âm thắng màn win duy nhất)
         if (typeof addPlayerExp === 'function') {
             addPlayerExp(spec.rewardExp || 120, function (newLv) {
-                if (typeof triggerLevelUp === 'function') triggerLevelUp(newLv);
+                if (typeof triggerLevelUp === 'function') triggerLevelUp(newLv, { silent: true });
             });
         }
 
@@ -2228,19 +2430,17 @@
         if (typeof updateMyCampNotifyBadge === 'function') updateMyCampNotifyBadge();
         updateMahjongHud();
 
-        if (typeof playSound === 'function') playSound('win');
-        cheerCompanion('Thắng rồi! Mang Vàng & Thẻ về Trại thôi!', true);
+        if (typeof playSound === 'function') playSound('level_win');
+        cheerCompanion('Thắng rồi! Mang Thẻ về dựng Trại thôi!', true);
 
         showVictoryModal({
             spec: spec,
-            totalGold: totalGold,
             totalCards: totalCards,
             totalGems: totalGems,
-            rareGemBonus: rareGemBonus,
+            rareGemBonus: levelComboGemsEarned,
             speedLabel: speedLabel,
-            perfGoldBonus: perfGoldBonus,
             cozyPct: cozyPct,
-            cozyBonusGold: cozyBonusGold,
+            cozyBonusCards: cozyBonusCards,
             unlockedTrophyMilestones: unlockedTrophyMilestones,
             elapsedSec: elapsedSec,
             maxCombo: maxCombo,
@@ -2254,42 +2454,6 @@
         var bEl = document.getElementById('mj-npc-bubble');
         if (bEl) bEl.classList.remove('is-show');
 
-        var readyItems = (typeof window.getCompletedUnequippedCampItems === 'function')
-            ? window.getCompletedUnequippedCampItems()
-            : [];
-        var unlockedHtml = '';
-        if (readyItems.length > 0 && typeof KHUTRAI_ITEMS !== 'undefined') {
-            var firstId = readyItems[0];
-            var cfg = KHUTRAI_ITEMS[firstId];
-            if (cfg) {
-                var extraTxt = readyItems.length > 1 ? (' (+' + (readyItems.length - 1) + ' món chờ mua)') : '';
-                unlockedHtml =
-                    '<div class="mj-win-unlock-box">' +
-                        '<img src="' + cfg.path + '" class="mj-win-unlock-thumb" alt="' + cfg.name + '">' +
-                        '<div class="mj-win-unlock-info">' +
-                            '<div class="mj-win-unlock-tag">ĐÃ MỞ THẺ — VÀO TRẠI MUA BẰNG VÀNG</div>' +
-                            '<div class="mj-win-unlock-name">' + cfg.name + extraTxt + '</div>' +
-                        '</div>' +
-                    '</div>';
-            }
-        }
-
-        var perfParts = [];
-        if (info.speedLabel) perfParts.push(info.speedLabel);
-        if (info.maxCombo >= 3) perfParts.push('Combo ×' + info.maxCombo);
-        var perfHtml = (perfParts.length > 0 && (info.perfGoldBonus > 0 || info.totalCards > 0))
-            ? ('<div class="mj-win-perf-badge">Thưởng ' + perfParts.join(' · ') + (info.perfGoldBonus > 0 ? (' (+' + info.perfGoldBonus.toLocaleString('vi-VN') + ' Vàng)') : '') + '</div>')
-            : '';
-
-        var rareGemHtml = (info.rareGemBonus > 0)
-            ? ('<div class="mj-win-rare-gem-badge"><img src="assets/images_webp/ui/icon_ruby.webp" alt=""><span>Thưởng hiếm (Nhanh &amp; Combo): +' + info.rareGemBonus + ' Kim Cương!</span></div>')
-            : '';
-
-        var cozyHtml = '';
-        if (info.cozyPct > 0 && info.cozyBonusGold > 0) {
-            cozyHtml = '<div class="mj-win-cozy-badge">Ấm áp trại +' + info.cozyPct + '%: +' + info.cozyBonusGold.toLocaleString('vi-VN') + ' Vàng</div>';
-        }
-
         var trophyMilestoneHtml = '';
         if (info.unlockedTrophyMilestones && info.unlockedTrophyMilestones.length > 0) {
             var ms = info.unlockedTrophyMilestones[info.unlockedTrophyMilestones.length - 1];
@@ -2299,7 +2463,6 @@
                 '</div>';
         }
 
-        var hasReadyToBuy = readyItems.length > 0;
         var titleStr = 'HOÀN THÀNH ' + info.spec.title + '!';
         var cardsVal = info.totalCards || 0;
 
@@ -2310,32 +2473,26 @@
                     '<img src="assets/images_webp/ui/icon_star.webp" class="mj-win-star-img is-big" alt="">' +
                     '<img src="assets/images_webp/ui/icon_star.webp" class="mj-win-star-img" alt="">' +
                 '</div>' +
-                '<div class="mj-win-sub">' + info.spec.chapter.npcName + ' đã gom được Vàng &amp; Thẻ cho khu trại!</div>' +
                 '<div class="mj-win-rewards">' +
-                    '<div class="mj-win-chip"><img src="assets/images_webp/ui/icon_glod.webp" alt="Vàng"><span>+' + info.totalGold.toLocaleString('vi-VN') + '</span></div>' +
                     '<div class="mj-win-chip is-card-chip"><img src="assets/images_webp/mahjong/icon_mj_pairs.webp" alt="Thẻ"><span>+' + cardsVal.toLocaleString('vi-VN') + '</span></div>' +
                     (info.totalGems > 0 ? '<div class="mj-win-chip"><img src="assets/images_webp/ui/icon_ruby.webp" alt="Kim cương"><span>+' + info.totalGems + '</span></div>' : '') +
                 '</div>' +
-                perfHtml +
-                rareGemHtml +
-                cozyHtml +
-                trophyMilestoneHtml +
                 '<div class="mj-win-meta">' +
                     '<span><img src="assets/images_webp/mahjong/icon_mj_clock.webp" alt=""> ' + formatSec(info.elapsedSec) + '</span>' +
                     '<span><img src="assets/images_webp/mahjong/icon_mj_flame.webp" alt=""> Combo ×' + info.maxCombo + '</span>' +
-                    (info.winStreak >= 2 ? ('<span><img src="assets/images_webp/mahjong/icon_mj_flame.webp" alt=""> Chuỗi ' + info.winStreak + (info.nextStreakBonusPairs > 0 ? (' (+' + info.nextStreakBonusPairs + '×3)') : '') + '</span>') : '') +
+                    (info.winStreak >= 2 ? ('<span><img src="assets/images_webp/mahjong/icon_mj_flame.webp" alt=""> Chuỗi ×' + info.winStreak + '</span>') : '') +
                 '</div>' +
-                unlockedHtml +
+                trophyMilestoneHtml +
                 '<div class="mj-win-actions-stack">' +
-                    '<button type="button" class="btn-3s btn-orange size-44 mj-win-wide-btn" id="btn-mj-win-x2">QC Nhân Đôi (+' + info.totalGold.toLocaleString('vi-VN') + ' Vàng · +' + cardsVal.toLocaleString('vi-VN') + ' Thẻ)</button>' +
+                    '<button type="button" class="btn-3s btn-orange size-44 mj-win-wide-btn" id="btn-mj-win-x2">QC Nhân Đôi (+' + cardsVal.toLocaleString('vi-VN') + ' Thẻ)</button>' +
                     '<div class="mj-win-btn-row">' +
-                        '<button type="button" class="btn-3s btn-blue size-44 mj-win-half-btn" id="btn-mj-win-camp">' + (hasReadyToBuy ? 'Mua & Trang bị' : 'Về Trại') + '</button>' +
+                        '<button type="button" class="btn-3s btn-blue size-44 mj-win-half-btn" id="btn-mj-win-camp">Về Trại</button>' +
                         '<button type="button" class="btn-3s btn-green size-44 mj-win-half-btn" id="btn-mj-win-next">Màn tiếp</button>' +
                     '</div>' +
                 '</div>' +
             '</div>';
 
-        var overlay = createModal(html, 'mj-win-modal kem-wood-modal', titleStr);
+        var overlay = createModal(html, 'mj-win-modal kem-wood-modal no-close-modal', titleStr);
         var btnX2 = overlay.querySelector('#btn-mj-win-x2');
         var btnCamp = overlay.querySelector('#btn-mj-win-camp');
         var btnNext = overlay.querySelector('#btn-mj-win-next');
@@ -2345,9 +2502,7 @@
                 if (e) e.stopPropagation();
                 if (btnX2.disabled) return;
                 if (typeof simulateWatchAd === 'function') {
-                    simulateWatchAd('Nhân Đôi Thưởng (+' + info.totalGold.toLocaleString('vi-VN') + ' Vàng · +' + cardsVal.toLocaleString('vi-VN') + ' Thẻ)', function () {
-                        playerCoins += info.totalGold;
-                        SAVE.coins = playerCoins;
+                    simulateWatchAd('Nhân Đôi Thưởng (+' + cardsVal.toLocaleString('vi-VN') + ' Thẻ)', function () {
                         if (cardsVal > 0 && typeof window.advanceCampQuestCards === 'function') {
                             window.advanceCampQuestCards(cardsVal, { silentFly: true });
                         }
@@ -2355,16 +2510,12 @@
                         updateUIStats();
                         syncCenterGoldImmediate();
                         playSound('coin');
-                        spawnFlyingCurrency(btnX2, 'gold', Math.min(90, info.totalGold));
+                        spawnFlyingCurrency(btnX2, 'cards', cardsVal);
                         btnX2.disabled = true;
                         btnX2.classList.remove('btn-orange');
                         btnX2.classList.add('btn-gray');
                         var txtSpan = btnX2.querySelector('.btn-3s-text');
-                        if (txtSpan) txtSpan.textContent = 'Đã nhận ×2 Vàng & Thẻ!';
-                        if (btnCamp && typeof window.getCompletedUnequippedCampItems === 'function' && window.getCompletedUnequippedCampItems().length > 0) {
-                            var campTxt = btnCamp.querySelector('.btn-3s-text');
-                            if (campTxt) campTxt.textContent = 'Mua & Trang bị';
-                        }
+                        if (txtSpan) txtSpan.textContent = 'Đã nhận ×2 Thẻ!';
                     });
                 }
             };
@@ -2373,15 +2524,11 @@
         if (btnCamp) {
             btnCamp.onclick = function (e) {
                 if (e) e.stopPropagation();
-                var openDecorAfter = (typeof window.getCompletedUnequippedCampItems === 'function' && window.getCompletedUnequippedCampItems().length > 0);
                 closeModal();
                 if (typeof openMyCamp === 'function') {
                     openMyCamp({
                         onSwapped: function () {
                             startMahjongLevel(ensureMahjongSave().level, false);
-                            if (openDecorAfter && typeof openCampItemsModal === 'function') {
-                                setTimeout(function () { openCampItemsModal(); }, 340);
-                            }
                         }
                     });
                 } else {
@@ -2402,7 +2549,128 @@
     // -------------------------------------------------------------------------
     // 11. KHỞI TẠO MÀN CHƠI & 4 NÚT TRỢ GIÚP (LÙI, XÁO, GỢI Ý, SOI MỞ)
     // -------------------------------------------------------------------------
-    function startMahjongLevel(lvNum, isDaily) {
+    // Lưu / Khôi phục bố cục & trạng thái bàn đang chơi để tải lại trang KHÔNG bị đảo quân (chỉ đổi khi nhấn Xáo thẻ)
+    function findKindById(kindId) {
+        if (!kindId) return null;
+        for (var i = 0; i < TILE_POOL.length; i++) {
+            if (TILE_POOL[i].id === kindId) return TILE_POOL[i];
+        }
+        return null;
+    }
+
+    function saveActiveBoardState(immediate) {
+        if (!currentSpec || !Array.isArray(tiles) || !tiles.length || levelCompletedFlag) return;
+        var activeLeft = 0;
+        for (var i = 0; i < tiles.length; i++) {
+            if (!tiles[i].removed) activeLeft++;
+        }
+        if (activeLeft <= 0) return;
+        var mSave = ensureMahjongSave();
+        mSave.savedBoard = {
+            level: currentSpec.level,
+            isDaily: !!currentSpec.isDaily,
+            dailyKey: currentSpec.isDaily ? ((typeof todayKey === 'function') ? todayKey() : '') : '',
+            layoutName: currentSpec.subtitle || '',
+            tiles: tiles.map(function (t) {
+                return {
+                    id: t.id,
+                    x: t.x,
+                    y: t.y,
+                    z: t.z,
+                    kindId: t.kind ? t.kind.id : '',
+                    isGold: !!t.isGold,
+                    removed: !!t.removed,
+                    revealedLocked: !!t.revealedLocked
+                };
+            }),
+            history: historyStack.map(function (h) {
+                return {
+                    aId: h.a ? h.a.id : '',
+                    bId: h.b ? h.b.id : '',
+                    gain: h.gain || 0,
+                    cardsGain: h.cardsGain || 1
+                };
+            }),
+            levelGoldEarned: levelGoldEarned || 0,
+            levelCardsEarned: levelCardsEarned || 0,
+            levelComboGemsEarned: levelComboGemsEarned || 0,
+            maxCombo: maxCombo || 1,
+            comboGem6Claimed: !!comboGem6Claimed,
+            comboGem8Claimed: !!comboGem8Claimed,
+            elapsedSec: Math.max(0, Math.floor((Date.now() - (startTs || Date.now())) / 1000))
+        };
+        if (typeof saveGame === 'function') saveGame(!!immediate);
+    }
+
+    function clearActiveBoardState() {
+        var mSave = ensureMahjongSave();
+        if (mSave && mSave.savedBoard) {
+            mSave.savedBoard = null;
+        }
+    }
+
+    function tryRestoreSavedBoard(spec) {
+        var mSave = ensureMahjongSave();
+        var sb = mSave ? mSave.savedBoard : null;
+        if (!sb || typeof sb !== 'object' || !Array.isArray(sb.tiles) || !sb.tiles.length) return false;
+        if (sb.level !== spec.level || !!sb.isDaily !== !!spec.isDaily) return false;
+        if (spec.isDaily) {
+            var curDay = (typeof todayKey === 'function') ? todayKey() : '';
+            if (sb.dailyKey !== curDay) return false;
+        }
+        if (sb.tiles.length !== spec.coords.length) return false;
+
+        var restoredTiles = [];
+        var byId = {};
+        var activeCount = 0;
+        for (var i = 0; i < sb.tiles.length; i++) {
+            var st = sb.tiles[i];
+            var kindObj = findKindById(st && st.kindId);
+            if (!st || !kindObj) return false;
+            var obj = {
+                id: st.id || ('t_' + i),
+                x: Number(st.x),
+                y: Number(st.y),
+                z: Number(st.z),
+                kind: kindObj,
+                isGold: !!st.isGold,
+                removed: !!st.removed,
+                revealedLocked: !!st.revealedLocked,
+                el: null
+            };
+            if (!obj.removed) activeCount++;
+            restoredTiles.push(obj);
+            byId[obj.id] = obj;
+        }
+        if (activeCount < 2 || (activeCount % 2) !== 0) return false;
+
+        tiles = restoredTiles;
+        historyStack = [];
+        if (Array.isArray(sb.history)) {
+            sb.history.forEach(function (h) {
+                if (h && byId[h.aId] && byId[h.bId]) {
+                    historyStack.push({
+                        a: byId[h.aId],
+                        b: byId[h.bId],
+                        gain: Number(h.gain) || 0,
+                        cardsGain: Number(h.cardsGain) || 1
+                    });
+                }
+            });
+        }
+        levelGoldEarned = Number(sb.levelGoldEarned) || 0;
+        levelCardsEarned = Number(sb.levelCardsEarned) || 0;
+        levelComboGemsEarned = Number(sb.levelComboGemsEarned) || 0;
+        maxCombo = Math.max(1, Number(sb.maxCombo) || 1);
+        comboGem6Claimed = !!sb.comboGem6Claimed;
+        comboGem8Claimed = !!sb.comboGem8Claimed;
+        var prevSec = Math.max(0, Number(sb.elapsedSec) || 0);
+        startTs = Date.now() - prevSec * 1000;
+        return true;
+    }
+
+    function startMahjongLevel(lvNum, isDaily, startOpts) {
+        startOpts = startOpts || {};
         var mSave = ensureMahjongSave();
         var targetLv = Math.max(1, parseInt(lvNum, 10) || mSave.level || 1);
         currentSpec = getLevelSpec(targetLv, !!isDaily);
@@ -2414,11 +2682,14 @@
         deadlockDiagCache = null;
         showTacticalBannerTip('', 0);
         clearIdleGentleHint();
-        comboCount = 0;
+        breakComboChain();
         maxCombo = 1;
         lastMatchTs = 0;
+        comboGem6Claimed = false;
+        comboGem8Claimed = false;
         levelGoldEarned = 0;
         levelCardsEarned = 0;
+        levelComboGemsEarned = 0;
 
         hideComboBanner();
         syncCenterGoldImmediate();
@@ -2428,49 +2699,54 @@
         setCompanionPet(petToShow);
         startCompanionLoop();
 
-        var rng = currentSpec.seed ? createSeededRng(currentSpec.seed) : Math.random;
-        // Mở rộng dải icon mượt theo cấp màn để Màn 4+ có độ đa dạng cao, tránh lặp icon quá nhiều
-        var maxPoolLen = Math.min(TILE_POOL.length, Math.max(currentSpec.kindCount + 2, 10 + currentSpec.chapter.id * 5));
-        var poolSlice = TILE_POOL.slice(0, Math.min(TILE_POOL.length, maxPoolLen));
-        var pickedKinds = shuffleArr(poolSlice.slice(), rng).slice(0, currentSpec.kindCount);
+        var didRestore = !startOpts.forceNew && tryRestoreSavedBoard(currentSpec);
+        if (!didRestore) {
+            var rng = currentSpec.seed ? createSeededRng(currentSpec.seed) : Math.random;
+            // Mở rộng dải icon mượt theo cấp màn để Màn 4+ có độ đa dạng cao, tránh lặp icon quá nhiều
+            var maxPoolLen = Math.min(TILE_POOL.length, Math.max(currentSpec.kindCount + 2, 10 + currentSpec.chapter.id * 5));
+            var poolSlice = TILE_POOL.slice(0, Math.min(TILE_POOL.length, maxPoolLen));
+            var pickedKinds = shuffleArr(poolSlice.slice(), rng).slice(0, currentSpec.kindCount);
 
-        tiles = currentSpec.coords.map(function (c, idx) {
-            return {
-                id: 't_' + idx,
-                x: c[0],
-                y: c[1],
-                z: c[2],
-                kind: null,
-                isGold: false,
-                removed: false,
-                el: null
-            };
-        });
-        var assignedOk = assignSolvableKinds(tiles, pickedKinds, currentSpec.goldPairs, rng, {
-            difficulty: currentSpec.difficulty,
-            targetOpenMin: currentSpec.targetOpenMin,
-            targetOpenMax: currentSpec.targetOpenMax
-        });
-        if (!assignedOk) {
-            assignedOk = assignSolvableKinds(tiles, pickedKinds, currentSpec.goldPairs, Math.random, {
-                difficulty: 0.1,
-                targetOpenMin: 1,
-                targetOpenMax: 6
+            tiles = currentSpec.coords.map(function (c, idx) {
+                return {
+                    id: 't_' + idx,
+                    x: c[0],
+                    y: c[1],
+                    z: c[2],
+                    kind: null,
+                    isGold: false,
+                    removed: false,
+                    revealedLocked: false,
+                    el: null
+                };
+            });
+            var assignedOk = assignSolvableKinds(tiles, pickedKinds, currentSpec.goldPairs, rng, {
+                difficulty: currentSpec.difficulty,
+                targetOpenMin: currentSpec.targetOpenMin,
+                targetOpenMax: currentSpec.targetOpenMax
             });
             if (!assignedOk) {
-                flattenTilesToSolvableGrid(tiles);
-                assignSolvableKinds(tiles, pickedKinds, currentSpec.goldPairs, Math.random, {
+                assignedOk = assignSolvableKinds(tiles, pickedKinds, currentSpec.goldPairs, Math.random, {
                     difficulty: 0.1,
                     targetOpenMin: 1,
                     targetOpenMax: 6
                 });
+                if (!assignedOk) {
+                    flattenTilesToSolvableGrid(tiles);
+                    assignSolvableKinds(tiles, pickedKinds, currentSpec.goldPairs, Math.random, {
+                        difficulty: 0.1,
+                        targetOpenMin: 1,
+                        targetOpenMax: 6
+                    });
+                }
             }
+            startTs = Date.now();
+            saveActiveBoardState(true);
         }
 
-        startTs = Date.now();
         clearInterval(timerHandle);
         var timeEl = document.getElementById('mj-timer-val');
-        if (timeEl) timeEl.textContent = '00:00';
+        if (timeEl) timeEl.textContent = formatSec(Math.max(0, Math.floor((Date.now() - startTs) / 1000)));
         timerHandle = setInterval(function () {
             if (levelCompletedFlag) return;
             var campScreen = document.getElementById('my-camp-screen');
@@ -2481,7 +2757,7 @@
 
         cheerCompanion(currentSpec.isDaily ? 'Thử thách hôm nay thưởng 5 Kim Cương!' : currentSpec.chapter.greeting, false);
         renderMahjongBoard();
-        if (!currentSpec.isDaily) {
+        if (!currentSpec.isDaily && !didRestore) {
             maybeShowChapterTransitionCard(currentSpec.chapter);
         }
     }
@@ -2544,10 +2820,13 @@
                     exactPairs: exactPairs
                 });
             }
+            active.forEach(function (t) { t.revealedLocked = false; });
             selectedTile = null;
             hintPairIds = [];
             deadlockDiagCache = null;
+            breakComboChain();
             showTacticalBannerTip('', 0);
+            saveActiveBoardState(true);
             if (typeof playSound === 'function') playSound('shuffle');
             cheerCompanion('Xáo mới rồi, dễ nhìn hơn hẳn!', false);
             renderMahjongBoard();
@@ -2567,18 +2846,21 @@
             var last = historyStack.pop();
             last.a.removed = false;
             last.b.removed = false;
+            last.a.revealedLocked = false;
+            last.b.revealedLocked = false;
             levelGoldEarned = Math.max(0, levelGoldEarned - last.gain);
             levelCardsEarned = Math.max(0, levelCardsEarned - (last.cardsGain || 1));
             playerCoins = Math.max(0, (playerCoins || 0) - last.gain);
             if (typeof SAVE !== 'undefined' && SAVE) SAVE.coins = playerCoins;
             if (typeof window.rollbackCampQuestCards === 'function') window.rollbackCampQuestCards(last.cardsGain || 1);
-            if (typeof saveGame === 'function') saveGame();
+            saveActiveBoardState(true);
             if (typeof updateUIStats === 'function') updateUIStats();
             syncCenterGoldImmediate();
             selectedTile = null;
             hintPairIds = [];
             deadlockDiagCache = null;
-            if (typeof playSound === 'function') playSound('select');
+            breakComboChain();
+            if (typeof playSound === 'function') playSound('click');
             renderMahjongBoard();
         });
     }
@@ -2606,7 +2888,7 @@
     function doToggleTorch(btnEl) {
         torchOn = !torchOn;
         if (btnEl) btnEl.classList.toggle('is-active', torchOn);
-        if (typeof playSound === 'function') playSound('select');
+        if (typeof playSound === 'function') playSound('click');
         renderMahjongBoard();
     }
 
@@ -2643,6 +2925,7 @@
 
         if (btnMyCamp) {
             btnMyCamp.onclick = function () {
+                breakComboChain();
                 if (typeof openMyCamp === 'function') openMyCamp();
             };
         }
@@ -2687,7 +2970,7 @@
                         startMahjongLevel(lv, false);
                     },
                     onRestartLevel: function () {
-                        startMahjongLevel(currentSpec ? currentSpec.level : 1, !!(currentSpec && currentSpec.isDaily));
+                        startMahjongLevel(currentSpec ? currentSpec.level : 1, !!(currentSpec && currentSpec.isDaily), { forceNew: true });
                     },
                     onCloudRestore: function () {
                         playerCoins = SAVE.coins || 0;
@@ -2705,7 +2988,7 @@
                         updateDailyPassUI();
                         updateStarChestUI();
                         if (typeof window.updateCampQuestProgressUI === 'function') window.updateCampQuestProgressUI();
-                        startMahjongLevel(1, false);
+                        startMahjongLevel(1, false, { forceNew: true });
                         if (typeof openMyCamp === 'function') openMyCamp({ isInitialBoot: true, silent: true });
                         if (typeof renderMyCampScene === 'function') renderMyCampScene();
                         showToast('Đã đặt lại dữ liệu ban đầu!');
@@ -2746,7 +3029,7 @@
                         if (typeof updateDevToolVisibility === 'function') updateDevToolVisibility();
                     }
                     playSound('win');
-                    showToast(nextState ? 'Đã BẬT công cụ Test!' : 'Đã TẮT công cụ Test!');
+                    showToast(nextState ? 'Đã BẬT công cụ Test (+1.000 Kim Cương)!' : 'Đã TẮT công cụ Test!');
                     return;
                 }
                 singleTimer = setTimeout(function () {
@@ -2808,7 +3091,22 @@
         if (typeof ONBOARDING !== 'undefined' && typeof ONBOARDING.applyVisibility === 'function') {
             ONBOARDING.applyVisibility();
         }
-        if (typeof openMyCamp === 'function') {
+        // Khôi phục đúng màn hình người chơi đang đứng trước khi tải lại (không ép quay về Trại Của Tôi)
+        var savedScreen = (typeof getLastActiveScreen === 'function')
+            ? getLastActiveScreen()
+            : ((typeof SAVE !== 'undefined' && SAVE && SAVE.lastActiveScreen === 'mahjong') ? 'mahjong' : 'camp');
+        var needIntroStory = (typeof ONBOARDING !== 'undefined' && typeof ONBOARDING.ensureState === 'function')
+            ? !ONBOARDING.ensureState().introStorySeen
+            : false;
+        if (savedScreen === 'mahjong' && !needIntroStory) {
+            if (typeof closeMyCamp === 'function') {
+                closeMyCamp({ isInitialBoot: true, instant: true, silent: true });
+            } else {
+                var campElBoot = document.getElementById('my-camp-screen');
+                if (campElBoot) campElBoot.style.display = 'none';
+                document.body.classList.add('is-mahjong-active');
+            }
+        } else if (typeof openMyCamp === 'function') {
             openMyCamp({ isInitialBoot: true, silent: true });
         }
         if (typeof enhanceAll3sButtons === 'function') {
