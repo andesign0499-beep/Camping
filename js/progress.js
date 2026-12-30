@@ -111,12 +111,15 @@ function defaultSave() {
         activePet: 'character01',
         ownedLocations: ['loc_dongdo'],
         activeLocation: 'loc_dongdo',
+        activeCampChapter: 1,
+        unlockedCampChapters: [1],
         ownedDecors: [],
         activeDecors: [],
         campItems: [],
         campItemsMigrated: false,
         campQuestProgress: 0,
         campPendingEquip: [],
+        campPendingReveal: [],
         myCampEquipped: {},
         myCampUnequipped: {},
         myCampManualEquipped: {},
@@ -237,6 +240,7 @@ function loadSave() {
             if (typeof s.cards !== 'number' || !isFinite(s.cards) || s.cards < 0) s.cards = 0;
             if (typeof s.campQuestProgress !== 'number' || !isFinite(s.campQuestProgress) || s.campQuestProgress < 0) s.campQuestProgress = 0;
             if (!Array.isArray(s.campPendingEquip)) s.campPendingEquip = [];
+            if (!Array.isArray(s.campPendingReveal)) s.campPendingReveal = [];
             if (!s.npcQuestCursor || typeof s.npcQuestCursor !== 'object') s.npcQuestCursor = {};
             if (!Array.isArray(s.allHistoricalOrderedItems)) s.allHistoricalOrderedItems = [];
             if (Array.isArray(s.slot1CompletedIds)) {
@@ -276,6 +280,9 @@ function loadSave() {
             s.ownedLocations = s.ownedLocations.filter(function (id) { return id !== 'loc_doibu'; });
             if (!s.ownedLocations.includes('loc_dongdo')) s.ownedLocations.unshift('loc_dongdo');
             if (!s.activeLocation || s.activeLocation === 'loc_doibu') s.activeLocation = 'loc_dongdo';
+            if (typeof s.activeCampChapter !== 'number' || s.activeCampChapter < 1) s.activeCampChapter = 1;
+            if (!Array.isArray(s.unlockedCampChapters) || !s.unlockedCampChapters.length) s.unlockedCampChapters = [1];
+            if (s.unlockedCampChapters.indexOf(1) === -1) s.unlockedCampChapters.unshift(1);
             if (!Array.isArray(s.ownedDecors)) s.ownedDecors = [];
             if (!Array.isArray(s.activeDecors)) s.activeDecors = s.ownedDecors.slice();
             if (!Array.isArray(s.campItems)) s.campItems = [];

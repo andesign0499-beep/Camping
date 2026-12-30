@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=13.76">
+    <link rel="stylesheet" href="css/style.css?v=13.79">
 </head>
 <body>
     <div id="game-app">
@@ -289,6 +289,7 @@
 
                 <button id="btn-my-camp" class="mycamp-play-icon-btn mj-back-camp-btn btn-mycamp-ui" type="button" title="Quay lại Trại Của Tôi">
                     <img src="assets/images_webp/mahjong/icon_back_camp.webp?v=13.16" alt="Về Trại">
+                    <span id="mj-mycamp-reveal-badge" class="ui-count-badge mj-mycamp-reveal-badge" style="display:none;">1</span>
                 </button>
             </footer>
         </section>
@@ -316,6 +317,9 @@
             <!-- LỚP GRADIENT OVERLAY ĐÈ LÊN 20% PHÍA DƯỚI HÒN ĐẢO (POINTER-EVENTS: NONE) -->
             <div id="mycamp-gradient-overlay" class="mycamp-gradient-overlay"></div>
 
+            <!-- NHÃN THÔNG BÁO CHƯƠNG MỚI (HIỆN KHI ĐANG XEM CHƯƠNG 2+ COMING SOON) -->
+            <div id="mycamp-chapter-banner" class="mycamp-chapter-banner" style="display:none;"></div>
+
             <!-- CỤM CÔNG CỤ PHẢI Ở MÀN HÌNH HOME (TRẠI CỦA TÔI): RƯƠNG CẤP ĐỘ · ĐIỂM DANH 7 NGÀY -->
             <div class="mycamp-right-tools">
                 <button id="btn-mycamp-level-chest" class="mycamp-level-chest-btn" type="button" title="Rương thưởng cấp độ" aria-label="Rương thưởng cấp độ">
@@ -333,9 +337,15 @@
             <!-- CỤM NÚT ĐÁY MÀN HÌNH "TRẠI CỦA BẠN": TRÁI (SHOP, CẨM NANG, ĐỔI ĐỒ TRẠI) — PHẢI (PLAY TIA CHỚP) -->
             <div class="mycamp-bottom-actions">
                 <div class="mycamp-left-btns">
-                    <button id="btn-camp" class="round-ui-btn mycamp-round-btn" type="button" title="Cửa Hàng (Điểm đến & Thú cưng)">
+                    <button id="btn-camp" class="round-ui-btn mycamp-round-btn" type="button" title="Cửa Hàng (Thú cưng & Trang trí)">
                         <span class="round-ui-bg" aria-hidden="true"></span>
                         <img src="assets/images_webp/ui/icon_shop.webp" class="round-ui-icon" alt="Cửa hàng">
+                    </button>
+
+                    <button id="btn-camp-journey" class="round-ui-btn mycamp-round-btn" type="button" title="Hành trình cắm trại (Chọn Chương & Bản đồ)">
+                        <span class="round-ui-bg" aria-hidden="true"></span>
+                        <img src="assets/images_webp/ui/icon_camp_journey.webp?v=13.79" class="round-ui-icon" alt="Hành trình cắm trại">
+                        <span id="camp-journey-badge" class="ui-count-badge" style="display:none;">!</span>
                     </button>
 
                     <button id="btn-book" class="round-ui-btn mycamp-round-btn" type="button" title="Cẩm Nang Vật Phẩm (Nhận thưởng mở khóa)">
@@ -379,12 +389,12 @@
     <script defer src="js/i18n.js?v=13.00"></script>
     <script defer src="js/config.js?v=13.76"></script>
     <script defer src="js/data.js?v=13.24"></script>
-    <script defer src="js/progress.js?v=13.76"></script>
+    <script defer src="js/progress.js?v=13.79"></script></script>
     <script defer src="js/firebase-sync.js?v=13.00"></script>
     <script defer src="js/mycamp_config.js?v=13.32"></script>
     <script defer src="js/visual_fx.js?v=13.28"></script>
     <script defer src="js/core_shared.js?v=13.77"></script>
-    <script defer src="js/camp.js?v=13.77"></script>
+    <script defer src="js/camp.js?v=13.80"></script></script>
     <script defer src="js/onboarding.js?v=13.05"></script>
     <script defer src="js/mahjong.js?v=13.77"></script>
     <script defer src="js/test_tool.js?v=13.77"></script>

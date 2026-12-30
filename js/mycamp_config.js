@@ -1001,7 +1001,7 @@ var MYCAMP_CONFIG = {
             top: 245,                // Tọa độ dọc cột đèn (px)   - BẠN CHỦ ĐỘNG SỬA TẠI ĐÂY
             width: 24,               // Chiều rộng cột đèn (px)   - BẠN CHỦ ĐỘNG SỬA TẠI ĐÂY
             height: 'auto',
-            zIndex: 24
+            zIndex: 5
         },
         {
             id: 'slot-lamp',
@@ -1012,7 +1012,7 @@ var MYCAMP_CONFIG = {
             top: 254,                // Tọa độ dọc đèn treo (px)   - BẠN CHỦ ĐỘNG SỬA TẠI ĐÂY
             width: 26,               // Chiều rộng đèn treo (px)   - BẠN CHỦ ĐỘNG SỬA TẠI ĐÂY
             height: 'auto',
-            zIndex: 23
+            zIndex: 6
         },
         {
             id: 'caugo',
