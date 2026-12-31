@@ -1604,13 +1604,14 @@
         initOrUpdateCampPixiEffects();
 
         var eq = (typeof SAVE !== 'undefined' && SAVE && SAVE.myCampEquipped) ? SAVE.myCampEquipped : {};
-        var slots = ['tent', 'table', 'chair1', 'chair2', 'stove', 'lamp'];
+        var slots = ['tent', 'table', 'chair1', 'chair2', 'stove', 'lamp', 'drink1', 'drink2', 'flower'];
         var droppedAny = false;
 
         if (forceDropSlotKey) {
             var forcedList = Array.isArray(forceDropSlotKey)
                 ? forceDropSlotKey
-                : (forceDropSlotKey === 'chair' ? ['chair1', 'chair2'] : [forceDropSlotKey]);
+                : (forceDropSlotKey === 'chair' ? ['chair1', 'chair2']
+                    : (forceDropSlotKey === 'drink' ? ['drink1', 'drink2'] : [forceDropSlotKey]));
             forcedList.forEach(function (sk) {
                 if (sk) {
                     gsapDropCampItemOnIsland(sk);

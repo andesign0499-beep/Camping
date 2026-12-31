@@ -64,7 +64,20 @@ var KHUTRAI_ITEMS = {
     'congcu_lv9':  { type: 'lamp', path: 'assets/images_webp/items_khutrai/congcu_lv9.webp',  name: 'Đèn Măng-Xông Rêu' },
     'congcu_lv10': { type: 'lamp', path: 'assets/images_webp/items_khutrai/congcu_lv10.webp', name: 'Đèn Chụp Bạc' },
     'congcu_lv11': { type: 'lamp', path: 'assets/images_webp/items_khutrai/congcu_lv11.webp', name: 'Đèn Đồng Vàng' },
-    'congcu_lv12': { type: 'lamp', path: 'assets/images_webp/items_khutrai/congcu_lv12.webp', name: 'Đèn Hoàng Gia' }
+    'congcu_lv12': { type: 'lamp', path: 'assets/images_webp/items_khutrai/congcu_lv12.webp', name: 'Đèn Hoàng Gia' },
+
+    // --- ĐỒ UỐNG ĐẶT TRÊN BÀN (DRINK: 2 LY ĐỒNG BỘ) ---
+    'cafe_lv5':    { type: 'drink',  path: 'assets/images_webp/items_khutrai/cafe_lv5.webp',  name: 'Cốc Cà Phê Đỏ' },
+    'cafe_lv6':    { type: 'drink',  path: 'assets/images_webp/items_khutrai/cafe_lv6.webp',  name: 'Cà Phê Trứng Kem' },
+    'cafe_lv7':    { type: 'drink',  path: 'assets/images_webp/items_khutrai/cafe_lv7.webp',  name: 'Cà Phê Đá' },
+    'cafe_lv8':    { type: 'drink',  path: 'assets/images_webp/items_khutrai/cafe_lv8.webp',  name: 'Bạc Xỉu Đá' },
+    'cafe_lv9':    { type: 'drink',  path: 'assets/images_webp/items_khutrai/cafe_lv9.webp',  name: 'Trà Trái Cây Nhiệt Đới' },
+
+    // --- LỌ HOA ĐẶT TRÊN BÀN (FLOWER) ---
+    'hoa_lv5':     { type: 'flower', path: 'assets/images_webp/items_khutrai/hoa_lv5.webp',   name: 'Lọ Hoa Cúc Trắng' },
+    'hoa_lv6':     { type: 'flower', path: 'assets/images_webp/items_khutrai/hoa_lv6.webp',   name: 'Lọ Hoa Oải Hương' },
+    'hoa_lv7':     { type: 'flower', path: 'assets/images_webp/items_khutrai/hoa_lv7.webp',   name: 'Lọ Hoa Mao Lương' },
+    'hoa_lv8':     { type: 'flower', path: 'assets/images_webp/items_khutrai/hoa_lv8.webp',   name: 'Bình Hoa Dã Ngoại' }
 };
 
 // 2. CẤU HÌNH SÂN KHẤU, ẢNH NỀN, THAO TÁC KÉO/ZOOM & VỊ TRÍ ITEM
@@ -1105,6 +1118,39 @@ var MYCAMP_CONFIG = {
             height: 75,
             zIndex: 16,
             fit: 'contain'
+        },
+        {
+            id: 'slot-drink1',
+            name: 'Đồ uống trên bàn (Ly trái)',
+            type: 'slot',
+            slotKey: 'drink1',
+            left: 249,
+            top: 380,
+            width: 20,
+            height: 'auto',
+            zIndex: 17
+        },
+        {
+            id: 'slot-drink2',
+            name: 'Đồ uống trên bàn (Ly giữa)',
+            type: 'slot',
+            slotKey: 'drink2',
+            left: 265,
+            top: 372,
+            width: 20,
+            height: 'auto',
+            zIndex: 17
+        },
+        {
+            id: 'slot-flower',
+            name: 'Lọ hoa đặt trên bàn (Bên phải)',
+            type: 'slot',
+            slotKey: 'flower',
+            left: 281,
+            top: 374,
+            width: 24,
+            height: 'auto',
+            zIndex: 17
         },
         {
             id: 'slot-stove',

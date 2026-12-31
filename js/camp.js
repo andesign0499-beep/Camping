@@ -393,7 +393,16 @@ if (typeof KHUTRAI_ITEMS === 'undefined') {
         'congcu_lv9':  { type: 'lamp', path: 'assets/images_webp/items_khutrai/congcu_lv9.webp',  name: 'Đèn Măng-Xông Rêu' },
         'congcu_lv10': { type: 'lamp', path: 'assets/images_webp/items_khutrai/congcu_lv10.webp', name: 'Đèn Chụp Bạc' },
         'congcu_lv11': { type: 'lamp', path: 'assets/images_webp/items_khutrai/congcu_lv11.webp', name: 'Đèn Đồng Vàng' },
-        'congcu_lv12': { type: 'lamp', path: 'assets/images_webp/items_khutrai/congcu_lv12.webp', name: 'Đèn Hoàng Gia' }
+        'congcu_lv12': { type: 'lamp', path: 'assets/images_webp/items_khutrai/congcu_lv12.webp', name: 'Đèn Hoàng Gia' },
+        'cafe_lv5':    { type: 'drink',  path: 'assets/images_webp/items_khutrai/cafe_lv5.webp',  name: 'Cốc Cà Phê Đỏ' },
+        'cafe_lv6':    { type: 'drink',  path: 'assets/images_webp/items_khutrai/cafe_lv6.webp',  name: 'Cà Phê Trứng Kem' },
+        'cafe_lv7':    { type: 'drink',  path: 'assets/images_webp/items_khutrai/cafe_lv7.webp',  name: 'Cà Phê Đá' },
+        'cafe_lv8':    { type: 'drink',  path: 'assets/images_webp/items_khutrai/cafe_lv8.webp',  name: 'Bạc Xỉu Đá' },
+        'cafe_lv9':    { type: 'drink',  path: 'assets/images_webp/items_khutrai/cafe_lv9.webp',  name: 'Trà Trái Cây Nhiệt Đới' },
+        'hoa_lv5':     { type: 'flower', path: 'assets/images_webp/items_khutrai/hoa_lv5.webp',   name: 'Lọ Hoa Cúc Trắng' },
+        'hoa_lv6':     { type: 'flower', path: 'assets/images_webp/items_khutrai/hoa_lv6.webp',   name: 'Lọ Hoa Oải Hương' },
+        'hoa_lv7':     { type: 'flower', path: 'assets/images_webp/items_khutrai/hoa_lv7.webp',   name: 'Lọ Hoa Mao Lương' },
+        'hoa_lv8':     { type: 'flower', path: 'assets/images_webp/items_khutrai/hoa_lv8.webp',   name: 'Bình Hoa Dã Ngoại' }
     };
 }
 
@@ -487,7 +496,7 @@ function reconcileMyCampEquipped() {
     }
 
     var items = Array.isArray(SAVE.campItems) ? SAVE.campItems : [];
-    var nonChairSlots = ['tent', 'table', 'stove', 'lamp'];
+    var nonChairSlots = ['tent', 'table', 'stove', 'lamp', 'drink', 'flower'];
     var usedUids = {};
 
     // Đảm bảo toàn bộ vật phẩm trong kho đều có uid duy nhất
@@ -557,6 +566,8 @@ function reconcileMyCampEquipped() {
         if (slot === 'table') return 'table';
         if (slot === 'stove') return 'stove';
         if (slot === 'lamp') return 'lamp';
+        if (slot === 'drink') return 'drink';
+        if (slot === 'flower') return 'flower';
         return null;
     }
 
@@ -715,6 +726,28 @@ function autoEquipIfSlotEmpty(itemObj, forceUpgrade) {
             if (typeof window !== 'undefined') window._pendingCampDropSlotKey = 'lamp';
             return true;
         }
+    } else if (type === 'drink') {
+        var curDrinkLv = getItemLv(eq.drink);
+        if (!eq.drink && !uneq.drink) {
+            eq.drink = entry;
+            if (typeof window !== 'undefined') window._pendingCampDropSlotKey = ['drink1', 'drink2'];
+            return true;
+        } else if (forceUpgrade || (!isManual && !uneq.drink && newLv > curDrinkLv)) {
+            eq.drink = entry;
+            if (typeof window !== 'undefined') window._pendingCampDropSlotKey = ['drink1', 'drink2'];
+            return true;
+        }
+    } else if (type === 'flower') {
+        var curFlowerLv = getItemLv(eq.flower);
+        if (!eq.flower && !uneq.flower) {
+            eq.flower = entry;
+            if (typeof window !== 'undefined') window._pendingCampDropSlotKey = 'flower';
+            return true;
+        } else if (forceUpgrade || (!isManual && !uneq.flower && newLv > curFlowerLv)) {
+            eq.flower = entry;
+            if (typeof window !== 'undefined') window._pendingCampDropSlotKey = 'flower';
+            return true;
+        }
     } else if (type === 'chair') {
         // Chỉ tự động trang bị khi trong kho ĐÃ ĐỦ 2 CHIẾC GHẾ CÙNG LOẠI (để 2 ghế trên bãi trại luôn giống hệt nhau)
         var sameChairs = Array.isArray(SAVE.campItems)
@@ -771,7 +804,7 @@ function isItemEquippedInMyCamp(itemOrUid) {
     var uid = (typeof itemOrUid === 'object' && itemOrUid) ? itemOrUid.uid : itemOrUid;
     var id = (typeof itemOrUid === 'object' && itemOrUid) ? itemOrUid.id : null;
     var eq = SAVE.myCampEquipped;
-    var slots = ['tent', 'chair1', 'chair2', 'table', 'stove', 'lamp'];
+    var slots = ['tent', 'chair1', 'chair2', 'table', 'stove', 'lamp', 'drink', 'flower'];
 
     for (var i = 0; i < slots.length; i++) {
         var val = eq[slots[i]];
@@ -827,6 +860,14 @@ function equipItemInMyCamp(item) {
         eq.lamp = entry;
         SAVE.myCampUnequipped.lamp = false;
         if (typeof window !== 'undefined') window._pendingCampDropSlotKey = 'lamp';
+    } else if (type === 'drink') {
+        eq.drink = entry;
+        SAVE.myCampUnequipped.drink = false;
+        if (typeof window !== 'undefined') window._pendingCampDropSlotKey = ['drink1', 'drink2'];
+    } else if (type === 'flower') {
+        eq.flower = entry;
+        SAVE.myCampUnequipped.flower = false;
+        if (typeof window !== 'undefined') window._pendingCampDropSlotKey = 'flower';
     } else if (type === 'chair') {
         // Bắt buộc phải có đủ 2 chiếc ghế cùng loại trong kho mới cho phép trang bị cả cặp đồng bộ
         var sameChairList = Array.isArray(SAVE.campItems)
@@ -858,7 +899,7 @@ function unequipItemInMyCamp(itemOrUid) {
     var uid = (typeof itemOrUid === 'object' && itemOrUid) ? itemOrUid.uid : itemOrUid;
     var id = (typeof itemOrUid === 'object' && itemOrUid) ? itemOrUid.id : null;
     var eq = SAVE.myCampEquipped;
-    var slots = ['tent', 'chair1', 'chair2', 'table', 'stove', 'lamp'];
+    var slots = ['tent', 'chair1', 'chair2', 'table', 'stove', 'lamp', 'drink', 'flower'];
     var changed = false;
 
     slots.forEach(function (slot) {
@@ -1074,7 +1115,7 @@ var CAMP_JOURNEY_CHAPTERS = [
         name: 'Cao nguyên Lâm Viên',
         img: 'assets/images_webp/background/bg_hodongdo.webp',
         desc: 'Khu trại đầu tiên bên dòng suối thông cùng Golden.',
-        totalItems: 41,
+        totalItems: 50,
         isPlayable: true,
         isComingSoonItems: false,
         unlockReqPrevItems: 0
@@ -1089,7 +1130,7 @@ var CAMP_JOURNEY_CHAPTERS = [
         totalItems: 0,
         isPlayable: true,
         isComingSoonItems: true,
-        unlockReqPrevItems: 41
+        unlockReqPrevItems: 50
     },
     {
         id: 3,
@@ -1644,11 +1685,13 @@ function openCamp(highlightLevel, onBack, initialTab) {
 // ==========================================
 var KHUTRAI_BASE_PRICE_BY_LV = [0, 15, 30, 50, 80, 120, 180, 260, 380, 550, 800, 1150, 1600];
 var KHUTRAI_SHOP_GROUPS = [
-    { type: 'tent',  label: 'Lều',     title: 'Lều Trại (Lv.4 – Lv.12)' },
-    { type: 'table', label: 'Bàn',     title: 'Bàn Dã Ngoại (Lv.2 – Lv.12)' },
-    { type: 'chair', label: 'Ghế ×2',  title: 'Ghế Dã Ngoại · Bộ 2 chiếc (Lv.2 – Lv.12)' },
-    { type: 'stove', label: 'Bếp',     title: 'Bếp & Lửa Trại (Lv.4 – Lv.6)' },
-    { type: 'lamp',  label: 'Đèn',     title: 'Đèn Bão (Lv.6 – Lv.12)' }
+    { type: 'tent',   label: 'Lều',      title: 'Lều Trại (Lv.4 – Lv.12)' },
+    { type: 'table',  label: 'Bàn',      title: 'Bàn Dã Ngoại (Lv.2 – Lv.12)' },
+    { type: 'chair',  label: 'Ghế ×2',   title: 'Ghế Dã Ngoại · Bộ 2 chiếc (Lv.2 – Lv.12)' },
+    { type: 'drink',  label: 'Đồ uống',  title: 'Đồ Uống Trên Bàn (Lv.5 – Lv.9)' },
+    { type: 'flower', label: 'Lọ hoa',   title: 'Lọ Hoa Trên Bàn (Lv.5 – Lv.8)' },
+    { type: 'stove',  label: 'Bếp',      title: 'Bếp & Lửa Trại (Lv.4 – Lv.6)' },
+    { type: 'lamp',   label: 'Đèn',      title: 'Đèn Bão (Lv.6 – Lv.12)' }
 ];
 
 function getKhutraiItemLevel(itemId) {
@@ -1677,18 +1720,19 @@ function getCampEconomyScale(lvOverride) {
 }
 window.getCampEconomyScale = getCampEconomyScale;
 
-// Chuỗi nhiệm vụ tuyến tính 41 vật phẩm: Bàn -> Ghế -> Lều -> Bếp, xen kẽ Đèn (từ vòng 3 trở đi).
-// Thiết kế dạng mảng phẳng để sau này dễ dàng bổ sung nhánh vật phẩm mới chỉ bằng cách chèn itemId vào chuỗi!
+// Chuỗi nhiệm vụ tuyến tính 50 vật phẩm Chương 1: Bàn -> Ghế -> Đồ uống -> Lều -> Bếp -> Lọ hoa, xen kẽ Đèn (từ vòng 3).
 var CAMP_QUEST_SEQUENCE = [
-    // Vòng 1: Dựng đủ 4 món cốt lõi trên bãi cỏ trống
-    'ban_lv2', 'ghe_lv2', 'trai_lv4', 'bep_lv4',
-    // Vòng 2: Nâng cấp lần lượt cả 4 món
-    'ban_lv3', 'ghe_lv3', 'trai_lv5', 'bep_lv5',
-    // Vòng 3: Lửa Trại Rực Hồng & mở đầu chuỗi Đèn Bão
-    'ban_lv4', 'ghe_lv4', 'trai_lv6', 'bep_lv6', 'congcu_lv6',
-    // Vòng 4 -> 9: Luân phiên Bàn -> Ghế -> Lều -> Đèn tới Lv.12 Lều & Đèn
-    'ban_lv5', 'ghe_lv5', 'trai_lv7', 'congcu_lv7',
-    'ban_lv6', 'ghe_lv6', 'trai_lv8', 'congcu_lv8',
+    // Vòng 1: Dựng đủ bộ cốt lõi + đặt Đồ uống & Lọ hoa đầu tiên lên bàn
+    'ban_lv2', 'ghe_lv2', 'cafe_lv5', 'trai_lv4', 'bep_lv4', 'hoa_lv5',
+    // Vòng 2: Nâng cấp toàn bộ + nâng cấp Đồ uống & Lọ hoa
+    'ban_lv3', 'ghe_lv3', 'cafe_lv6', 'trai_lv5', 'bep_lv5', 'hoa_lv6',
+    // Vòng 3: Lửa Trại Rực Hồng, Đèn Bão & Đồ uống/Hoa cấp 7
+    'ban_lv4', 'ghe_lv4', 'cafe_lv7', 'trai_lv6', 'bep_lv6', 'congcu_lv6', 'hoa_lv7',
+    // Vòng 4: Nâng cấp Bạc Xỉu & Bình Hoa Dã Ngoại
+    'ban_lv5', 'ghe_lv5', 'cafe_lv8', 'trai_lv7', 'congcu_lv7', 'hoa_lv8',
+    // Vòng 5: Trà Trái Cây Nhiệt Đới
+    'ban_lv6', 'ghe_lv6', 'cafe_lv9', 'trai_lv8', 'congcu_lv8',
+    // Vòng 6 -> 9: Luân phiên Bàn -> Ghế -> Lều -> Đèn tới Lv.12 Lều & Đèn
     'ban_lv7', 'ghe_lv7', 'trai_lv9', 'congcu_lv9',
     'ban_lv8', 'ghe_lv8', 'trai_lv10', 'congcu_lv10',
     'ban_lv9', 'ghe_lv9', 'trai_lv11', 'congcu_lv11',
@@ -1703,6 +1747,10 @@ function getKhutraiCardCost(itemId) {
     var cfg = (typeof KHUTRAI_ITEMS !== 'undefined') ? KHUTRAI_ITEMS[itemId] : null;
     if (!cfg) return 10;
     var lv = Math.max(2, Math.min(12, getKhutraiItemLevel(itemId)));
+    if (cfg.type === 'drink' || cfg.type === 'flower') {
+        // Đồ uống (Lv.5..9) & Lọ hoa (Lv.5..8): khởi điểm 15 Thẻ rồi nhân ×2 mỗi cấp (15 -> 30 -> 60 -> 120 -> 240)
+        return 15 * Math.pow(2, Math.max(0, lv - 5));
+    }
     var pow = Math.pow(2, lv - 2);
     if (cfg.type === 'tent') return 20 * pow;  // Lều = 2× Bàn (Lv.4=80 -> Lv.12=20.480)
     if (cfg.type === 'chair') return 12 * pow; // Ghế đôi = 1.2× Bàn (Lv.2=12 -> Lv.12=12.288)
@@ -5828,19 +5876,23 @@ var CAMP_ROAM_SCENIC_IDS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 
 // Các điểm đứng ngắm vật phẩm gần nhất nằm trong vùng cỏ an toàn, thoáng mắt không che khuất món đồ
 var CAMP_REVEAL_STAND_SPOTS = {
-    table: { nodes: [5, 3, 4], itemCenterX: 273 },
-    chair: { nodes: [1, 7, 2], itemCenterX: 236 },
-    tent:  { nodes: [1, 0, 8], itemCenterX: 178 },
-    stove: { nodes: [2, 4, 3], itemCenterX: 222 },
-    lamp:  { nodes: [8, 9, 7], itemCenterX: 236 }
+    table:  { nodes: [5, 3, 4], itemCenterX: 273 },
+    drink:  { nodes: [5, 3, 4], itemCenterX: 265 },
+    flower: { nodes: [5, 3, 4], itemCenterX: 288 },
+    chair:  { nodes: [1, 7, 2], itemCenterX: 236 },
+    tent:   { nodes: [1, 0, 8], itemCenterX: 178 },
+    stove:  { nodes: [2, 4, 3], itemCenterX: 222 },
+    lamp:   { nodes: [8, 9, 7], itemCenterX: 236 }
 };
 
 var CAMP_REVEAL_CHEER_LINES = {
-    table: ['Bàn mới đẹp quá!', 'Bày tiệc thôi nào!', 'Tuyệt vời quá đi!'],
-    chair: ['Ghế mới êm quá!', 'Ngồi chill thích lắm!', 'Xịn quá trời luôn!'],
-    tent:  ['Lều mới xịn quá!', 'Trại đẹp mê ly!', 'Tuyệt quá chủ trại!'],
-    stove: ['Có bếp lửa ấm rồi!', 'Nướng BBQ thôi nào!', 'Lửa trại đẹp quá!'],
-    lamp:  ['Đèn mới sáng rực!', 'Lung linh quá đi!', 'Đẹp xuất sắc luôn!']
+    table:  ['Bàn mới đẹp quá!', 'Bày tiệc thôi nào!', 'Tuyệt vời quá đi!'],
+    drink:  ['Đồ uống ngon quá!', 'Nhâm nhi thôi nào!', 'Mát lạnh thích quá!'],
+    flower: ['Hoa trên bàn xinh quá!', 'Thơm ngát luôn nè!', 'Góc bàn đẹp mê ly!'],
+    chair:  ['Ghế mới êm quá!', 'Ngồi chill thích lắm!', 'Xịn quá trời luôn!'],
+    tent:   ['Lều mới xịn quá!', 'Trại đẹp mê ly!', 'Tuyệt quá chủ trại!'],
+    stove:  ['Có bếp lửa ấm rồi!', 'Nướng BBQ thôi nào!', 'Lửa trại đẹp quá!'],
+    lamp:   ['Đèn mới sáng rực!', 'Lung linh quá đi!', 'Đẹp xuất sắc luôn!']
 };
 
 var _campRevealRunning = false;
@@ -5966,9 +6018,12 @@ function applyCampItemRevealInPlace(itemId, onSwapped) {
         return;
     }
 
-    var slotKeys = (cfg.type === 'chair') ? ['chair1', 'chair2'] : [cfg.type];
+    var slotKeys = (cfg.type === 'chair') ? ['chair1', 'chair2']
+        : (cfg.type === 'drink' ? ['drink1', 'drink2'] : [cfg.type]);
     var eqBefore = SAVE.myCampEquipped || {};
-    var hadEquippedBefore = slotKeys.some(function (sk) { return !!eqBefore[sk]; });
+    var hadEquippedBefore = (cfg.type === 'drink')
+        ? !!eqBefore.drink
+        : slotKeys.some(function (sk) { return !!eqBefore[sk]; });
 
     // Nếu thay ghế và có NPC tự ngồi trên ghế đó thì cho đứng dậy trước khi đổi mẫu ghế
     if (cfg.type === 'chair' && campRoamState && Array.isArray(campRoamState.actors)) {
@@ -6150,37 +6205,43 @@ function runPendingCampRevealSequence() {
         return;
     }
 
-    if (window.CAMP_LIVING_ISLAND && typeof window.CAMP_LIVING_ISLAND.walkNpcsToItemAndCelebrate === 'function') {
-        window.CAMP_LIVING_ISLAND.walkNpcsToItemAndCelebrate(
-            cfg.type,
-            cfg.name,
-            function onArrivedForSwap() {
-                applyCampItemRevealInPlace(nextItemId);
-            },
-            function onCelebrationDone() {
+    // Bước 1: Diễn hoạt ảnh xuất hiện / thay thế vật phẩm mới NGAY LẬP TỨC
+    applyCampItemRevealInPlace(nextItemId, function onItemAppeared() {
+        // Bước 2: Ngay khi vật phẩm mới vừa đáp xuống đảo -> cho NPC chạy lại gần rồi nhảy lên vui mừng!
+        if (window.CAMP_LIVING_ISLAND && typeof window.CAMP_LIVING_ISLAND.walkNpcsToItemAndCelebrate === 'function') {
+            scheduleCampRevealTimer(function () {
                 if (!screen || screen.style.display === 'none') {
                     _campRevealRunning = false;
                     return;
                 }
-                var more = (typeof getPendingRevealCampItems === 'function') ? getPendingRevealCampItems() : [];
-                if (more.length > 0) {
-                    scheduleCampRevealTimer(runPendingCampRevealSequence, 260);
-                } else {
-                    _campRevealRunning = false;
-                    if (campRoamState) campRoamState.revealActive = false;
-                }
-            }
-        );
-    } else {
-        // Dự phòng an toàn nếu Living Island chưa khởi tạo
-        applyCampItemRevealInPlace(nextItemId, function () {
+                window.CAMP_LIVING_ISLAND.walkNpcsToItemAndCelebrate(
+                    cfg.type,
+                    cfg.name,
+                    null,
+                    function onCelebrationDone() {
+                        if (!screen || screen.style.display === 'none') {
+                            _campRevealRunning = false;
+                            return;
+                        }
+                        var more = (typeof getPendingRevealCampItems === 'function') ? getPendingRevealCampItems() : [];
+                        if (more.length > 0) {
+                            scheduleCampRevealTimer(runPendingCampRevealSequence, 260);
+                        } else {
+                            _campRevealRunning = false;
+                            if (campRoamState) campRoamState.revealActive = false;
+                        }
+                    }
+                );
+            }, 240);
+        } else {
+            // Dự phòng an toàn nếu Living Island chưa khởi tạo
             scheduleCampRevealTimer(function () {
                 var more = (typeof getPendingRevealCampItems === 'function') ? getPendingRevealCampItems() : [];
                 if (more.length > 0) runPendingCampRevealSequence();
                 else _campRevealRunning = false;
             }, 950);
-        });
-    }
+        }
+    });
 }
 
 function schedulePendingCampRevealSequence(delayMs) {
@@ -7353,28 +7414,19 @@ function startCampAnimators() {
                     arriveGuardTid = null;
                 }
 
-                // Đảm bảo cả đội đứng hướng về phía vật phẩm khi món đồ xuất hiện
-                squad.forEach(function (m) {
-                    m._onRevealArrived = null;
-                    m.path = [];
-                    m.state = 'reveal_wait';
-                    setActorFlip(m, m.x > itemCenterX + 12);
-                    if (m.cfg && m.cfg.state1Sheet) {
-                        drawNpcSheetFrame(m.canvas, m.cfg.state1Sheet, 0, m.cfg.state1Width || 60);
-                    }
-                });
-
                 if (typeof onReadyForSwap === 'function') {
                     onReadyForSwap();
                 }
 
-                // Sau khi món mới hạ cánh xuống đảo (~380ms), toàn đội NPC bật nhảy lên vui mừng 2 nhịp + hiện lời khen!
+                var jumpDelayMs = (typeof onReadyForSwap === 'function') ? 380 : 60;
                 scheduleCampRoamTimeout(function () {
                     var cheers = CAMP_REVEAL_CHEER_LINES[itemType] || CAMP_REVEAL_CHEER_LINES.table;
                     var cheerLine = cheers[Math.floor(Math.random() * cheers.length)];
 
                     squad.forEach(function (m, idx) {
                         if (!m || !m.el || !m.el.isConnected) return;
+                        m._onRevealArrived = null;
+                        m.path = [];
                         m.state = 'jump';
                         m.frameFloat = 0;
                         m.jumpLoopsRemaining = 2;
@@ -7388,8 +7440,8 @@ function startCampAnimators() {
                     scheduleCampRoamTimeout(function () {
                         campRoamState.revealActive = false;
                         if (typeof onComplete === 'function') onComplete();
-                    }, 1650);
-                }, 380);
+                    }, 1550);
+                }, jumpDelayMs);
             }
 
             squad.forEach(function (member, idx) {
@@ -8239,7 +8291,8 @@ function renderMyCampScene() {
                 return;
             }
 
-            var equippedVal = eq[item.slotKey];
+            var eqKey = (item.slotKey === 'drink1' || item.slotKey === 'drink2') ? 'drink' : item.slotKey;
+            var equippedVal = eq[eqKey];
             var equippedId = (typeof equippedVal === 'object' && equippedVal) ? equippedVal.id : equippedVal;
 
             // BẢO VỆ TUYỆT ĐỐI: Chỉ hiển thị nếu vật phẩm thực sự nằm trong kho SAVE.campItems của người chơi
